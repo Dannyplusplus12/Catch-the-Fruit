@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1681622866281187632}
   - component: {fileID: 6127581341087006428}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: AirTrail
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -164,7 +164,7 @@ GameObject:
   - component: {fileID: 7735413910582215398}
   - component: {fileID: 6961681323095193146}
   - component: {fileID: 8673798815731298958}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: Banana
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -375,6 +375,7 @@ MonoBehaviour:
   juiceColor: {r: 1, g: 0.86, b: 0.14, a: 1}
   isHazard: 0
   isGoldenStarfruit: 0
+  isHeartPickup: 0
   baseScale: 0.32
   compactScaleMultiplier: 0.75
   scaleLerpSpeed: 10

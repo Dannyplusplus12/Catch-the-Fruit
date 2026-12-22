@@ -29,8 +29,11 @@ namespace CatchTheFruit
         [SerializeField] private float maxBombChance = 0.19f;
         [SerializeField] private float startStarfruitChance = 0.035f;
         [SerializeField] private float maxStarfruitChance = 0.085f;
+        [SerializeField] private float baseHeartChance = 0.065f;
+        [SerializeField] private float lowLivesHeartBonusPerMissing = 0.03f;
         [SerializeField] private string bombPoolKey = "Bomb";
         [SerializeField] private string starfruitPoolKey = "GoldenStarfruit";
+        [SerializeField] private string heartPoolKey = "Heart";
 
         [Header("Regular Fruit Pool Weights")]
         [SerializeField] private List<SpawnEntry> regularFruits = new List<SpawnEntry>();
@@ -60,26 +63,65 @@ namespace CatchTheFruit
             {
                 SpawnNextItem(gm.ElapsedPlayTime);
 
-                float progress = Mathf.Clamp01(gm.ElapsedPlayTime / Mathf.Max(1f, rampDurationSeconds));
+                // Mini Swarm burst: bonus simultaneous mini-fruits scaling with Mini Swarm level
+                var em = EventManager.Instance;
+                if (em != null && em.ActiveEvent == EventType.MiniFruit && UnityEngine.Random.value < em.CurrentMiniBurstChance)
+                {
+                    SpawnSpecificItem(PickWeightedRegularFruit(), horizontalOffset: UnityEngine.Random.Range(-0.85f, 0.85f));
+                    if (UnityEngine.Random.value < em.CurrentMiniDoubleBurstChance)
+                    {
+                        SpawnSpecificItem(PickWeightedRegularFruit(), horizontalOffset: UnityEngine.Random.Range(-1.15f, 1.15f));
+                    }
+                }
+
+                var dda = DifficultyDirector.Instance;
+                float rampMult = dda != null ? dda.EffectiveRampRateMultiplier : 1f;
+                float ddaSpawnRateMult = dda != null ? dda.SpawnRateMultiplier : 1f;
+
+                float progress = Mathf.Clamp01((gm.ElapsedPlayTime * rampMult) / Mathf.Max(1f, rampDurationSeconds));
                 // Smooth ease-out difficulty tightening from 1.4s down to 0.45s
                 float curved = 1f - Mathf.Pow(1f - progress, 1.6f);
                 float nextInterval = Mathf.Lerp(startSpawnInterval, minSpawnInterval, curved);
-                _spawnTimer = nextInterval * UnityEngine.Random.Range(0.88f, 1.12f);
+
+                // Subtle DDA spawn pacing adjustment (higher mult = slightly faster cadence)
+                nextInterval /= Mathf.Max(0.5f, ddaSpawnRateMult);
+
+                // Universal Event Rule: ALL 3 events boost fruit spawn rate (1.55x -> 2.55x)
+                float eventRateMult = em != null ? Mathf.Max(1f, em.CurrentSpawnRateMultiplier) : 1f;
+                nextInterval /= eventRateMult;
+
+                _spawnTimer = Mathf.Max(0.14f, nextInterval * UnityEngine.Random.Range(0.88f, 1.12f));
             }
         }
 
         private void SpawnNextItem(float elapsedTime)
         {
-            if (ObjectPooler.Instance == null) return;
-
             string key = PickSpawnKey(elapsedTime);
-            if (string.IsNullOrEmpty(key)) return;
+            SpawnSpecificItem(key, 0f);
+        }
+
+        private void SpawnSpecificItem(string key, float horizontalOffset)
+        {
+            if (ObjectPooler.Instance == null || string.IsNullOrEmpty(key)) return;
+
+            // Clamp spawn bounds inside responsive screen wall width so items never spawn outside narrow phones
+            float effectiveMinX = minSpawnX;
+            float effectiveMaxX = maxSpawnX;
+            if (ScreenWallBounds.Instance != null)
+            {
+                float safeHalf = Mathf.Max(1.0f, ScreenWallBounds.Instance.VisibleHalfWidth - 0.35f);
+                effectiveMinX = Mathf.Max(minSpawnX, -safeHalf);
+                effectiveMaxX = Mathf.Min(maxSpawnX, safeHalf);
+            }
 
             // Avoid spawning identically on top of the previous item
-            float spawnX = UnityEngine.Random.Range(minSpawnX, maxSpawnX);
-            if (Mathf.Abs(spawnX - _lastSpawnX) < 0.65f)
+            float spawnX = Mathf.Approximately(horizontalOffset, 0f)
+                ? UnityEngine.Random.Range(effectiveMinX, effectiveMaxX)
+                : Mathf.Clamp(_lastSpawnX + horizontalOffset, effectiveMinX, effectiveMaxX);
+
+            if (Mathf.Approximately(horizontalOffset, 0f) && Mathf.Abs(spawnX - _lastSpawnX) < 0.65f)
             {
-                spawnX = Mathf.Clamp(spawnX + (spawnX > 0f ? -0.9f : 0.9f), minSpawnX, maxSpawnX);
+                spawnX = Mathf.Clamp(spawnX + (spawnX > 0f ? -0.9f : 0.9f), effectiveMinX, effectiveMaxX);
             }
             _lastSpawnX = spawnX;
 
@@ -90,20 +132,60 @@ namespace CatchTheFruit
             var fruit = obj.GetComponent<FruitItem>();
             if (fruit != null)
             {
-                float spin = UnityEngine.Random.Range(-maxInitialSpin, maxInitialSpin);
+                float spin = fruit.IsHeartPickup
+                    ? UnityEngine.Random.Range(-22f, 22f)
+                    : UnityEngine.Random.Range(-maxInitialSpin, maxInitialSpin);
                 float drift = UnityEngine.Random.Range(-maxInitialHorizontalDrift, maxInitialHorizontalDrift);
                 fruit.ResetForSpawn(spawnPos, spin, drift);
+
+                var dda = DifficultyDirector.Instance;
+                if (dda != null)
+                {
+                    fruit.ApplyDDAGravityMultiplier(dda.GravityMultiplier);
+                }
+
+                var em = EventManager.Instance;
+                if (em != null && em.IsEventActive)
+                {
+                    fruit.ApplyEventModifiers(em.CurrentFruitScaleMultiplier, em.CurrentFruitGravityMultiplier);
+                }
             }
         }
 
         private string PickSpawnKey(float elapsedTime)
         {
-            float progress = Mathf.Clamp01(elapsedTime / Mathf.Max(1f, rampDurationSeconds));
+            var dda = DifficultyDirector.Instance;
+            float rampMult = dda != null ? dda.EffectiveRampRateMultiplier : 1f;
+            float progress = Mathf.Clamp01((elapsedTime * rampMult) / Mathf.Max(1f, rampDurationSeconds));
             float roll = UnityEngine.Random.value;
 
             float bombChance = elapsedTime < bombGracePeriod
                 ? 0f
                 : Mathf.Lerp(startBombChance, maxBombChance, progress);
+
+            // Slightly reduce bomb density during active fever events so events feel super rewarding
+            if (EventManager.Instance != null && EventManager.Instance.IsEventActive)
+            {
+                bombChance *= 0.62f;
+            }
+
+            if (dda != null)
+            {
+                bombChance = Mathf.Clamp(bombChance * dda.BombChanceMultiplier, 0f, dda.Config.absoluteMaxBombChance);
+            }
+
+            float heartChance = baseHeartChance;
+            var gm = GameManager.Instance;
+            if (gm != null && GameModeInfo.UsesLives(gm.CurrentMode) && gm.Lives < gm.MaxLives)
+            {
+                int missingLives = Mathf.Max(0, gm.MaxLives - gm.Lives);
+                heartChance += missingLives * lowLivesHeartBonusPerMissing;
+            }
+
+            if (dda != null)
+            {
+                heartChance = Mathf.Clamp(heartChance * dda.HeartChanceMultiplier, 0f, dda.Config.absoluteMaxHeartChance);
+            }
 
             float starChance = Mathf.Lerp(startStarfruitChance, maxStarfruitChance, progress);
             // Slight helpful boost to Golden Starfruit when basket is piling high!
@@ -112,8 +194,14 @@ namespace CatchTheFruit
                 starChance += 0.04f;
             }
 
+            if (dda != null)
+            {
+                starChance = Mathf.Clamp(starChance * dda.StarfruitChanceMultiplier, 0f, 0.18f);
+            }
+
             if (roll < bombChance) return bombPoolKey;
-            if (roll < bombChance + starChance) return starfruitPoolKey;
+            if (roll < bombChance + heartChance) return heartPoolKey;
+            if (roll < bombChance + heartChance + starChance) return starfruitPoolKey;
 
             return PickWeightedRegularFruit();
         }

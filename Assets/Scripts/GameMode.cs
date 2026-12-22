@@ -60,11 +60,11 @@ namespace CatchTheFruit
                 return new DopamineTierStyle
                 {
                     TierIndex = 3,
-                    PrimaryColor = new Color(1.00f, 0.24f, 0.62f, 1f), // Hot Arcade Magenta
-                    ShimmerColor = new Color(1.00f, 0.90f, 0.16f, 1f), // Radiant Gold
+                    PrimaryColor = new Color(1.00f, 0.92f, 0.16f, 1f), // High-contrast Radiant Golden-Yellow
+                    ShimmerColor = new Color(1.00f, 0.34f, 0.78f, 1f), // Arcade Magenta-Gold Flash
                     UseShimmer = true,
-                    PopupScale = 1.65f,
-                    HudPunchScale = 1.52f,
+                    PopupScale = 1.62f,
+                    HudPunchScale = 1.48f,
                     Callout = "JACKPOT!"
                 };
             }

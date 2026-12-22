@@ -8,9 +8,10 @@ namespace CatchTheFruit
     {
         [Header("Scoring & Physics Rules")]
         [SerializeField] private float settleDuration = 0.25f;
-        [SerializeField] private float explosionRadius = 1.65f;
-        [SerializeField] private float explosionUpwardForce = 9.5f;
-        [SerializeField] private float explosionSideForce = 5.5f;
+        [SerializeField] private float explosionRadius = 3.25f;
+        [SerializeField] private float explosionMinBurstSpeed = 11.5f;
+        [SerializeField] private float explosionMaxBurstSpeed = 16.5f;
+        [SerializeField] private float explosionMaxScatterAngleDeg = 58f;
 
         [Header("References")]
         [SerializeField] private BasketJuice basketJuice;
@@ -115,6 +116,7 @@ namespace CatchTheFruit
         private void HandleFruitSettled(FruitItem fruit)
         {
             fruit.IsCounted = true;
+            fruit.WasScatteredByBomb = false;
             fruit.ApplyCompactScale();
 
             if (basketJuice != null)
@@ -131,10 +133,17 @@ namespace CatchTheFruit
             var vfx = JuiceVFXManager.Instance;
             if (vfx != null)
             {
-                vfx.SpawnJuiceSplash(fruit.transform.position, fruit.JuiceColor, 10);
-                if (fruit.IsGoldenStarfruit)
+                if (fruit.IsHeartPickup)
                 {
-                    vfx.SpawnCoinSparkle(fruit.transform.position, 10);
+                    vfx.SpawnHealBurst(fruit.transform.position, 12);
+                }
+                else
+                {
+                    vfx.SpawnJuiceSplash(fruit.transform.position, fruit.JuiceColor, 10);
+                    if (fruit.IsGoldenStarfruit)
+                    {
+                        vfx.SpawnCoinSparkle(fruit.transform.position, 10);
+                    }
                 }
             }
 
@@ -146,9 +155,38 @@ namespace CatchTheFruit
             NotifyBasketCount();
         }
 
+        public void HandleExternalBombTouch(FruitItem bomb)
+        {
+            if (bomb == null || bomb.HasBeenHandled || !bomb.IsHazard) return;
+            var gm = GameManager.Instance;
+            if (gm == null || gm.CurrentState != GameState.Playing) return;
+            HandleBombHit(bomb);
+        }
+
         private void HandleBombHit(FruitItem bomb)
         {
+            if (bomb == null || bomb.HasBeenHandled) return;
             Vector3 bombPos = bomb.transform.position;
+
+            // Safe shield pop during post-revive invulnerability
+            if (GameManager.Instance != null && GameManager.Instance.IsReviveInvulnerable)
+            {
+                if (JuiceVFXManager.Instance != null)
+                {
+                    JuiceVFXManager.Instance.SpawnJuiceSplash(bombPos, new Color(0.20f, 0.92f, 1.00f, 1f), 16);
+                    JuiceVFXManager.Instance.SpawnFloatingText(bombPos + Vector3.up * 0.35f, "SHIELDED!", new Color(0.32f, 0.96f, 1f, 1f), 1.15f);
+                }
+                if (AudioManager.Instance != null)
+                {
+                    AudioManager.Instance.PlayCatchPop(1.35f);
+                }
+                bomb.RecycleSilent();
+                return;
+            }
+
+            // Mark bomb handled first so no duplicate collision/trigger fires in the same frame
+            bomb.RecycleSilent();
+
             ScatterFruits(bombPos, bomb);
 
             if (basketJuice != null)
@@ -160,8 +198,6 @@ namespace CatchTheFruit
             {
                 GameManager.Instance.RegisterBombCaught(bombPos);
             }
-
-            bomb.RecycleSilent();
         }
 
         public List<FruitItem> GetAllFruitsInside(FruitItem exclude)
@@ -175,13 +211,17 @@ namespace CatchTheFruit
                 }
             }
 
-            Collider2D[] nearby = Physics2D.OverlapCircleAll(transform.position + Vector3.up * 0.25f, explosionRadius);
+            var controller = GetComponentInParent<BasketController>();
+            float widthMult = controller != null ? controller.CurrentWidthMultiplier : 1f;
+            float cavityRadius = 1.65f * Mathf.Max(1f, widthMult);
+
+            Collider2D[] nearby = Physics2D.OverlapCircleAll(transform.position + Vector3.up * 0.25f, cavityRadius);
             for (int i = 0; i < nearby.Length; i++)
             {
                 var f = nearby[i].GetComponent<FruitItem>();
                 if (f != null && f != exclude && !f.HasBeenHandled && !f.IsHazard && !result.Contains(f))
                 {
-                    if (f.transform.position.y <= transform.position.y + 1.35f)
+                    if (f.transform.position.y <= transform.position.y + 1.45f)
                     {
                         result.Add(f);
                     }
@@ -191,20 +231,68 @@ namespace CatchTheFruit
             return result;
         }
 
+        private List<FruitItem> GetFruitsInExplosionBlast(Vector3 bombPos, FruitItem exclude)
+        {
+            var result = GetAllFruitsInside(exclude);
+
+            var controller = GetComponentInParent<BasketController>();
+            float widthMult = controller != null ? controller.CurrentWidthMultiplier : 1f;
+            float blastRadius = explosionRadius * Mathf.Max(1f, widthMult * 0.85f);
+            float blastRadiusSq = blastRadius * blastRadius;
+
+            List<FruitItem> activeFruits = FruitItem.ActiveFruits;
+            for (int i = 0; i < activeFruits.Count; i++)
+            {
+                FruitItem f = activeFruits[i];
+                if (f == null || f == exclude || f.HasBeenHandled || f.IsHazard || !f.gameObject.activeInHierarchy)
+                    continue;
+                if (result.Contains(f)) continue;
+
+                float distSq = (f.transform.position - bombPos).sqrMagnitude;
+                if (distSq <= blastRadiusSq)
+                {
+                    result.Add(f);
+                }
+            }
+
+            return result;
+        }
+
         private void ScatterFruits(Vector3 bombPos, FruitItem bomb)
         {
-            var toScatter = GetAllFruitsInside(bomb);
-            for (int i = 0; i < toScatter.Count; i++)
+            var toScatter = GetFruitsInExplosionBlast(bombPos, bomb);
+            int count = toScatter.Count;
+
+            for (int i = 0; i < count; i++)
             {
                 FruitItem f = toScatter[i];
-                Vector2 dir = (f.transform.position - bombPos);
-                float side = Mathf.Abs(dir.x) < 0.05f ? Random.Range(-1f, 1f) : Mathf.Sign(dir.x);
-                Vector2 impulse = new Vector2(
-                    side * Random.Range(explosionSideForce * 0.55f, explosionSideForce),
-                    Random.Range(explosionUpwardForce * 0.8f, explosionUpwardForce * 1.25f)
-                ) * Mathf.Max(0.75f, f.Mass);
+                Vector2 radial = (Vector2)(f.transform.position - bombPos);
+                float dist = radial.magnitude;
 
-                f.LaunchExplosion(impulse);
+                // Chaotic radial + upward scatter so fruits arc wildly across the screen and ricochet off bounce walls
+                float sideSign = Mathf.Abs(radial.x) < 0.08f
+                    ? (i % 2 == 0 ? 1f : -1f) * (Random.value > 0.25f ? 1f : -1f)
+                    : Mathf.Sign(radial.x);
+
+                float baseAngleDeg = sideSign * Random.Range(14f, explosionMaxScatterAngleDeg);
+                float radialNudgeDeg = Mathf.Clamp(radial.x * 16f, -22f, 22f);
+                float finalAngleRad = Mathf.Clamp(baseAngleDeg + radialNudgeDeg, -66f, 66f) * Mathf.Deg2Rad;
+
+                // Upward-biased unit vector at finalAngleRad from +Y
+                Vector2 launchDir = new Vector2(Mathf.Sin(finalAngleRad), Mathf.Cos(finalAngleRad)).normalized;
+
+                // Closer fruits get full blast power; nearby airborne fruits get strong radial kick too
+                float falloff = Mathf.Lerp(1.08f, 0.78f, Mathf.Clamp01(dist / Mathf.Max(0.5f, explosionRadius)));
+                float speed = Random.Range(explosionMinBurstSpeed, explosionMaxBurstSpeed) * falloff;
+
+                // Slight variation by mass so strawberries zip faster while watermelons still launch dramatically
+                float massZip = Mathf.Lerp(1.10f, 0.88f, Mathf.Clamp01((f.Mass - 0.6f) / 1.4f));
+                Vector2 velocityBurst = launchDir * (speed * massZip);
+
+                // Guarantee strong upward lift so players have a fair window to scramble & re-catch!
+                velocityBurst.y = Mathf.Max(velocityBurst.y, 9.2f);
+
+                f.LaunchExplosion(velocityBurst);
             }
 
             ClearTrackedFruits();

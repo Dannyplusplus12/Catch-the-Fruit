@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8287535486249982045}
   - component: {fileID: 7101459806138905129}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: AirTrail
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -164,7 +164,7 @@ GameObject:
   - component: {fileID: 5171240411235626933}
   - component: {fileID: 5495540447461740285}
   - component: {fileID: 4853411091827523061}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: Apple
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -327,6 +327,7 @@ MonoBehaviour:
   juiceColor: {r: 0.95, g: 0.18, b: 0.18, a: 1}
   isHazard: 0
   isGoldenStarfruit: 0
+  isHeartPickup: 0
   baseScale: 0.3
   compactScaleMultiplier: 0.75
   scaleLerpSpeed: 10

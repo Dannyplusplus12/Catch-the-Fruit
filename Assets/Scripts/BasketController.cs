@@ -11,6 +11,7 @@ namespace CatchTheFruit
         [SerializeField] private float minX = -2.05f;
         [SerializeField] private float maxX = 2.05f;
         [SerializeField] private float basketY = -3.55f;
+        [SerializeField] private float baseBasketHalfWidth = 0.96f;
 
         [Header("SmoothDamp Feel")]
         [SerializeField] private float smoothTime = 0.055f;
@@ -22,15 +23,30 @@ namespace CatchTheFruit
         [SerializeField] private BasketScoringZone scoringZone;
 
         private Rigidbody2D _rb;
+        private BasketJuice _basketJuice;
+        private BoxCollider2D _bottomFloorCollider;
+        private Transform _leftWallTransform;
+        private Transform _rightWallTransform;
+        private BoxCollider2D _scoringZoneBox;
+        private Collider2D[] _allColliders;
+
+        private Vector2 _baseBottomFloorSize = new Vector2(1.42f, 0.16f);
+        private float _baseSideWallAbsX = 0.79f;
+        private Vector2 _baseScoringZoneSize = new Vector2(1.40f, 0.72f);
+
         private float _targetX;
         private float _smoothVel;
         private float _prevX;
         private float _prevHorizVel;
         private bool _isDragging;
 
+        public float BasketY => basketY;
+        public Vector2 GameplayStartPosition => new Vector2(0f, basketY);
+        public float CurrentWidthMultiplier { get; private set; } = 1f;
         public float HorizontalVelocity { get; private set; }
         public float HorizontalAcceleration { get; private set; }
         public BasketScoringZone ScoringZone => scoringZone;
+        public BasketJuice Juice => _basketJuice;
 
         private void Awake()
         {
@@ -41,13 +57,213 @@ namespace CatchTheFruit
 
             if (mainCamera == null) mainCamera = Camera.main;
             if (scoringZone == null) scoringZone = GetComponentInChildren<BasketScoringZone>();
+            _basketJuice = GetComponent<BasketJuice>();
+            _allColliders = GetComponentsInChildren<Collider2D>(true);
+
+            CacheColliderGeometry();
 
             _targetX = transform.position.x;
             _prevX = transform.position.x;
         }
 
+        private void CacheColliderGeometry()
+        {
+            Transform walls = transform.Find("Walls");
+            if (walls != null)
+            {
+                Transform bottom = walls.Find("BottomFloor");
+                if (bottom != null)
+                {
+                    _bottomFloorCollider = bottom.GetComponent<BoxCollider2D>();
+                    if (_bottomFloorCollider != null) _baseBottomFloorSize = _bottomFloorCollider.size;
+                }
+
+                _leftWallTransform = walls.Find("LeftWall");
+                _rightWallTransform = walls.Find("RightWall");
+                if (_leftWallTransform != null)
+                {
+                    _baseSideWallAbsX = Mathf.Abs(_leftWallTransform.localPosition.x);
+                }
+            }
+
+            if (scoringZone != null)
+            {
+                _scoringZoneBox = scoringZone.GetComponent<BoxCollider2D>();
+                if (_scoringZoneBox != null) _baseScoringZoneSize = _scoringZoneBox.size;
+            }
+        }
+
+        /// <summary>
+        /// Cleanly widens or restores basket colliders, visual width, and movement bounds
+        /// without non-uniformly shearing rotated side wall BoxCollider2Ds.
+        /// </summary>
+        public void SetWidthMultiplier(float widthMultiplier)
+        {
+            CurrentWidthMultiplier = Mathf.Clamp(widthMultiplier, 0.6f, 2.2f);
+
+            if (_bottomFloorCollider != null)
+            {
+                _bottomFloorCollider.size = new Vector2(_baseBottomFloorSize.x * CurrentWidthMultiplier, _baseBottomFloorSize.y);
+            }
+            if (_leftWallTransform != null)
+            {
+                Vector3 lp = _leftWallTransform.localPosition;
+                lp.x = -_baseSideWallAbsX * CurrentWidthMultiplier;
+                _leftWallTransform.localPosition = lp;
+            }
+            if (_rightWallTransform != null)
+            {
+                Vector3 rp = _rightWallTransform.localPosition;
+                rp.x = _baseSideWallAbsX * CurrentWidthMultiplier;
+                _rightWallTransform.localPosition = rp;
+            }
+            if (_scoringZoneBox != null)
+            {
+                _scoringZoneBox.size = new Vector2(_baseScoringZoneSize.x * CurrentWidthMultiplier, _baseScoringZoneSize.y);
+            }
+            if (_basketJuice != null)
+            {
+                _basketJuice.SetEventWidthScale(CurrentWidthMultiplier);
+            }
+
+            // Immediately re-clamp target and current position so widened basket stays inside ScreenBoundaryWalls
+            GetEffectiveHorizontalBounds(out float effMinX, out float effMaxX);
+            _targetX = Mathf.Clamp(_targetX, effMinX, effMaxX);
+            if (_rb != null)
+            {
+                float clampedX = Mathf.Clamp(_rb.position.x, effMinX, effMaxX);
+                if (!Mathf.Approximately(clampedX, _rb.position.x))
+                {
+                    _rb.position = new Vector2(clampedX, basketY);
+                    transform.position = new Vector3(clampedX, basketY, transform.position.z);
+                    _prevX = clampedX;
+                }
+            }
+        }
+
+        public void GetEffectiveHorizontalBounds(out float effMinX, out float effMaxX)
+        {
+            float halfW = baseBasketHalfWidth * CurrentWidthMultiplier;
+            float wallHalf = ScreenWallBounds.Instance != null
+                ? ScreenWallBounds.Instance.InnerBounceHalfWidth - 0.04f
+                : (mainCamera != null ? mainCamera.orthographicSize * mainCamera.aspect : 2.8125f);
+
+            float dynamicLimit = Mathf.Max(0.20f, wallHalf - halfW);
+            effMinX = Mathf.Max(minX, -dynamicLimit);
+            effMaxX = Mathf.Min(maxX, dynamicLimit);
+
+            if (effMinX > effMaxX)
+            {
+                effMinX = 0f;
+                effMaxX = 0f;
+            }
+        }
+
+        public void SetCollidersEnabled(bool enabled)
+        {
+            if (_allColliders == null || _allColliders.Length == 0)
+            {
+                _allColliders = GetComponentsInChildren<Collider2D>(true);
+            }
+            for (int i = 0; i < _allColliders.Length; i++)
+            {
+                if (_allColliders[i] != null)
+                    _allColliders[i].enabled = enabled;
+            }
+        }
+
+        public void EnterMenuShowcase(Vector3 worldPosition)
+        {
+            SetWidthMultiplier(1f);
+
+            _targetX = 0f;
+            _smoothVel = 0f;
+            HorizontalVelocity = 0f;
+            HorizontalAcceleration = 0f;
+            _prevHorizVel = 0f;
+            _prevX = worldPosition.x;
+            _isDragging = false;
+
+            SetCollidersEnabled(false);
+
+            Vector3 target = new Vector3(worldPosition.x, worldPosition.y, 0f);
+            transform.position = target;
+            if (_rb != null)
+            {
+                _rb.position = new Vector2(target.x, target.y);
+                _rb.linearVelocity = Vector2.zero;
+            }
+
+            if (scoringZone != null)
+            {
+                scoringZone.ClearTrackedFruits();
+            }
+
+            if (_basketJuice != null)
+            {
+                _basketJuice.SetInvulnerabilityBlink(false);
+                _basketJuice.ClearMorphOverride();
+                _basketJuice.SetRenderersVisible(true);
+                _basketJuice.SetMenuShowcaseMode(true);
+            }
+        }
+
+        public void UpdateMenuShowcasePosition(Vector3 worldPosition)
+        {
+            Vector3 target = new Vector3(worldPosition.x, worldPosition.y, 0f);
+            transform.position = target;
+            if (_rb != null)
+            {
+                _rb.position = new Vector2(target.x, target.y);
+                _rb.linearVelocity = Vector2.zero;
+            }
+            _prevX = target.x;
+        }
+
+        public void BeginStartTransition()
+        {
+            SetCollidersEnabled(false);
+            _isDragging = false;
+            _smoothVel = 0f;
+            HorizontalVelocity = 0f;
+            HorizontalAcceleration = 0f;
+            _prevHorizVel = 0f;
+
+            if (_basketJuice != null)
+            {
+                _basketJuice.SetMenuShowcaseMode(false);
+                _basketJuice.SetTransitionOverride(true);
+            }
+        }
+
+        public void SetTransitionPosition(Vector2 worldPos)
+        {
+            transform.position = new Vector3(worldPos.x, worldPos.y, 0f);
+            if (_rb != null)
+            {
+                _rb.position = worldPos;
+                _rb.linearVelocity = Vector2.zero;
+            }
+            _prevX = worldPos.x;
+        }
+
+        public void CompleteStartTransition()
+        {
+            ResetBasket();
+            SetCollidersEnabled(true);
+            if (_basketJuice != null)
+            {
+                _basketJuice.SetTransitionOverride(false);
+                _basketJuice.SetRenderersVisible(true);
+                _basketJuice.ResetVisualJuiceState();
+                _basketJuice.TriggerCatchImpulse(1.6f);
+            }
+        }
+
         public void ResetBasket()
         {
+            SetWidthMultiplier(1f);
+
             _targetX = 0f;
             _smoothVel = 0f;
             HorizontalVelocity = 0f;
@@ -55,6 +271,8 @@ namespace CatchTheFruit
             _prevHorizVel = 0f;
             _prevX = 0f;
             _isDragging = false;
+
+            SetCollidersEnabled(true);
 
             Vector2 startPos = new Vector2(0f, basketY);
             transform.position = startPos;
@@ -67,6 +285,16 @@ namespace CatchTheFruit
             if (scoringZone != null)
             {
                 scoringZone.ClearTrackedFruits();
+            }
+
+            if (_basketJuice != null)
+            {
+                _basketJuice.SetMenuShowcaseMode(false);
+                _basketJuice.SetTransitionOverride(false);
+                _basketJuice.SetRenderersVisible(true);
+                _basketJuice.SetInvulnerabilityBlink(false);
+                _basketJuice.ClearMorphOverride();
+                _basketJuice.ResetVisualJuiceState();
             }
         }
 
@@ -126,7 +354,8 @@ namespace CatchTheFruit
             if (pressed && _isDragging)
             {
                 Vector3 world = mainCamera.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, -mainCamera.transform.position.z));
-                _targetX = Mathf.Clamp(world.x, minX, maxX);
+                GetEffectiveHorizontalBounds(out float effMinX, out float effMaxX);
+                _targetX = Mathf.Clamp(world.x, effMinX, effMaxX);
             }
             else if (!pressed)
             {
@@ -146,7 +375,8 @@ namespace CatchTheFruit
 
             if (Mathf.Abs(axis) > 0.01f)
             {
-                _targetX = Mathf.Clamp(_targetX + axis * keyboardMoveSpeed * Time.deltaTime, minX, maxX);
+                GetEffectiveHorizontalBounds(out float effMinX, out float effMaxX);
+                _targetX = Mathf.Clamp(_targetX + axis * keyboardMoveSpeed * Time.deltaTime, effMinX, effMaxX);
             }
         }
 
@@ -170,9 +400,12 @@ namespace CatchTheFruit
                 return;
             }
 
+            GetEffectiveHorizontalBounds(out float effMinX, out float effMaxX);
+            _targetX = Mathf.Clamp(_targetX, effMinX, effMaxX);
+
             float currentX = _rb.position.x;
             float nextX = Mathf.SmoothDamp(currentX, _targetX, ref _smoothVel, smoothTime, maxMoveSpeed, dt);
-            nextX = Mathf.Clamp(nextX, minX, maxX);
+            nextX = Mathf.Clamp(nextX, effMinX, effMaxX);
 
             // Move via Rigidbody2D.MovePosition so velocity & friction transfer physically to fruits inside
             _rb.MovePosition(new Vector2(nextX, basketY));

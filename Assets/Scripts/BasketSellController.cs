@@ -172,6 +172,8 @@ namespace CatchTheFruit
             }
 
             int baseSum = 0;
+            int fruitCount = 0;
+            var heartPositions = new List<Vector3>();
             var vfx = JuiceVFXManager.Instance;
 
             for (int i = 0; i < count; i++)
@@ -179,6 +181,14 @@ namespace CatchTheFruit
                 FruitItem f = fruits[i];
                 if (f == null || f.HasBeenHandled || f.IsHazard) continue;
 
+                if (f.IsHeartPickup)
+                {
+                    heartPositions.Add(f.transform.position);
+                    f.RecycleSilent();
+                    continue;
+                }
+
+                fruitCount++;
                 baseSum += f.BasePoints;
 
                 if (vfx != null)
@@ -192,50 +202,121 @@ namespace CatchTheFruit
 
             if (scoringZone != null) scoringZone.ClearTrackedFruits();
 
-            float multiplier = CalculateBatchMultiplier(count);
-            int finalBatchScore = Mathf.RoundToInt(baseSum * multiplier);
-            DopamineTierStyle style = GameModeInfo.GetDopamineStyle(finalBatchScore, multiplier);
+            int totalAwardedScore = 0;
+            int highestTier = 0;
+            float highestMult = 1f;
+            Vector3 sellOrigin = transform.position + Vector3.up * 0.45f;
 
-            gm.RegisterMarketBatchSold(finalBatchScore, count, multiplier, style.TierIndex);
+            // 1. Sell regular & golden fruits with preserved stack multiplier, event bonus & tiers
+            bool wasEventActive = EventManager.Instance != null && EventManager.Instance.IsEventActive;
+            float eventBonusMult = wasEventActive ? EventManager.Instance.ActiveEventSellBonusMultiplier : 1f;
 
-            if (basketJuice != null) basketJuice.TriggerCashOutBounce(multiplier);
+            if (fruitCount > 0)
+            {
+                float multiplier = CalculateBatchMultiplier(fruitCount);
+                int finalBatchScore = Mathf.RoundToInt(baseSum * multiplier * eventBonusMult);
+                DopamineTierStyle style = GameModeInfo.GetDopamineStyle(finalBatchScore, multiplier);
+
+                totalAwardedScore += finalBatchScore;
+                highestTier = Mathf.Max(highestTier, style.TierIndex);
+                highestMult = Mathf.Max(highestMult, multiplier);
+
+                gm.RegisterMarketBatchSold(finalBatchScore, fruitCount, multiplier, style.TierIndex, sellOrigin);
+
+                if (AudioManager.Instance != null)
+                {
+                    AudioManager.Instance.PlayCashOut(multiplier);
+                    if (style.TierIndex >= 3) AudioManager.Instance.PlayStarfruitFanfare();
+                }
+
+                if (vfx != null)
+                {
+                    if (style.TierIndex >= 2)
+                    {
+                        vfx.SpawnCoinSparkle(transform.position + Vector3.up * 0.5f, style.TierIndex >= 3 ? 32 : 18);
+                    }
+
+                    string multLabel = multiplier.ToString("0.0");
+                    string eventTag = wasEventActive ? $" • EVENT x{eventBonusMult:0.##}" : string.Empty;
+                    string popupMsg = string.IsNullOrEmpty(style.Callout)
+                        ? $"+{finalBatchScore} ({multLabel}x{eventTag})"
+                        : $"+{finalBatchScore}\n{multLabel}x {style.Callout}{eventTag}";
+
+                    vfx.SpawnFloatingText(
+                        transform.position + Vector3.up * 1.05f,
+                        popupMsg,
+                        style.PrimaryColor,
+                        style.PopupScale,
+                        style.UseShimmer,
+                        style.ShimmerColor
+                    );
+                }
+            }
+            else
+            {
+                gm.NotifyBasketCountChanged(0);
+            }
+
+            // 2. Process any caught Heart pickups (Heal +1 Life, or +150 FULL HP BONUS!)
+            for (int h = 0; h < heartPositions.Count; h++)
+            {
+                Vector3 hPos = heartPositions[h];
+                bool healed = gm.RegisterHeartPickupSold(hPos);
+                if (!healed)
+                {
+                    totalAwardedScore += 150;
+                    highestTier = Mathf.Max(highestTier, 2);
+                }
+                else
+                {
+                    highestTier = Mathf.Max(highestTier, 2);
+                }
+
+                if (vfx != null)
+                {
+                    float yOffset = (fruitCount > 0 ? 1.85f : 1.15f) + h * 0.55f;
+                    Vector3 popupPos = new Vector3(transform.position.x, transform.position.y + yOffset, 0f);
+                    if (healed)
+                    {
+                        vfx.SpawnFloatingText(
+                            popupPos,
+                            "+1 HEART!",
+                            new Color(1.00f, 0.34f, 0.62f, 1f),
+                            1.42f,
+                            true,
+                            new Color(0.36f, 1.00f, 0.64f, 1f)
+                        );
+                    }
+                    else
+                    {
+                        vfx.SpawnFloatingText(
+                            popupPos,
+                            "+150\nFULL HP BONUS!",
+                            new Color(1.00f, 0.88f, 0.16f, 1f),
+                            1.46f,
+                            true,
+                            new Color(1.00f, 0.42f, 0.72f, 1f)
+                        );
+                    }
+                }
+            }
+
+            if (basketJuice != null) basketJuice.TriggerCashOutBounce(Mathf.Max(highestMult, heartPositions.Count > 0 ? 1.6f : 1f));
 
             if (CameraShake.Instance != null)
             {
-                float shakeStrength = 0.10f + style.TierIndex * 0.065f;
-                float shakeDur = 0.16f + style.TierIndex * 0.05f;
+                float shakeStrength = 0.10f + highestTier * 0.065f;
+                float shakeDur = 0.16f + highestTier * 0.05f;
                 CameraShake.Instance.Shake(shakeStrength, shakeDur);
             }
 
-            if (AudioManager.Instance != null)
+            // Trigger or end Random Events on Double-Tap Sell
+            if (EventManager.Instance != null)
             {
-                AudioManager.Instance.PlayCashOut(multiplier);
-                if (style.TierIndex >= 3) AudioManager.Instance.PlayStarfruitFanfare();
+                EventManager.Instance.HandleDoubleTapSellCompleted(totalAwardedScore);
             }
 
-            if (vfx != null)
-            {
-                if (style.TierIndex >= 2)
-                {
-                    vfx.SpawnCoinSparkle(transform.position + Vector3.up * 0.5f, style.TierIndex >= 3 ? 32 : 18);
-                }
-
-                string multLabel = multiplier.ToString("0.0");
-                string popupMsg = string.IsNullOrEmpty(style.Callout)
-                    ? $"+{finalBatchScore} ({multLabel}x)"
-                    : $"+{finalBatchScore}\n{multLabel}x {style.Callout}";
-
-                vfx.SpawnFloatingText(
-                    transform.position + Vector3.up * 1.05f,
-                    popupMsg,
-                    style.PrimaryColor,
-                    style.PopupScale,
-                    style.UseShimmer,
-                    style.ShimmerColor
-                );
-            }
-
-            return finalBatchScore;
+            return totalAwardedScore;
         }
 
         private void UpdateVisualAffordance(bool isSellModePlaying)

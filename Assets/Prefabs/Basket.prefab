@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4403566585256191411}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: Walls
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -44,7 +44,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7286760473168020880}
   - component: {fileID: 2532036193211074660}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: BackInterior
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -136,7 +136,7 @@ GameObject:
   - component: {fileID: 8333022785004707148}
   - component: {fileID: 6066080766376060786}
   - component: {fileID: 2242091665207818159}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: SellPromptText
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -160,7 +160,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: -0.76}
-  m_SizeDelta: {x: 5.2, y: 0.9}
+  m_SizeDelta: {x: 5.4, y: 0.9}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!23 &6066080766376060786
 MeshRenderer:
@@ -233,7 +233,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: "2x TAP SELL (1) \u2022 1.0x"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 125cb55b44b24c4393181402bc6200e6, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: 123bab70541730d4fa8df684f5ea4234, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
@@ -258,8 +258,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 3.2
-  m_fontSizeBase: 3.2
+  m_fontSize: 3.4
+  m_fontSizeBase: 3.4
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -268,7 +268,7 @@ MonoBehaviour:
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
-  m_characterSpacing: 0
+  m_characterSpacing: 4
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
   m_lineSpacing: 0
@@ -316,7 +316,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7622311462951976393}
   - component: {fileID: 4721967005199442070}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: RightWall
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -394,7 +394,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3238061666847825396}
   - component: {fileID: 5920121865066622070}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: Visual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -486,7 +486,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8431868612535575309}
   - component: {fileID: 7551874441136908807}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: LeftWall
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -567,7 +567,7 @@ GameObject:
   - component: {fileID: 1212828898922386670}
   - component: {fileID: 7894688083288473464}
   - component: {fileID: 2942330321740836938}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: Basket
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -635,6 +635,7 @@ MonoBehaviour:
   minX: -2.05
   maxX: 2.05
   basketY: -3.55
+  baseBasketHalfWidth: 0.96
   smoothTime: 0.055
   maxMoveSpeed: 28
   keyboardMoveSpeed: 7.5
@@ -665,6 +666,30 @@ MonoBehaviour:
   recoilStiffness: 260
   recoilDamping: 16
   maxRecoilDepth: 0.16
+  defaultBasketSprite: {fileID: 21300000, guid: 80fd61a2196d437439b4a8982be0adbd, type: 3}
+  menuSpinFrames:
+  - {fileID: 21300000, guid: 4f308643d8e020e4e832264ebab8665b, type: 3}
+  - {fileID: 21300000, guid: d2d3aa9da82fa27419277de44c5f8393, type: 3}
+  - {fileID: 21300000, guid: ef3c2707537980146a7b9f6d9e0e4e0f, type: 3}
+  - {fileID: 21300000, guid: 12971a0ce5ebb0247818221bf7e13e88, type: 3}
+  - {fileID: 21300000, guid: 2bfb5708292069d44b644b91ee431cf0, type: 3}
+  - {fileID: 21300000, guid: 49e8acccd69f90e4a8afaa5b67ffdef6, type: 3}
+  - {fileID: 21300000, guid: 2e0af73fbdb934c46aed6f8fe837290e, type: 3}
+  - {fileID: 21300000, guid: 8b8fb2221f5a7814ab13b4edee0e1487, type: 3}
+  - {fileID: 21300000, guid: fe36eb55f014e094da6e241e6c2f85e0, type: 3}
+  - {fileID: 21300000, guid: b2ac7041971429f4db140be48473fefe, type: 3}
+  - {fileID: 21300000, guid: cc1fb2cd178012f468fa6f54061c5de4, type: 3}
+  - {fileID: 21300000, guid: d9014ad7ce5df0f45be3e6c7af77c8e7, type: 3}
+  menuTiltAngleDegrees: 20
+  menuSwayDegrees: 1.6
+  menuSwaySpeed: 1.35
+  menuWeaveLoopsPerSecond: 0.85
+  menuBobAmplitude: 0.08
+  menuBobSpeed: 2
+  menuScaleBreathAmplitude: 0.032
+  menuScaleBreathSpeed: 1.7
+  menuShowcaseScale: 0.94
+  menuShowcaseFrontAlpha: 1
 --- !u!114 &2942330321740836938
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -695,7 +720,7 @@ GameObject:
   - component: {fileID: 1760940559966965268}
   - component: {fileID: 4477509590420160206}
   - component: {fileID: 9186671164295128341}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: ScoringZone
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -776,9 +801,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.BasketScoringZone
   settleDuration: 0.25
-  explosionRadius: 1.65
-  explosionUpwardForce: 9.5
-  explosionSideForce: 5.5
+  explosionRadius: 3.25
+  explosionMinBurstSpeed: 11.5
+  explosionMaxBurstSpeed: 16.5
+  explosionMaxScatterAngleDeg: 58
   basketJuice: {fileID: 7894688083288473464}
 --- !u!1 &8410244023097957380
 GameObject:
@@ -790,7 +816,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8556182685218655624}
   - component: {fileID: 2033194812718161750}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: BottomFloor
   m_TagString: Untagged
   m_Icon: {fileID: 0}

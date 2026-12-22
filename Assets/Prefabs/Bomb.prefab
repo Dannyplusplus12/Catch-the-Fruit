@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 5782944417296718416}
   - component: {fileID: 6685314561696895342}
   - component: {fileID: 3747736799210680329}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: Bomb
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -176,6 +176,7 @@ MonoBehaviour:
   juiceColor: {r: 1, g: 0.38, b: 0.1, a: 1}
   isHazard: 1
   isGoldenStarfruit: 0
+  isHeartPickup: 0
   baseScale: 0.31
   compactScaleMultiplier: 0.75
   scaleLerpSpeed: 10
@@ -190,7 +191,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1750047684414442720}
   - component: {fileID: 7609974679053098729}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: AirTrail
   m_TagString: Untagged
   m_Icon: {fileID: 0}

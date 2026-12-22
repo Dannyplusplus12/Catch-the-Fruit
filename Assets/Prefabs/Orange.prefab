@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 8947230989370232876}
   - component: {fileID: 155305573765112009}
   - component: {fileID: 1760984529774240715}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: Orange
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -176,6 +176,7 @@ MonoBehaviour:
   juiceColor: {r: 1, g: 0.55, b: 0.08, a: 1}
   isHazard: 0
   isGoldenStarfruit: 0
+  isHeartPickup: 0
   baseScale: 0.3
   compactScaleMultiplier: 0.75
   scaleLerpSpeed: 10
@@ -190,7 +191,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6842601860213397133}
   - component: {fileID: 6609949022396949723}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: AirTrail
   m_TagString: Untagged
   m_Icon: {fileID: 0}

@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 2915621764210152734}
   - component: {fileID: 6739464232688533633}
   - component: {fileID: 3981597170911991387}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: Strawberry
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -176,6 +176,7 @@ MonoBehaviour:
   juiceColor: {r: 0.98, g: 0.2, b: 0.46, a: 1}
   isHazard: 0
   isGoldenStarfruit: 0
+  isHeartPickup: 0
   baseScale: 0.26
   compactScaleMultiplier: 0.75
   scaleLerpSpeed: 10
@@ -190,7 +191,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3143105591746022599}
   - component: {fileID: 216033745103450338}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: AirTrail
   m_TagString: Untagged
   m_Icon: {fileID: 0}

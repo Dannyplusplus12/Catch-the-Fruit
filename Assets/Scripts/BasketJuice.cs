@@ -25,11 +25,27 @@ namespace CatchTheFruit
         [SerializeField] private float recoilDamping = 16f;
         [SerializeField] private float maxRecoilDepth = 0.16f;
 
+        [Header("Menu Showcase Mode (2.5D Cylindrical Weave)")]
+        [SerializeField] private Sprite defaultBasketSprite;
+        [SerializeField] private Sprite[] menuSpinFrames;
+        [SerializeField] private float menuTiltAngleDegrees = 20f;
+        [SerializeField] private float menuSwayDegrees = 1.6f;
+        [SerializeField] private float menuSwaySpeed = 1.35f;
+        [SerializeField] private float menuWeaveLoopsPerSecond = 0.85f;
+        [SerializeField] private float menuBobAmplitude = 0.08f;
+        [SerializeField] private float menuBobSpeed = 2.0f;
+        [SerializeField] private float menuScaleBreathAmplitude = 0.032f;
+        [SerializeField] private float menuScaleBreathSpeed = 1.7f;
+        [SerializeField] private float menuShowcaseScale = 0.94f;
+        [SerializeField] private float menuShowcaseFrontAlpha = 1.0f;
+
         private Rigidbody2D _rb;
         private SpriteRenderer _frontRenderer;
+        private SpriteRenderer _backRenderer;
+        private Sprite _baseFrontSprite;
         private Color _baseFrontColor = Color.white;
         private Vector3 _baseLocalPos;
-        private Vector3 _baseLocalScale;
+        private Vector3 _baseLocalScale = Vector3.one;
 
         private float _currentTilt;
         private Vector2 _scaleOffset;
@@ -39,6 +55,27 @@ namespace CatchTheFruit
         private float _reversalCooldown;
         private float _shudderTimer;
         private float _sellGlowIntensity;
+
+        // Event width scaling, morph animation override, and revive blink state
+        private float _eventWidthScale = 1f;
+        private Vector2 _morphScaleMult = Vector2.one;
+        private Color _morphFlashColor = Color.white;
+        private float _morphFlashAmount;
+        private bool _invulnerabilityBlink;
+
+        // Menu showcase & transition state
+        private bool _menuShowcaseActive;
+        private bool _transitionOverrideActive;
+        private float _menuWeavePhase;
+        private float _menuAnimTime;
+        private int _lastSpinFrameIndex = -1;
+
+        public bool IsMenuShowcaseActive => _menuShowcaseActive;
+        public float MenuShowcaseScale => menuShowcaseScale;
+        public float MenuShowcaseFrontAlpha => menuShowcaseFrontAlpha;
+        public float MenuTiltAngleDegrees => menuTiltAngleDegrees;
+        public float BaseFrontAlpha => _baseFrontColor.a;
+        public float CurrentVisualAngleZ => visualRoot != null ? visualRoot.localEulerAngles.z : menuTiltAngleDegrees;
 
         private void Awake()
         {
@@ -51,13 +88,65 @@ namespace CatchTheFruit
                 _baseLocalPos = visualRoot.localPosition;
                 _baseLocalScale = visualRoot.localScale;
                 _frontRenderer = visualRoot.GetComponent<SpriteRenderer>();
-                if (_frontRenderer != null) _baseFrontColor = _frontRenderer.color;
+                if (_frontRenderer != null)
+                {
+                    _baseFrontColor = _frontRenderer.color;
+                    _baseFrontSprite = _frontRenderer.sprite;
+                    if (defaultBasketSprite == null) defaultBasketSprite = _baseFrontSprite;
+                }
+                Transform backT = visualRoot.Find("BackInterior");
+                if (backT != null) _backRenderer = backT.GetComponent<SpriteRenderer>();
             }
         }
 
         private void Update()
         {
             if (visualRoot == null) return;
+
+            if (_menuShowcaseActive)
+            {
+                float udt = Time.unscaledDeltaTime;
+                _menuAnimTime += udt;
+                _menuWeavePhase = Mathf.Repeat(_menuWeavePhase + menuWeaveLoopsPerSecond * udt, 1f);
+
+                // Keep tilted gracefully at ~20 deg with gentle sway (no flat Z pinwheel spin, no Y-axis flattening)
+                float swayZ = Mathf.Sin(_menuAnimTime * menuSwaySpeed) * menuSwayDegrees;
+                float bobY = Mathf.Sin(_menuAnimTime * menuBobSpeed) * menuBobAmplitude;
+                float breath = 1f + Mathf.Sin(_menuAnimTime * menuScaleBreathSpeed) * menuScaleBreathAmplitude;
+
+                visualRoot.localRotation = Quaternion.Euler(0f, 0f, menuTiltAngleDegrees + swayZ);
+                visualRoot.localScale = new Vector3(
+                    _baseLocalScale.x * menuShowcaseScale * breath,
+                    _baseLocalScale.y * menuShowcaseScale * breath,
+                    _baseLocalScale.z
+                );
+                visualRoot.localPosition = _baseLocalPos + new Vector3(0f, bobY, 0f);
+
+                ApplyMenuSpinFrame();
+
+                if (_frontRenderer != null)
+                {
+                    _frontRenderer.enabled = true;
+                    Color c = _baseFrontColor;
+                    c.a = menuShowcaseFrontAlpha;
+                    _frontRenderer.color = c;
+                }
+                if (_backRenderer != null)
+                {
+                    _backRenderer.enabled = true;
+                    Color bc = _backRenderer.color;
+                    bc.a = 1f;
+                    _backRenderer.color = bc;
+                }
+                return;
+            }
+
+            if (_transitionOverrideActive)
+            {
+                visualRoot.localPosition = _baseLocalPos;
+                return;
+            }
+
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
@@ -102,29 +191,258 @@ namespace CatchTheFruit
                 shudderX = Mathf.Sin(_shudderTimer * 75f) * 0.08f * (_shudderTimer / 0.18f);
             }
 
-            // 5. Optional subtle warm rim pulse in MarketSell mode
+            // 5. Optional subtle warm rim pulse + morph flash + post-revive invulnerability blink
+            float blinkAlpha = _invulnerabilityBlink
+                ? (Mathf.Sin(Time.unscaledTime * 28f) > 0f ? 1f : 0.25f)
+                : 1f;
+
             if (_frontRenderer != null)
             {
+                Color targetColor = _baseFrontColor;
                 if (_sellGlowIntensity > 0.01f)
                 {
                     float pulse = (Mathf.Sin(Time.time * Mathf.Lerp(5f, 10f, _sellGlowIntensity)) * 0.5f + 0.5f) * _sellGlowIntensity;
-                    Color tint = Color.Lerp(_baseFrontColor, new Color(1f, 0.95f, 0.68f, _baseFrontColor.a), pulse * 0.45f);
-                    _frontRenderer.color = tint;
+                    targetColor = Color.Lerp(targetColor, new Color(1f, 0.95f, 0.68f, _baseFrontColor.a), pulse * 0.45f);
                 }
-                else if (_frontRenderer.color != _baseFrontColor)
+                if (_morphFlashAmount > 0.005f)
                 {
-                    _frontRenderer.color = _baseFrontColor;
+                    targetColor = Color.Lerp(targetColor, new Color(_morphFlashColor.r, _morphFlashColor.g, _morphFlashColor.b, 1f), _morphFlashAmount);
                 }
+                targetColor.a *= blinkAlpha;
+                _frontRenderer.color = targetColor;
+            }
+
+            if (_backRenderer != null)
+            {
+                Color bc = _backRenderer.color;
+                bc.a = blinkAlpha;
+                _backRenderer.color = bc;
             }
 
             // Apply procedural transforms strictly to visual child (keeps physics colliders rock solid)
             visualRoot.localRotation = Quaternion.Euler(0f, 0f, _currentTilt);
             visualRoot.localScale = new Vector3(
-                _baseLocalScale.x * (1f + _scaleOffset.x),
-                _baseLocalScale.y * (1f + _scaleOffset.y),
+                _baseLocalScale.x * _eventWidthScale * (1f + _scaleOffset.x) * _morphScaleMult.x,
+                _baseLocalScale.y * (1f + _scaleOffset.y) * _morphScaleMult.y,
                 _baseLocalScale.z
             );
             visualRoot.localPosition = _baseLocalPos + new Vector3(shudderX, _recoilY, 0f);
+        }
+
+        public void SetRenderersVisible(bool visible)
+        {
+            if (_frontRenderer != null) _frontRenderer.enabled = visible;
+            if (_backRenderer != null) _backRenderer.enabled = visible;
+        }
+
+        public void SetCrossfadeAlpha(float frontAlpha, float backAlpha)
+        {
+            if (_frontRenderer != null)
+            {
+                _frontRenderer.enabled = frontAlpha > 0.005f;
+                Color c = _baseFrontColor;
+                c.a = frontAlpha;
+                _frontRenderer.color = c;
+            }
+            if (_backRenderer != null)
+            {
+                _backRenderer.enabled = backAlpha > 0.005f;
+                Color bc = _backRenderer.color;
+                bc.a = backAlpha;
+                _backRenderer.color = bc;
+            }
+        }
+
+        private void ApplyMenuSpinFrame()
+        {
+            if (_frontRenderer == null || menuSpinFrames == null || menuSpinFrames.Length == 0)
+                return;
+
+            int frameIdx = Mathf.FloorToInt(_menuWeavePhase * menuSpinFrames.Length) % menuSpinFrames.Length;
+            if (frameIdx != _lastSpinFrameIndex)
+            {
+                Sprite sp = menuSpinFrames[frameIdx];
+                if (sp != null)
+                {
+                    _frontRenderer.sprite = sp;
+                }
+                _lastSpinFrameIndex = frameIdx;
+            }
+        }
+
+        private void RestoreDefaultBasketSprite()
+        {
+            _lastSpinFrameIndex = -1;
+            if (_frontRenderer != null)
+            {
+                Sprite target = defaultBasketSprite != null ? defaultBasketSprite : _baseFrontSprite;
+                if (target != null)
+                {
+                    _frontRenderer.sprite = target;
+                }
+            }
+        }
+
+        public void SetMenuShowcaseMode(bool active)
+        {
+            _menuShowcaseActive = active;
+            if (active)
+            {
+                _transitionOverrideActive = false;
+                _currentTilt = 0f;
+                _scaleOffset = Vector2.zero;
+                _scaleVelocity = Vector2.zero;
+                _recoilY = 0f;
+                _recoilVelocity = 0f;
+                _shudderTimer = 0f;
+                _sellGlowIntensity = 0f;
+                _morphScaleMult = Vector2.one;
+                _morphFlashAmount = 0f;
+                _invulnerabilityBlink = false;
+                _menuWeavePhase = 0f;
+                _menuAnimTime = 0f;
+                _lastSpinFrameIndex = -1;
+
+                if (visualRoot != null)
+                {
+                    visualRoot.localPosition = _baseLocalPos;
+                    visualRoot.localScale = new Vector3(
+                        _baseLocalScale.x * menuShowcaseScale,
+                        _baseLocalScale.y * menuShowcaseScale,
+                        _baseLocalScale.z
+                    );
+                    visualRoot.localRotation = Quaternion.Euler(0f, 0f, menuTiltAngleDegrees);
+                }
+
+                ApplyMenuSpinFrame();
+
+                if (_frontRenderer != null)
+                {
+                    _frontRenderer.enabled = true;
+                    Color c = _baseFrontColor;
+                    c.a = menuShowcaseFrontAlpha;
+                    _frontRenderer.color = c;
+                }
+                if (_backRenderer != null)
+                {
+                    _backRenderer.enabled = true;
+                    Color bc = _backRenderer.color;
+                    bc.a = 1f;
+                    _backRenderer.color = bc;
+                }
+            }
+            else
+            {
+                RestoreDefaultBasketSprite();
+            }
+        }
+
+        public void SetTransitionOverride(bool active)
+        {
+            _transitionOverrideActive = active;
+            if (active)
+            {
+                _menuShowcaseActive = false;
+                _sellGlowIntensity = 0f;
+                _shudderTimer = 0f;
+                _currentTilt = 0f;
+                RestoreDefaultBasketSprite();
+                if (visualRoot != null)
+                {
+                    visualRoot.localPosition = _baseLocalPos;
+                }
+            }
+        }
+
+        public void SetTransitionVisualState(float zAngleDegrees, float scaleMult, float frontAlpha)
+        {
+            if (visualRoot != null)
+            {
+                visualRoot.localRotation = Quaternion.Euler(0f, 0f, zAngleDegrees);
+                visualRoot.localScale = new Vector3(
+                    _baseLocalScale.x * scaleMult,
+                    _baseLocalScale.y * scaleMult,
+                    _baseLocalScale.z
+                );
+                visualRoot.localPosition = _baseLocalPos;
+            }
+            if (_frontRenderer != null)
+            {
+                Color c = _baseFrontColor;
+                c.a = frontAlpha;
+                _frontRenderer.color = c;
+            }
+            if (_backRenderer != null)
+            {
+                Color bc = _backRenderer.color;
+                bc.a = 1f;
+                _backRenderer.color = bc;
+            }
+        }
+
+        public void ResetVisualJuiceState()
+        {
+            _currentTilt = 0f;
+            _scaleOffset = Vector2.zero;
+            _scaleVelocity = Vector2.zero;
+            _recoilY = 0f;
+            _recoilVelocity = 0f;
+            _shudderTimer = 0f;
+            _sellGlowIntensity = 0f;
+            _menuWeavePhase = 0f;
+            _menuAnimTime = 0f;
+            RestoreDefaultBasketSprite();
+
+            if (visualRoot != null)
+            {
+                visualRoot.localRotation = Quaternion.identity;
+                visualRoot.localScale = new Vector3(
+                    _baseLocalScale.x * _eventWidthScale * _morphScaleMult.x,
+                    _baseLocalScale.y * _morphScaleMult.y,
+                    _baseLocalScale.z
+                );
+                visualRoot.localPosition = _baseLocalPos;
+            }
+
+            if (_frontRenderer != null)
+            {
+                _frontRenderer.color = _baseFrontColor;
+            }
+            if (_backRenderer != null)
+            {
+                Color bc = _backRenderer.color;
+                bc.a = 1f;
+                _backRenderer.color = bc;
+            }
+        }
+
+        public void SetEventWidthScale(float widthScale)
+        {
+            _eventWidthScale = Mathf.Clamp(widthScale, 0.6f, 2.2f);
+        }
+
+        public void SetMorphOverride(Vector2 scaleMult, Color flashColor, float flashAmount)
+        {
+            _morphScaleMult = scaleMult;
+            _morphFlashColor = flashColor;
+            _morphFlashAmount = Mathf.Clamp01(flashAmount);
+        }
+
+        public void ClearMorphOverride()
+        {
+            _morphScaleMult = Vector2.one;
+            _morphFlashAmount = 0f;
+        }
+
+        public void SetInvulnerabilityBlink(bool active)
+        {
+            _invulnerabilityBlink = active;
+            if (!active && _backRenderer != null)
+            {
+                Color bc = _backRenderer.color;
+                bc.a = 1f;
+                _backRenderer.color = bc;
+            }
         }
 
         public void SetSellReadyGlow(float intensity01)

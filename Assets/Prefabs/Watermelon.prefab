@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 493883867270922146}
   - component: {fileID: 4877071877821958280}
   - component: {fileID: 2751534781782673030}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: Watermelon
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -176,6 +176,7 @@ MonoBehaviour:
   juiceColor: {r: 0.22, g: 0.78, b: 0.3, a: 1}
   isHazard: 0
   isGoldenStarfruit: 0
+  isHeartPickup: 0
   baseScale: 0.36
   compactScaleMultiplier: 0.75
   scaleLerpSpeed: 10
@@ -190,7 +191,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6510950341564898029}
   - component: {fileID: 8294041406516908332}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: AirTrail
   m_TagString: Untagged
   m_Icon: {fileID: 0}

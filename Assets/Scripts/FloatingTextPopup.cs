@@ -7,8 +7,9 @@ namespace CatchTheFruit
     public class FloatingTextPopup : MonoBehaviour
     {
         [SerializeField] private string poolKey = "FloatingText";
-        [SerializeField] private float baseLifetime = 0.92f;
+        [SerializeField] private float baseLifetime = 0.96f;
         [SerializeField] private float floatDistance = 1.45f;
+        [SerializeField] private float maxHorizontalClamp = 1.8f;
 
         private TMPro.TextMeshPro _tmp;
         private Vector3 _startPos;
@@ -36,13 +37,22 @@ namespace CatchTheFruit
         {
             if (_tmp == null) _tmp = GetComponent<TMPro.TextMeshPro>();
 
+            // Clamp X strictly inside [-1.8, 1.8] (and narrower screens if needed) so popups never clip off-screen
+            float clampX = maxHorizontalClamp;
+            if (ScreenWallBounds.Instance != null)
+            {
+                clampX = Mathf.Min(maxHorizontalClamp, Mathf.Max(1.1f, ScreenWallBounds.Instance.VisibleHalfWidth - 0.55f));
+            }
+            worldPos.x = Mathf.Clamp(worldPos.x, -clampX, clampX);
+            worldPos.z = 0f;
+
             _startPos = worldPos;
             _baseColor = color;
             _useShimmer = useShimmer;
-            _shimmerColor = shimmerColor ?? Color.white;
+            _shimmerColor = shimmerColor ?? new Color(1.00f, 0.96f, 0.50f, 1f);
             _baseScale = scale;
             _lifetime = scale >= 1.35f ? baseLifetime * 1.25f : baseLifetime;
-            _startAngle = Random.Range(-9f, 9f);
+            _startAngle = Random.Range(-8f, 8f);
             _elapsed = 0f;
             _active = true;
 
@@ -51,7 +61,18 @@ namespace CatchTheFruit
             transform.localRotation = Quaternion.Euler(0f, 0f, _startAngle);
 
             _tmp.text = message;
-            _tmp.color = color;
+            _tmp.color = Color.white;
+            _tmp.enableVertexGradient = true;
+            ApplyGradient(color, 1f);
+        }
+
+        private void ApplyGradient(Color mainCol, float alpha)
+        {
+            Color topCol = Color.Lerp(mainCol, new Color(1f, 0.99f, 0.84f, 1f), 0.45f);
+            Color botCol = Color.Lerp(mainCol, new Color(0.95f, 0.52f, 0.04f, 1f), _useShimmer ? 0.32f : 0.18f);
+            topCol.a = alpha;
+            botCol.a = alpha;
+            _tmp.colorGradient = new VertexGradient(topCol, topCol, botCol, botCol);
         }
 
         private void Update()
@@ -92,14 +113,13 @@ namespace CatchTheFruit
             float angle = Mathf.Lerp(_startAngle, 0f, Mathf.Clamp01(t * 2.5f));
             transform.localRotation = Quaternion.Euler(0f, 0f, angle);
 
-            // Optional dopamine shimmer for big/jackpot cash-outs
+            // High-contrast golden-yellow gradient + dopamine shimmer for big/jackpot cash-outs
             Color c = _useShimmer
-                ? Color.Lerp(_baseColor, _shimmerColor, Mathf.PingPong(_elapsed * 11f, 1f))
+                ? Color.Lerp(_baseColor, _shimmerColor, Mathf.PingPong(_elapsed * 10f, 1f))
                 : _baseColor;
 
             float alpha = t < 0.62f ? 1f : Mathf.Lerp(1f, 0f, (t - 0.62f) / 0.38f);
-            c.a = alpha;
-            _tmp.color = c;
+            ApplyGradient(c, alpha);
 
             if (t >= 1f)
             {
