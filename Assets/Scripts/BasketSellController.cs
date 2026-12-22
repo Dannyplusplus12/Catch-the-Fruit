@@ -12,7 +12,9 @@ namespace CatchTheFruit
         [SerializeField] private float maxSingleTapDuration = 0.28f;
         [SerializeField] private float maxTapDragWorldDist = 0.65f;
 
-        [Header("Visual Affordance")]
+        [Header("Visual Affordance (Flat Neo-Pop Tag)")]
+        [SerializeField] private GameObject sellPromptRoot;
+        [SerializeField] private SpriteRenderer sellPromptPlate;
         [SerializeField] private TMPro.TextMeshPro sellPromptText;
 
         [Header("References")]
@@ -36,15 +38,20 @@ namespace CatchTheFruit
             return 2.0f + 0.5f * (count - 4);
         }
 
+        private Transform PromptRootTransform => sellPromptRoot != null
+            ? sellPromptRoot.transform
+            : (sellPromptText != null ? sellPromptText.transform : null);
+
         private void Awake()
         {
             if (mainCamera == null) mainCamera = Camera.main;
             if (scoringZone == null) scoringZone = GetComponentInChildren<BasketScoringZone>();
             if (basketJuice == null) basketJuice = GetComponent<BasketJuice>();
-            if (sellPromptText != null)
+            Transform pt = PromptRootTransform;
+            if (pt != null)
             {
-                _promptBaseScale = sellPromptText.transform.localScale;
-                sellPromptText.gameObject.SetActive(false);
+                _promptBaseScale = pt.localScale;
+                pt.gameObject.SetActive(false);
             }
         }
 
@@ -171,10 +178,19 @@ namespace CatchTheFruit
                 return 0;
             }
 
-            int baseSum = 0;
+            float weightedBaseSum = 0f;
             int fruitCount = 0;
+            int goldFruitCount = 0;
+            int totalGoldBonusCoins = 0;
             var heartPositions = new List<Vector3>();
             var vfx = JuiceVFXManager.Instance;
+
+            EventManager em = EventManager.Instance;
+            bool wasEventActive = em != null && em.IsEventActive;
+            EventType activeEventType = wasEventActive ? em.ActiveEvent : EventType.None;
+            float nonGoldEventBonusMult = (wasEventActive && activeEventType != EventType.Gold)
+                ? em.ActiveEventSellBonusMultiplier
+                : 1f;
 
             for (int i = 0; i < count; i++)
             {
@@ -189,12 +205,22 @@ namespace CatchTheFruit
                 }
 
                 fruitCount++;
-                baseSum += f.BasePoints;
+                // Per-fruit GOLD rule: gold-buffed fruits ALWAYS keep their multiplier even after GOLD ends!
+                if (f.IsGoldBuffed)
+                {
+                    goldFruitCount++;
+                    totalGoldBonusCoins += Mathf.Max(1, f.GoldBonusCoins);
+                    weightedBaseSum += f.BasePoints * f.GoldBuffMultiplier;
+                }
+                else
+                {
+                    weightedBaseSum += f.BasePoints * nonGoldEventBonusMult;
+                }
 
                 if (vfx != null)
                 {
-                    vfx.SpawnCoinSparkle(f.transform.position, 10 + Mathf.Min(count * 2, 14));
-                    vfx.SpawnJuiceSplash(f.transform.position, f.JuiceColor, 7);
+                    vfx.SpawnCoinSparkle(f.transform.position, (f.IsGoldBuffed ? 16 : 10) + Mathf.Min(count * 2, 14));
+                    vfx.SpawnJuiceSplash(f.transform.position, f.IsGoldBuffed ? new Color(1f, 0.84f, 0.14f, 1f) : f.JuiceColor, 7);
                 }
 
                 f.RecycleSilent();
@@ -207,14 +233,15 @@ namespace CatchTheFruit
             float highestMult = 1f;
             Vector3 sellOrigin = transform.position + Vector3.up * 0.45f;
 
-            // 1. Sell regular & golden fruits with preserved stack multiplier, event bonus & tiers
-            bool wasEventActive = EventManager.Instance != null && EventManager.Instance.IsEventActive;
-            float eventBonusMult = wasEventActive ? EventManager.Instance.ActiveEventSellBonusMultiplier : 1f;
+            if (totalGoldBonusCoins > 0 && EconomyManager.Instance != null)
+            {
+                EconomyManager.Instance.AddCoins(totalGoldBonusCoins);
+            }
 
             if (fruitCount > 0)
             {
                 float multiplier = CalculateBatchMultiplier(fruitCount);
-                int finalBatchScore = Mathf.RoundToInt(baseSum * multiplier * eventBonusMult);
+                int finalBatchScore = Mathf.RoundToInt(weightedBaseSum * multiplier);
                 DopamineTierStyle style = GameModeInfo.GetDopamineStyle(finalBatchScore, multiplier);
 
                 totalAwardedScore += finalBatchScore;
@@ -226,28 +253,32 @@ namespace CatchTheFruit
                 if (AudioManager.Instance != null)
                 {
                     AudioManager.Instance.PlayCashOut(multiplier);
-                    if (style.TierIndex >= 3) AudioManager.Instance.PlayStarfruitFanfare();
+                    if (style.TierIndex >= 3 || goldFruitCount > 0) AudioManager.Instance.PlayStarfruitFanfare();
                 }
 
                 if (vfx != null)
                 {
-                    if (style.TierIndex >= 2)
+                    if (style.TierIndex >= 2 || goldFruitCount > 0)
                     {
-                        vfx.SpawnCoinSparkle(transform.position + Vector3.up * 0.5f, style.TierIndex >= 3 ? 32 : 18);
+                        vfx.SpawnCoinSparkle(transform.position + Vector3.up * 0.5f, style.TierIndex >= 3 ? 32 : 20);
                     }
 
                     string multLabel = multiplier.ToString("0.0");
-                    string eventTag = wasEventActive ? $" • EVENT x{eventBonusMult:0.##}" : string.Empty;
+                    string goldTag = goldFruitCount > 0 ? $" • +{totalGoldBonusCoins} COIN" : string.Empty;
+                    string eventTag = (wasEventActive && activeEventType != EventType.Gold)
+                        ? $" • {EventManager.GetEventTitle(activeEventType)} x{nonGoldEventBonusMult:0.##}"
+                        : string.Empty;
                     string popupMsg = string.IsNullOrEmpty(style.Callout)
-                        ? $"+{finalBatchScore} ({multLabel}x{eventTag})"
-                        : $"+{finalBatchScore}\n{multLabel}x {style.Callout}{eventTag}";
+                        ? $"+{finalBatchScore} ({multLabel}x{eventTag}{goldTag})"
+                        : $"+{finalBatchScore}\n{multLabel}x {style.Callout}{eventTag}{goldTag}";
 
+                    Color textCol = goldFruitCount > 0 ? new Color(1.00f, 0.88f, 0.16f, 1f) : style.PrimaryColor;
                     vfx.SpawnFloatingText(
                         transform.position + Vector3.up * 1.05f,
                         popupMsg,
-                        style.PrimaryColor,
+                        textCol,
                         style.PopupScale,
-                        style.UseShimmer,
+                        style.UseShimmer || goldFruitCount > 0,
                         style.ShimmerColor
                     );
                 }
@@ -310,10 +341,10 @@ namespace CatchTheFruit
                 CameraShake.Instance.Shake(shakeStrength, shakeDur);
             }
 
-            // Trigger or end Random Events on Double-Tap Sell
+            // Roll Random Fever Events on Double-Tap Sell (does NOT end an active Timer-Based Fever event!)
             if (EventManager.Instance != null)
             {
-                EventManager.Instance.HandleDoubleTapSellCompleted(totalAwardedScore);
+                EventManager.Instance.HandleDoubleTapSellCompleted(totalAwardedScore, fruitCount);
             }
 
             return totalAwardedScore;
@@ -329,29 +360,35 @@ namespace CatchTheFruit
                 basketJuice.SetSellReadyGlow(rimGlow);
             }
 
-            if (sellPromptText == null) return;
+            Transform pt = PromptRootTransform;
+            if (pt == null || sellPromptText == null) return;
 
             bool show = isSellModePlaying && count > 0;
-            if (sellPromptText.gameObject.activeSelf != show)
+            if (pt.gameObject.activeSelf != show)
             {
-                sellPromptText.gameObject.SetActive(show);
+                pt.gameObject.SetActive(show);
             }
 
             if (!show) return;
 
             float mult = CalculateBatchMultiplier(count);
-            sellPromptText.text = $"2x TAP TO SELL ({count}) • {mult:0.0}x";
+            sellPromptText.text = $"2X TAP SELL ({count}) • {mult:0.0}x";
 
-            DopamineTierStyle style = GameModeInfo.GetDopamineStyle(count * 25, mult);
-            sellPromptText.color = style.UseShimmer
-                ? Color.Lerp(style.PrimaryColor, style.ShimmerColor, Mathf.PingPong(Time.time * 6f, 1f))
-                : style.PrimaryColor;
+            var theme = ThemeManager.Instance != null ? ThemeManager.Instance.CurrentTheme : null;
+            Color inkPlate = theme != null ? theme.inkAndSecondaryColor : new Color(0.094f, 0.133f, 0.180f, 1f);
+            Color accentPlate = theme != null ? theme.accentColor : new Color(1.00f, 0.231f, 0.306f, 1f);
+            Color onInk = theme != null ? theme.textOnInkColor : Color.white;
+            if (sellPromptPlate != null)
+            {
+                sellPromptPlate.color = count >= 4 ? accentPlate : inkPlate;
+            }
+            sellPromptText.color = count >= 4 ? Color.white : onInk;
 
             float intensity = Mathf.Clamp01((count - 1) / 4f);
-            float pulseSpeed = Mathf.Lerp(4.5f, 10.5f, intensity);
-            float pulseAmp = Mathf.Lerp(0.05f, 0.14f, intensity);
-            float scale = 1f + Mathf.Sin(Time.time * pulseSpeed) * pulseAmp + intensity * 0.14f;
-            sellPromptText.transform.localScale = _promptBaseScale * scale;
+            float pulseSpeed = Mathf.Lerp(4.2f, 8.8f, intensity);
+            float pulseAmp = Mathf.Lerp(0.03f, 0.08f, intensity);
+            float scale = 1f + Mathf.Sin(Time.time * pulseSpeed) * pulseAmp;
+            pt.localScale = _promptBaseScale * scale;
         }
     }
 }

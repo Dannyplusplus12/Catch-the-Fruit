@@ -22,7 +22,6 @@ namespace CatchTheFruit.Editor
             EnsureFolder(BasketSpinFolder);
 
             GenerateBasket();
-            GenerateBasketBack();
             GenerateApple();
             GenerateBanana();
             GenerateOrange();
@@ -46,10 +45,7 @@ namespace CatchTheFruit.Editor
             GenerateUICoinIcon();
             GenerateUISoundIcons();
 
-            // Event Baskets, Event Backgrounds, Event VFX & Meta UI Icons
-            GenerateBasketMagnet();
-            GenerateBasketFrenzy();
-            GenerateBasketMini();
+            // Event Baskets (Mini/Frenzy/Magnet/Gold/Clone/Feast) & BasketBack are locked 2D straight-on sprites; do not overwrite!
             GenerateBgMagnet();
             GenerateBgFrenzy();
             GenerateBgMini();
@@ -59,18 +55,13 @@ namespace CatchTheFruit.Editor
             GenerateRadialRing();
             GenerateLockIcon();
 
-            // Handcrafted Fruit Ninja-style Main Menu & 2.5D Basket Spin Frames
-            GenerateBasketSpinFrames();
-            GeneratePlayWatermelonBadge();
-            GenerateHarvestOrangeBadge();
-            GenerateShopWoodSign();
-            GenerateWoodBestRibbon();
-            GenerateLeafCluster();
+            // Neo-Pop Sticker Bomb sharp geometric UI primitives
+            GenerateNeoPopUISprites();
 
             AssetDatabase.Refresh();
 
             ConfigureSpriteImport($"{SpritesFolder}/Basket.png", 100f);
-            ConfigureSpriteImport($"{SpritesFolder}/BasketBack.png", 100f);
+            ConfigureSpriteImport($"{SpritesFolder}/BasketBack.png", 200f);
             ConfigureSpriteImport($"{SpritesFolder}/Apple.png", 100f);
             ConfigureSpriteImport($"{SpritesFolder}/Banana.png", 100f);
             ConfigureSpriteImport($"{SpritesFolder}/Orange.png", 100f);
@@ -95,10 +86,10 @@ namespace CatchTheFruit.Editor
             ConfigureSpriteImport($"{SpritesFolder}/UI_SoundOn.png", 100f);
             ConfigureSpriteImport($"{SpritesFolder}/UI_SoundOff.png", 100f);
 
-            // Configure Event & Meta UI imports
-            ConfigureSpriteImport($"{EventsSpritesFolder}/Basket_Magnet.png", 100f);
-            ConfigureSpriteImport($"{EventsSpritesFolder}/Basket_Frenzy.png", 100f);
-            ConfigureSpriteImport($"{EventsSpritesFolder}/Basket_Mini.png", 100f);
+            // Configure Event & Meta UI imports (baskets locked to PPU 200 to match 512x280 -> 2.56x1.40 world units)
+            ConfigureSpriteImport($"{EventsSpritesFolder}/Basket_Magnet.png", 200f);
+            ConfigureSpriteImport($"{EventsSpritesFolder}/Basket_Frenzy.png", 200f);
+            ConfigureSpriteImport($"{EventsSpritesFolder}/Basket_Mini.png", 200f);
             ConfigureSpriteImport($"{EventsSpritesFolder}/Bg_Magnet.png", 100f);
             ConfigureSpriteImport($"{EventsSpritesFolder}/Bg_Frenzy.png", 100f);
             ConfigureSpriteImport($"{EventsSpritesFolder}/Bg_Mini.png", 100f);
@@ -117,10 +108,49 @@ namespace CatchTheFruit.Editor
             ConfigureSpriteImport($"{UISpritesFolder}/UI_HarvestOrangeBadge.png", 100f);
             ConfigureSpriteImport($"{UISpritesFolder}/UI_ShopWoodSign.png", 100f);
             ConfigureSpriteImport($"{UISpritesFolder}/UI_WoodBestRibbon.png", 100f);
-            ConfigureSpriteImport($"{UISpritesFolder}/UI_LeafCluster.png", 100f);
+            ConfigureSpriteImport($"{UISpritesFolder}/UI_NeoSticker.png", 100f);
+            ConfigureSpriteImport($"{UISpritesFolder}/UI_NeoFrame.png", 100f, new Vector4(16f, 16f, 16f, 16f));
+            ConfigureSpriteImport($"{UISpritesFolder}/UI_SlantedTick.png", 100f);
+            ConfigureSpriteImport($"{UISpritesFolder}/UI_DiagonalTab.png", 100f);
+
+            ConfigureImportedArtSprites();
 
             AssetDatabase.SaveAssets();
-            Debug.Log("[FruitAssetGenerator] Generated all procedural 2D sprites (Core, Events, and Meta UI).");
+            Debug.Log("[FruitAssetGenerator] Generated all procedural 2D sprites (Core, Events, Neo-Pop UI) & configured imported art.");
+        }
+
+        public static void ConfigureImportedArtSprites()
+        {
+            string[] themeBgs =
+            {
+                "Assets/Sprites/Themes/Bg_SunburstMarket.png",
+                "Assets/Sprites/Themes/Bg_NeonArcade.png",
+                "Assets/Sprites/Themes/Bg_MangaZine.png"
+            };
+            foreach (string path in themeBgs)
+            {
+                if (File.Exists(Path.Combine(Application.dataPath, path.Substring("Assets/".Length))))
+                {
+                    ConfigureSpriteImport(path, 187.5f);
+                }
+            }
+
+            string[] baskets =
+            {
+                "Assets/Sprites/Themes/Basket_SunburstMarket.png",
+                "Assets/Sprites/Themes/Basket_NeonArcade.png",
+                "Assets/Sprites/Themes/Basket_MangaZine.png",
+                "Assets/Sprites/Events/Basket_Gold.png",
+                "Assets/Sprites/Events/Basket_Clone.png",
+                "Assets/Sprites/Events/Basket_Feast.png"
+            };
+            foreach (string path in baskets)
+            {
+                if (File.Exists(Path.Combine(Application.dataPath, path.Substring("Assets/".Length))))
+                {
+                    ConfigureSpriteImport(path, 200f);
+                }
+            }
         }
 
         private static void EnsureFolder(string assetPath)
@@ -2787,6 +2817,87 @@ namespace CatchTheFruit.Editor
             tex.SetPixels(pixels);
             tex.Apply();
             SaveTexture(tex, "UI/UI_LeafCluster.png");
+        }
+
+        // ------------------------------------------------------------------
+        // Neo-Pop Sticker Bomb Sharp Geometric UI Primitives
+        // ------------------------------------------------------------------
+        private static void GenerateNeoPopUISprites()
+        {
+            // 1. UI_NeoSticker (64x64 crisp solid white square — sharp 90° edges, zero gloss/rounding)
+            {
+                const int s = 64;
+                var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+                var pixels = new Color[s * s];
+                for (int i = 0; i < pixels.Length; i++) pixels[i] = Color.white;
+                tex.SetPixels(pixels);
+                tex.Apply();
+                SaveTexture(tex, "UI/UI_NeoSticker.png");
+            }
+
+            // 2. UI_NeoFrame (128x128 sharp 9-slice ink border — 8px solid border, transparent interior)
+            {
+                const int s = 128;
+                const int b = 8;
+                var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+                var pixels = new Color[s * s];
+                for (int y = 0; y < s; y++)
+                {
+                    for (int x = 0; x < s; x++)
+                    {
+                        bool isBorder = (x < b || x >= s - b || y < b || y >= s - b);
+                        pixels[y * s + x] = isBorder ? Color.white : Color.clear;
+                    }
+                }
+                tex.SetPixels(pixels);
+                tex.Apply();
+                SaveTexture(tex, "UI/UI_NeoFrame.png");
+            }
+
+            // 3. UI_SlantedTick (64x64 crisp parallelogram slanted ~18°)
+            {
+                const int w = 64, h = 64;
+                var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                var pixels = new Color[w * h];
+                for (int y = 0; y < h; y++)
+                {
+                    float ny = y / (float)(h - 1);
+                    float leftX = Mathf.Lerp(4f, 18f, ny);
+                    float rightX = Mathf.Lerp(46f, 60f, ny);
+                    for (int x = 0; x < w; x++)
+                    {
+                        float aaL = Smoothstep(leftX - 1f, leftX + 1f, x);
+                        float aaR = 1f - Smoothstep(rightX - 1f, rightX + 1f, x);
+                        float aaB = Smoothstep(4f, 6f, y);
+                        float aaT = 1f - Smoothstep(h - 6f, h - 4f, y);
+                        float a = aaL * aaR * aaB * aaT;
+                        pixels[y * w + x] = new Color(1f, 1f, 1f, a);
+                    }
+                }
+                tex.SetPixels(pixels);
+                tex.Apply();
+                SaveTexture(tex, "UI/UI_SlantedTick.png");
+            }
+
+            // 4. UI_DiagonalTab (256x128 sharp left-anchored tab with diagonal cut on the right edge)
+            {
+                const int w = 256, h = 128;
+                var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                var pixels = new Color[w * h];
+                for (int y = 0; y < h; y++)
+                {
+                    float ny = y / (float)(h - 1);
+                    float rightEdge = Mathf.Lerp(w - 38f, w - 4f, ny);
+                    for (int x = 0; x < w; x++)
+                    {
+                        float a = 1f - Smoothstep(rightEdge - 1.2f, rightEdge + 1.2f, x);
+                        pixels[y * w + x] = new Color(1f, 1f, 1f, a);
+                    }
+                }
+                tex.SetPixels(pixels);
+                tex.Apply();
+                SaveTexture(tex, "UI/UI_DiagonalTab.png");
+            }
         }
     }
 }

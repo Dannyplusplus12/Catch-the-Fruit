@@ -9,32 +9,79 @@ namespace CatchTheFruit
         None = 0,
         Magnet = 1,
         MegaBasket = 2,
-        MiniFruit = 3
+        MiniFruit = 3,
+        Gold = 4,
+        Clone = 5,
+        Feast = 6
     }
 
     public class EventManager : MonoBehaviour
     {
         public static EventManager Instance { get; private set; }
 
-        [Header("Trigger Formula: Clamp(Base + SellValue * ValueScaling + UpgradeBonus, 0, Max)")]
-        [SerializeField] private float baseChance = 0.05f;
-        [SerializeField] private float valueScaling = 0.002f;
-        [SerializeField] private float maxTriggerChance = 0.85f;
-        [SerializeField] private float postEventCooldownSeconds = 1.2f;
+        [Header("Trigger Formula: Clamp(Base + SellValue * ValueScaling + UpgradeBonus, 0, MaxBase) + Pity")]
+        [SerializeField] private float baseChance = 0.02f;
+        [SerializeField] private float valueScaling = 0.00045f;
+        [Tooltip("Base ceiling before Hidden Pity and DDA EventLuckMultiplier.")]
+        [SerializeField] private float maxTriggerChance = 0.42f;
+        [Tooltip("Hard safety cap after adding Hidden Pity and DDA multiplier.")]
+        [SerializeField] private float maxTotalTriggerChance = 0.82f;
+        [SerializeField] private float postEventCooldownSeconds = 7.0f;
 
-        [Header("Event Cash-Out Bonus")]
-        [Tooltip("Score multiplier applied when selling a basket during an active Event.")]
+        [Header("Hidden Pity Streak Ramp (No UI Bar — Surprise Jackpot!)")]
+        [Tooltip("Pity bonus added on a missed single-fruit sell (sellValue > 0, outside event & cooldown).")]
+        [SerializeField] private float pityBonusPerFruit = 0.02f;
+        [Tooltip("Flat pity bonus added when selling >= 2 fruits and missing the roll.")]
+        [SerializeField] private float pityMultiFruitFlatBonus = 0.06f;
+        [Tooltip("Maximum accumulated hidden pity bonus.")]
+        [SerializeField] private float maxPityBonus = 0.40f;
+
+        [Header("Event Cash-Out Bonus (Non-Gold Events)")]
+        [Tooltip("Score multiplier applied when selling non-gold fruits during an active Event.")]
         [SerializeField] private float activeEventSellBonusMultiplier = 1.25f;
 
-        [Header("Per-Event Spawn Rate Boosts (Silent Scaling Lv1 -> Lv5)")]
-        [SerializeField] private float magnetSpawnMultMin = 1.50f;
-        [SerializeField] private float magnetSpawnMultMax = 2.25f;
-        [SerializeField] private float megaSpawnMultMin = 1.90f;
-        [SerializeField] private float megaSpawnMultMax = 2.75f;
+        [Header("Selection Weights (FEAST is rarest jackpot)")]
+        [SerializeField] private float standardSelectionWeightMult = 1.0f;
+        [SerializeField] private float feastSelectionWeightMult = 0.35f;
+
+        [Header("Timer-Based Fever Durations (Lv1 -> Lv5)")]
+        [SerializeField] private float[] miniDurations = { 4.0f, 5.0f, 6.0f, 7.0f, 8.0f };
+        [SerializeField] private float[] megaDurations = { 4.0f, 5.0f, 6.0f, 7.0f, 8.0f };
+        [SerializeField] private float[] magnetDurations = { 4.0f, 5.0f, 6.0f, 7.0f, 8.0f };
+        [SerializeField] private float[] goldDurations = { 3.5f, 4.5f, 5.5f, 6.5f, 7.5f };
+        [SerializeField] private float[] cloneDurations = { 3.5f, 4.5f, 5.5f, 6.5f, 7.5f };
+        [Tooltip("FEAST is always the shortest duration across every level.")]
+        [SerializeField] private float[] feastDurations = { 2.5f, 3.0f, 3.5f, 4.0f, 4.5f };
+
+        [Header("Per-Event Spawn Rate Boosts (Scaling Lv1 -> Lv5)")]
         [SerializeField] private float miniSpawnMultMin = 1.65f;
         [SerializeField] private float miniSpawnMultMax = 2.45f;
+        [SerializeField] private float megaSpawnMultMin = 1.90f;
+        [SerializeField] private float megaSpawnMultMax = 2.75f;
+        [SerializeField] private float magnetSpawnMultMin = 1.50f;
+        [SerializeField] private float magnetSpawnMultMax = 2.25f;
+        [SerializeField] private float goldSpawnMultMin = 1.30f;
+        [SerializeField] private float goldSpawnMultMax = 1.85f;
+        [SerializeField] private float cloneSpawnMultMin = 1.25f;
+        [SerializeField] private float cloneSpawnMultMax = 1.75f;
+        [SerializeField] private float feastSpawnMultMin = 2.85f;
+        [SerializeField] private float feastSpawnMultMax = 3.85f;
 
-        [Header("1. Magnet Vortex Settings (Silent Scaling Lv1 -> Lv5)")]
+        [Header("1. MINI Settings (Lv1 -> Lv5)")]
+        [SerializeField] private float miniScaleMinPower = 0.68f;
+        [SerializeField] private float miniScaleMaxPower = 0.48f;
+        [SerializeField] private float miniBurstChanceMin = 0.25f;
+        [SerializeField] private float miniBurstChanceMax = 0.72f;
+        [SerializeField] private float miniDoubleBurstChanceMin = 0.00f;
+        [SerializeField] private float miniDoubleBurstChanceMax = 0.36f;
+
+        [Header("2. MEGA Settings (Lv1 -> Lv5)")]
+        [SerializeField] private float megaWidthMin = 1.42f;
+        [SerializeField] private float megaWidthMax = 1.85f;
+        [SerializeField] private float megaGravityMultMin = 1.32f;
+        [SerializeField] private float megaGravityMultMax = 1.68f;
+
+        [Header("3. MAGNET Settings (Lv1 -> Lv5)")]
         [SerializeField] private float magnetRadiusMin = 3.25f;
         [SerializeField] private float magnetRadiusMax = 5.60f;
         [SerializeField] private float magnetSuctionSpeedMin = 11.5f;
@@ -45,19 +92,21 @@ namespace CatchTheFruit
         [SerializeField] private float magnetSwirlStrengthMax = 8.4f;
         [SerializeField] private Vector2 basketMouthLocalOffset = new Vector2(0f, 0.42f);
 
-        [Header("2. Mega Frenzy Settings (Silent Scaling Lv1 -> Lv5)")]
-        [SerializeField] private float megaWidthMin = 1.42f;
-        [SerializeField] private float megaWidthMax = 1.85f;
-        [SerializeField] private float megaGravityMultMin = 1.32f;
-        [SerializeField] private float megaGravityMultMax = 1.68f;
+        [Header("4. GOLD Settings (Lv1 -> Lv5)")]
+        [SerializeField] private float goldValueMultMin = 1.50f;
+        [SerializeField] private float goldValueMultMax = 2.50f;
+        [SerializeField] private int goldBonusCoinsPerFruitMin = 1;
+        [SerializeField] private int goldBonusCoinsPerFruitMax = 3;
 
-        [Header("3. Mini Swarm Settings (Silent Scaling Lv1 -> Lv5)")]
-        [SerializeField] private float miniScaleMinPower = 0.68f;
-        [SerializeField] private float miniScaleMaxPower = 0.48f;
-        [SerializeField] private float miniBurstChanceMin = 0.25f;
-        [SerializeField] private float miniBurstChanceMax = 0.72f;
-        [SerializeField] private float miniDoubleBurstChanceMin = 0.00f;
-        [SerializeField] private float miniDoubleBurstChanceMax = 0.36f;
+        [Header("5. CLONE Settings (Lv1 -> Lv5)")]
+        [SerializeField] private float cloneChanceMin = 0.60f;
+        [SerializeField] private float cloneChanceMax = 1.00f;
+        [SerializeField] private float cloneHopUpSpeed = 6.2f;
+        [SerializeField] private float cloneHopSideSpeed = 1.35f;
+
+        [Header("6. FEAST Settings (Lv1 -> Lv5)")]
+        [SerializeField] private float feastStarfruitBonusMin = 0.08f;
+        [SerializeField] private float feastStarfruitBonusMax = 0.16f;
 
         [Header("Scene References")]
         [SerializeField] private BasketController basketController;
@@ -65,10 +114,32 @@ namespace CatchTheFruit
 
         private EventType _lastEventType = EventType.None;
         private float _cooldownTimer;
-        private readonly List<EventType> _eligiblePool = new List<EventType>(3);
+        private float _pityBonus;
+        private readonly List<EventType> _eligiblePool = new List<EventType>(6);
+
+        private static readonly EventType[] AllEventTypes =
+        {
+            EventType.MiniFruit,
+            EventType.MegaBasket,
+            EventType.Magnet,
+            EventType.Gold,
+            EventType.Clone,
+            EventType.Feast
+        };
 
         public EventType ActiveEvent { get; private set; } = EventType.None;
         public bool IsEventActive => ActiveEvent != EventType.None;
+        public float ActiveEventTimeRemaining { get; private set; }
+        public float ActiveEventTotalDuration { get; private set; }
+        public float ActiveEventNormalizedRemaining => ActiveEventTotalDuration > 0f
+            ? Mathf.Clamp01(ActiveEventTimeRemaining / ActiveEventTotalDuration)
+            : 0f;
+
+        public float CooldownRemaining => _cooldownTimer;
+        public float CurrentPityBonus => _pityBonus;
+
+        public bool IsFeastNoPenaltyActive => ActiveEvent == EventType.Feast;
+        public bool SuppressBombsActive => ActiveEvent == EventType.Feast;
 
         public float ActiveEventSellBonusMultiplier => IsEventActive ? activeEventSellBonusMultiplier : 1f;
 
@@ -85,9 +156,12 @@ namespace CatchTheFruit
             {
                 switch (ActiveEvent)
                 {
-                    case EventType.Magnet: return Mathf.Lerp(magnetSpawnMultMin, magnetSpawnMultMax, GetEventPowerT(EventType.Magnet));
-                    case EventType.MegaBasket: return Mathf.Lerp(megaSpawnMultMin, megaSpawnMultMax, GetEventPowerT(EventType.MegaBasket));
                     case EventType.MiniFruit: return Mathf.Lerp(miniSpawnMultMin, miniSpawnMultMax, GetEventPowerT(EventType.MiniFruit));
+                    case EventType.MegaBasket: return Mathf.Lerp(megaSpawnMultMin, megaSpawnMultMax, GetEventPowerT(EventType.MegaBasket));
+                    case EventType.Magnet: return Mathf.Lerp(magnetSpawnMultMin, magnetSpawnMultMax, GetEventPowerT(EventType.Magnet));
+                    case EventType.Gold: return Mathf.Lerp(goldSpawnMultMin, goldSpawnMultMax, GetEventPowerT(EventType.Gold));
+                    case EventType.Clone: return Mathf.Lerp(cloneSpawnMultMin, cloneSpawnMultMax, GetEventPowerT(EventType.Clone));
+                    case EventType.Feast: return Mathf.Lerp(feastSpawnMultMin, feastSpawnMultMax, GetEventPowerT(EventType.Feast));
                     default: return 1f;
                 }
             }
@@ -118,6 +192,19 @@ namespace CatchTheFruit
         public float CurrentMagnetSteerAccel => Mathf.Lerp(magnetSteerAccelMin, magnetSteerAccelMax, GetEventPowerT(EventType.Magnet));
         public float CurrentMagnetSwirlStrength => Mathf.Lerp(magnetSwirlStrengthMin, magnetSwirlStrengthMax, GetEventPowerT(EventType.Magnet));
 
+        public float CurrentGoldFruitMultiplier => Mathf.Lerp(goldValueMultMin, goldValueMultMax, GetEventPowerT(EventType.Gold));
+        public int CurrentGoldBonusCoinsPerFruit => Mathf.RoundToInt(Mathf.Lerp(goldBonusCoinsPerFruitMin, goldBonusCoinsPerFruitMax, GetEventPowerT(EventType.Gold)));
+
+        public float CurrentCloneChance => ActiveEvent == EventType.Clone
+            ? Mathf.Lerp(cloneChanceMin, cloneChanceMax, GetEventPowerT(EventType.Clone))
+            : 0f;
+        public float CloneHopUpSpeed => cloneHopUpSpeed;
+        public float CloneHopSideSpeed => cloneHopSideSpeed;
+
+        public float CurrentFeastStarfruitBonus => ActiveEvent == EventType.Feast
+            ? Mathf.Lerp(feastStarfruitBonusMin, feastStarfruitBonusMax, GetEventPowerT(EventType.Feast))
+            : 0f;
+
         public event Action<EventType> OnEventStarted;
         public event Action<EventType> OnEventEnded;
 
@@ -133,9 +220,25 @@ namespace CatchTheFruit
 
         private void Update()
         {
-            if (_cooldownTimer > 0f && GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Playing)
+            var gm = GameManager.Instance;
+            if (gm == null || gm.CurrentState != GameState.Playing)
             {
-                _cooldownTimer = Mathf.Max(0f, _cooldownTimer - Time.deltaTime);
+                return;
+            }
+
+            float dt = Time.deltaTime;
+            if (ActiveEvent != EventType.None)
+            {
+                ActiveEventTimeRemaining = Mathf.Max(0f, ActiveEventTimeRemaining - dt);
+                if (ActiveEventTimeRemaining <= 0f)
+                {
+                    EndActiveEvent(animate: true);
+                    _cooldownTimer = postEventCooldownSeconds;
+                }
+            }
+            else if (_cooldownTimer > 0f)
+            {
+                _cooldownTimer = Mathf.Max(0f, _cooldownTimer - dt);
             }
         }
 
@@ -150,29 +253,63 @@ namespace CatchTheFruit
             ApplyMagnetVortexPhysics(Time.fixedDeltaTime);
         }
 
+        public float GetEventDurationForLevel(EventType eventType, int level)
+        {
+            float[] table = GetDurationTable(eventType);
+            if (table == null || table.Length == 0) return 4.0f;
+
+            int clampedLv = Mathf.Clamp(level, 1, table.Length);
+            return table[clampedLv - 1];
+        }
+
+        public float GetCurrentEventDuration(EventType eventType)
+        {
+            int lv = EconomyManager.Instance != null ? EconomyManager.Instance.GetEventLevel(eventType) : 1;
+            return GetEventDurationForLevel(eventType, Mathf.Max(1, lv));
+        }
+
+        private float[] GetDurationTable(EventType eventType)
+        {
+            switch (eventType)
+            {
+                case EventType.MiniFruit: return miniDurations;
+                case EventType.MegaBasket: return megaDurations;
+                case EventType.Magnet: return magnetDurations;
+                case EventType.Gold: return goldDurations;
+                case EventType.Clone: return cloneDurations;
+                case EventType.Feast: return feastDurations;
+                default: return miniDurations;
+            }
+        }
+
         public float ComputeTriggerChance(int sellValue)
         {
             float upgradeBonus = EconomyManager.Instance != null ? EconomyManager.Instance.GetTotalEventLuckBonus() : 0f;
-            float rawChance = baseChance + (sellValue * valueScaling) + upgradeBonus;
+            float baseChanceCapped = Mathf.Clamp(baseChance + (sellValue * valueScaling) + upgradeBonus, 0f, maxTriggerChance);
+            float rawWithPity = baseChanceCapped + _pityBonus;
             if (DifficultyDirector.Instance != null)
             {
-                rawChance *= DifficultyDirector.Instance.EventLuckMultiplier;
+                rawWithPity *= DifficultyDirector.Instance.EventLuckMultiplier;
             }
-            return Mathf.Clamp(rawChance, 0f, maxTriggerChance);
+            return Mathf.Clamp(rawWithPity, 0f, maxTotalTriggerChance);
+        }
+
+        public bool HandleDoubleTapSellCompleted(int sellValue)
+        {
+            return HandleDoubleTapSellCompleted(sellValue, 1);
         }
 
         /// <summary>
-        /// Called by BasketSellController after a valid Double-Tap Sell completes.
-        /// - If an event is currently active: ends the event smoothly and does NOT re-roll on the same sell.
-        /// - If normal mode: rolls TriggerChance and activates one of the unlocked events (Level >= 1) on success.
-        /// Returns true if a new event was triggered.
+        /// Timer-Based Fever:
+        /// - Double-Tap Sell NEVER ends an active Event; players can sell repeatedly while timer runs.
+        /// - Outside an Event and cooldown, rolls TriggerChance (with Hidden Pity + DDA luck).
+        /// - On miss, accumulates Hidden Pity silently; on trigger, resets Pity to 0.
         /// </summary>
-        public bool HandleDoubleTapSellCompleted(int sellValue)
+        public bool HandleDoubleTapSellCompleted(int sellValue, int countSold)
         {
             if (ActiveEvent != EventType.None)
             {
-                EndActiveEvent(animate: true);
-                _cooldownTimer = postEventCooldownSeconds;
+                // Keep the Event running until its timer reaches 0!
                 return false;
             }
 
@@ -195,6 +332,10 @@ namespace CatchTheFruit
                 return true;
             }
 
+            // Hidden Pity Streak Ramp on miss
+            int safeCount = Mathf.Max(1, countSold);
+            float addPity = safeCount >= 2 ? pityMultiFruitFlatBonus : (pityBonusPerFruit * safeCount);
+            _pityBonus = Mathf.Clamp(_pityBonus + addPity, 0f, maxPityBonus);
             return false;
         }
 
@@ -212,7 +353,12 @@ namespace CatchTheFruit
         {
             EventType previous = ActiveEvent;
             ActiveEvent = EventType.None;
+            ActiveEventTimeRemaining = 0f;
+            ActiveEventTotalDuration = 0f;
             _cooldownTimer = 0f;
+            _pityBonus = 0f;
+
+            RestoreActiveFruitsToNormalPhysics();
 
             if (basketController != null)
             {
@@ -236,6 +382,8 @@ namespace CatchTheFruit
 
             EventType ending = ActiveEvent;
             ActiveEvent = EventType.None;
+            ActiveEventTimeRemaining = 0f;
+            ActiveEventTotalDuration = 0f;
 
             RestoreActiveFruitsToNormalPhysics();
 
@@ -263,6 +411,11 @@ namespace CatchTheFruit
         {
             ActiveEvent = eventType;
             _lastEventType = eventType;
+            _pityBonus = 0f;
+
+            float duration = Mathf.Max(0.5f, GetCurrentEventDuration(eventType));
+            ActiveEventTotalDuration = duration;
+            ActiveEventTimeRemaining = duration;
 
             ApplyActiveEventModifiersToFallingFruits(eventType);
 
@@ -283,15 +436,19 @@ namespace CatchTheFruit
             OnEventStarted?.Invoke(eventType);
         }
 
+        private float GetBaseSelectionWeight(EventType eventType)
+        {
+            return eventType == EventType.Feast ? Mathf.Max(0.01f, feastSelectionWeightMult) : Mathf.Max(0.01f, standardSelectionWeightMult);
+        }
+
         private EventType PickNextEventType()
         {
             _eligiblePool.Clear();
             var eco = EconomyManager.Instance;
 
-            EventType[] allEvents = { EventType.MiniFruit, EventType.MegaBasket, EventType.Magnet };
-            for (int i = 0; i < allEvents.Length; i++)
+            for (int i = 0; i < AllEventTypes.Length; i++)
             {
-                EventType candidate = allEvents[i];
+                EventType candidate = AllEventTypes[i];
                 bool unlocked = eco != null ? eco.IsEventUnlocked(candidate) : (candidate == EventType.MiniFruit);
                 if (unlocked)
                 {
@@ -302,14 +459,15 @@ namespace CatchTheFruit
             if (_eligiblePool.Count == 0) return EventType.None;
             if (_eligiblePool.Count == 1) return _eligiblePool[0];
 
-            // Weighted random selection favoring higher-level events, while avoiding repeating the exact last event
+            // Weighted random selection favoring higher-level events, with FEAST heavily down-weighted (0.35x)
             float totalWeight = 0f;
             for (int i = 0; i < _eligiblePool.Count; i++)
             {
                 EventType e = _eligiblePool[i];
                 if (e == _lastEventType) continue;
-                float w = eco != null ? eco.GetEventSelectionWeight(e) : 1f;
-                totalWeight += Mathf.Max(0.01f, w);
+                float ecoW = eco != null ? eco.GetEventSelectionWeight(e) : 1f;
+                float w = Mathf.Max(0.01f, ecoW * GetBaseSelectionWeight(e));
+                totalWeight += w;
             }
 
             if (totalWeight <= 0f) return _eligiblePool[0];
@@ -320,8 +478,9 @@ namespace CatchTheFruit
             {
                 EventType e = _eligiblePool[i];
                 if (e == _lastEventType) continue;
-                float w = eco != null ? eco.GetEventSelectionWeight(e) : 1f;
-                accum += Mathf.Max(0.01f, w);
+                float ecoW = eco != null ? eco.GetEventSelectionWeight(e) : 1f;
+                float w = Mathf.Max(0.01f, ecoW * GetBaseSelectionWeight(e));
+                accum += w;
                 if (roll <= accum) return e;
             }
 
@@ -348,7 +507,6 @@ namespace CatchTheFruit
                 if (rb == null || !rb.simulated) continue;
 
                 Vector2 pos = rb.position;
-                // Only pull fruits above or right beside the basket rim (not already fallen far beneath)
                 if (pos.y < mouthPos.y - 0.85f) continue;
 
                 Vector2 toMouth = mouthPos - pos;
@@ -359,8 +517,6 @@ namespace CatchTheFruit
                 Vector2 inward = toMouth / dist;
                 float prox = 1f - Mathf.Clamp01(dist / radius);
 
-                // Snappy tangential swirl perpendicular to inward vector so fruits visibly whip & arc in!
-                // Swirl fades down near the mouth so fruits funnel straight into the opening cleanly.
                 float swirlSign = toMouth.x >= 0f ? 1f : -1f;
                 Vector2 tangent = new Vector2(-inward.y, inward.x) * swirlSign;
                 float swirlFade = Mathf.Clamp01((dist - 0.55f) / 1.45f);
@@ -372,7 +528,6 @@ namespace CatchTheFruit
                 float accel = Mathf.Lerp(maxAccel * 0.72f, maxAccel * 1.45f, prox);
                 rb.linearVelocity = Vector2.MoveTowards(rb.linearVelocity, desiredVelocity, accel * dt);
 
-                // Spin slightly faster while whipping in & keep speed trail vibrant
                 rb.angularVelocity = Mathf.Lerp(rb.angularVelocity, swirlSign * 360f, dt * 4f);
                 fruit.BoostSpeedTrail();
             }
@@ -394,6 +549,19 @@ namespace CatchTheFruit
                 {
                     fruit.ApplyEventModifiers(CurrentFruitScaleMultiplier, 1f);
                 }
+                else if (eventType == EventType.Gold && fruit.IsInBasketZone && !fruit.IsHazard && !fruit.IsHeartPickup)
+                {
+                    fruit.ApplyGoldBuff(CurrentGoldFruitMultiplier, CurrentGoldBonusCoinsPerFruit);
+                }
+                else if (eventType == EventType.Feast && fruit.IsHazard)
+                {
+                    // Clear existing bombs safely when FEAST jackpot begins!
+                    if (JuiceVFXManager.Instance != null)
+                    {
+                        JuiceVFXManager.Instance.SpawnCoinSparkle(fruit.transform.position, 10);
+                    }
+                    fruit.RecycleSilent();
+                }
             }
         }
 
@@ -412,9 +580,12 @@ namespace CatchTheFruit
         {
             switch (type)
             {
-                case EventType.Magnet: return "MAGNET VORTEX!";
-                case EventType.MegaBasket: return "MEGA FRENZY!";
-                case EventType.MiniFruit: return "MINI SWARM!";
+                case EventType.MiniFruit: return "MINI";
+                case EventType.MegaBasket: return "MEGA";
+                case EventType.Magnet: return "MAGNET";
+                case EventType.Gold: return "GOLD";
+                case EventType.Clone: return "CLONE";
+                case EventType.Feast: return "FEAST";
                 default: return string.Empty;
             }
         }
@@ -423,9 +594,12 @@ namespace CatchTheFruit
         {
             switch (type)
             {
-                case EventType.Magnet: return "FRUITS WHIP INTO YOUR BASKET!";
-                case EventType.MegaBasket: return "WIDE BASKET + TURBO FRUIT RAIN!";
                 case EventType.MiniFruit: return "TINY FRUITS • MASSIVE STACKS!";
+                case EventType.MegaBasket: return "WIDE BASKET + TURBO FRUIT RAIN!";
+                case EventType.Magnet: return "FRUITS WHIP INTO YOUR BASKET!";
+                case EventType.Gold: return "GOLDEN FRUITS • BONUS COINS & SCORE!";
+                case EventType.Clone: return "EVERY CATCH DOUBLES UP!";
+                case EventType.Feast: return "NO BOMBS • NO HP LOSS • RAIN!";
                 default: return string.Empty;
             }
         }
@@ -434,9 +608,12 @@ namespace CatchTheFruit
         {
             switch (type)
             {
-                case EventType.Magnet: return new Color(0.14f, 0.92f, 1.00f, 1f);
-                case EventType.MegaBasket: return new Color(1.00f, 0.48f, 0.10f, 1f);
                 case EventType.MiniFruit: return new Color(0.32f, 0.94f, 0.42f, 1f);
+                case EventType.MegaBasket: return new Color(1.00f, 0.48f, 0.10f, 1f);
+                case EventType.Magnet: return new Color(0.14f, 0.92f, 1.00f, 1f);
+                case EventType.Gold: return new Color(1.00f, 0.84f, 0.14f, 1f);
+                case EventType.Clone: return new Color(0.94f, 0.34f, 0.88f, 1f);
+                case EventType.Feast: return new Color(1.00f, 0.32f, 0.48f, 1f);
                 default: return Color.white;
             }
         }

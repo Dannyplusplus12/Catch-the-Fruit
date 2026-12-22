@@ -72,6 +72,8 @@ namespace CatchTheFruit
         [Header("Meta Shop & Revive Elements")]
         [SerializeField] private ShopUI shopUI;
         [SerializeField] private UnityEngine.UI.Button mainMenuShopButton;
+        [SerializeField] private UnityEngine.UI.Button quickThemeCycleButton;
+        [SerializeField] private TMPro.TextMeshProUGUI quickThemeLabel;
         [SerializeField] private GameObject revivePromptPanel;
         [SerializeField] private UnityEngine.UI.Image reviveRadialRingImage;
         [SerializeField] private TMPro.TextMeshProUGUI reviveTimerText;
@@ -88,8 +90,9 @@ namespace CatchTheFruit
         private Vector2 _shopBtnBasePos;
         private Vector2 _hintBasePos;
         private Vector2 _topBarBasePos;
-        private float _timedBtnBaseTilt = 2.5f;
-        private float _shopBtnBaseTilt = -2.5f;
+        private float _playBtnBaseTilt = -6f;
+        private float _timedBtnBaseTilt = -3f;
+        private float _shopBtnBaseTilt = 3f;
         private RectTransform _playBtnRect;
         private RectTransform _timedBtnRect;
         private RectTransform _shopBtnRect;
@@ -213,6 +216,7 @@ namespace CatchTheFruit
             {
                 _playBtnRect = doubleTapSellModeButton.GetComponent<RectTransform>();
                 _playBtnBasePos = _playBtnRect.anchoredPosition;
+                _playBtnBaseTilt = NormalizeAngle(_playBtnRect.localEulerAngles.z);
                 _playBtnCG = GetOrAddCanvasGroup(_playBtnRect.gameObject);
             }
 
@@ -263,6 +267,28 @@ namespace CatchTheFruit
         {
             TrySubscribe();
             TrySubscribeAudio();
+            ThemeManager.OnThemeChanged += HandleThemeChanged;
+            RefreshThemeChipLabel();
+        }
+
+        private void OnDisable()
+        {
+            ThemeManager.OnThemeChanged -= HandleThemeChanged;
+        }
+
+        private void HandleThemeChanged(ThemeDefinition theme)
+        {
+            RefreshThemeChipLabel();
+        }
+
+        private void RefreshThemeChipLabel()
+        {
+            if (quickThemeLabel == null) return;
+            var tm = ThemeManager.Instance;
+            if (tm != null && tm.CurrentTheme != null)
+            {
+                quickThemeLabel.text = tm.CurrentTheme.shortTabLabel;
+            }
         }
 
         private void Start()
@@ -319,6 +345,12 @@ namespace CatchTheFruit
 
             if (mainMenuShopButton != null)
                 mainMenuShopButton.onClick.AddListener(() => shopUI?.OpenUpgradeShop());
+            if (quickThemeCycleButton != null)
+                quickThemeCycleButton.onClick.AddListener(() =>
+                {
+                    ThemeManager.Instance?.CycleTheme();
+                    AudioManager.Instance?.PlayStickerTap();
+                });
             if (gameOverShopButton != null)
                 gameOverShopButton.onClick.AddListener(() => shopUI?.OpenUpgradeShop());
             if (reviveWatchAdButton != null)
@@ -434,7 +466,7 @@ namespace CatchTheFruit
             if (_playBtnRect != null)
             {
                 _playBtnRect.anchoredPosition = _playBtnBasePos;
-                _playBtnRect.localRotation = Quaternion.identity;
+                _playBtnRect.localRotation = Quaternion.Euler(0f, 0f, _playBtnBaseTilt);
                 _playBtnRect.localScale = Vector3.one;
             }
             if (_playBtnCG != null) _playBtnCG.alpha = 1f;
@@ -610,9 +642,10 @@ namespace CatchTheFruit
                 var bg = muteButton.GetComponent<UnityEngine.UI.Image>();
                 if (bg != null)
                 {
-                    bg.color = isMuted
-                        ? new Color(0.56f, 0.44f, 0.48f, 1f)
-                        : new Color(0.22f, 0.72f, 0.96f, 1f);
+                    var theme = ThemeManager.Instance != null ? ThemeManager.Instance.CurrentTheme : null;
+                    Color onCol = theme != null ? theme.secondaryStripColor : new Color(0.18f, 0.66f, 1f, 1f);
+                    Color offCol = new Color(0.46f, 0.48f, 0.54f, 1f);
+                    bg.color = isMuted ? offCol : onCol;
                 }
             }
         }
@@ -643,8 +676,9 @@ namespace CatchTheFruit
 
                 if (_playBtnRect != null)
                 {
-                    float pulse = 1f + Mathf.Sin(t * 3.4f) * 0.036f;
+                    float pulse = 1f + Mathf.Sin(t * 3.4f) * 0.030f;
                     _playBtnRect.localScale = Vector3.one * pulse;
+                    _playBtnRect.localRotation = Quaternion.Euler(0f, 0f, _playBtnBaseTilt + Mathf.Sin(t * 1.8f) * 0.8f);
                 }
 
                 if (_timedBtnRect != null)

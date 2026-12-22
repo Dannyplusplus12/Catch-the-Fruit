@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc75a54d71b818c4099014ec1659fd6e, type: 3}
+  m_Name: Theme_MangaZine
+  m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.ThemeDefinition
+  themeId: manga_zine
+  displayName: MANGA ZINE
+  shortTabLabel: MANGA
+  primaryBgColor: {r: 0.9490196, g: 0.93333334, b: 0.8901961, a: 1}
+  inkAndSecondaryColor: {r: 0.06666667, g: 0.06666667, b: 0.06666667, a: 1}
+  secondaryStripColor: {r: 0.16862746, g: 0.16862746, b: 0.16862746, a: 1}
+  accentColor: {r: 0.9019608, g: 0.14117648, b: 0.16078432, a: 1}
+  secondaryAccentColor: {r: 1, g: 1, b: 1, a: 1}
+  shadowColor: {r: 0.06666667, g: 0.06666667, b: 0.06666667, a: 1}
+  textOnPrimaryColor: {r: 0.06666667, g: 0.06666667, b: 0.06666667, a: 1}
+  textOnInkColor: {r: 0.9490196, g: 0.93333334, b: 0.8901961, a: 1}
+  textOnAccentColor: {r: 1, g: 1, b: 1, a: 1}
+  dimBackdropColor: {r: 0.067, g: 0.067, b: 0.067, a: 0.62}
+  cameraClearColor: {r: 0.83137256, g: 0.80784315, b: 0.7607843, a: 1}
+  cloudTint: {r: 1, g: 1, b: 1, a: 1}
+  showClouds: 0
+  backgroundSprite: {fileID: 21300000, guid: c0858879f1de96e45ba16a5ae802bd36, type: 3}
+  basketSprite: {fileID: 21300000, guid: 234805bfb13a20c4f801fba8318b9148, type: 3}
+  basketBackSprite: {fileID: 21300000, guid: e3d015f510e35b74bbc9601abaa83ebc, type: 3}
+  basketBackTint: {r: 0.75, g: 0.7, b: 0.6, a: 1}
+  spinFrames: []
+  eventBasketTint: {r: 1, g: 1, b: 1, a: 1}
+  bgmBaseStem: {fileID: 8300000, guid: e46f5650e8ec117458dd967ccc3d0245, type: 3}
+  bgmEnergyStem: {fileID: 8300000, guid: 3926a11c0ec9751489422057890f003b, type: 3}
+  bgmRushPercStem: {fileID: 8300000, guid: a1b899f1750d05c4ea71835ad4dea41d, type: 3}

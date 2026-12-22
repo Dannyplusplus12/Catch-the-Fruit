@@ -22,6 +22,9 @@ namespace CatchTheFruit
         [SerializeField] private Sprite magnetBgSprite;
         [SerializeField] private Sprite frenzyBgSprite;
         [SerializeField] private Sprite miniBgSprite;
+        [SerializeField] private Sprite goldBgSprite;
+        [SerializeField] private Sprite cloneBgSprite;
+        [SerializeField] private Sprite feastBgSprite;
         [SerializeField] private Transform cloudsRoot;
         [SerializeField] private float bgCrossfadeDuration = 0.65f;
 
@@ -34,6 +37,9 @@ namespace CatchTheFruit
         [SerializeField] private Sprite magnetBasketSprite;
         [SerializeField] private Sprite frenzyBasketSprite;
         [SerializeField] private Sprite miniBasketSprite;
+        [SerializeField] private Sprite goldBasketSprite;
+        [SerializeField] private Sprite cloneBasketSprite;
+        [SerializeField] private Sprite feastBasketSprite;
 
         [Header("Shockwave, Confetti & Camera Punch")]
         [SerializeField] private Camera mainCamera;
@@ -42,7 +48,7 @@ namespace CatchTheFruit
         [SerializeField] private SpriteRenderer shockwaveRingRenderer;
         [SerializeField] private ParticleSystem eventConfettiSystem;
 
-        [Header("Event Banner & Active Pill HUD")]
+        [Header("Event Banner & Timer HUD Pill")]
         [SerializeField] private RectTransform eventBannerRoot;
         [SerializeField] private Image eventBannerBg;
         [SerializeField] private TMP_Text eventBannerTitleText;
@@ -50,6 +56,8 @@ namespace CatchTheFruit
         [SerializeField] private GameObject activeEventPillRoot;
         [SerializeField] private Image activeEventPillBg;
         [SerializeField] private TMP_Text activeEventPillText;
+        [SerializeField] private RectTransform activeEventTimerFillRect;
+        [SerializeField] private Image activeEventTimerFillImage;
 
         private Coroutine _bgRoutine;
         private Coroutine _basketMorphRoutine;
@@ -62,6 +70,8 @@ namespace CatchTheFruit
         private Vector3 _overlayBaseScale = new Vector3(1.30f, 1.04f, 1f);
         private Color _normalBackTint = Color.white;
         private bool _isEventPillActive;
+        private EventType _currentPillEventType = EventType.None;
+        private Color _currentPillAccent = Color.white;
 
         private void Awake()
         {
@@ -97,15 +107,121 @@ namespace CatchTheFruit
             }
 
             if (eventBannerRoot != null) eventBannerRoot.gameObject.SetActive(false);
-            if (activeEventPillRoot != null) activeEventPillRoot.SetActive(false);
+            if (activeEventPillRoot != null)
+            {
+                EnsureTimerBarChild();
+                activeEventPillRoot.SetActive(false);
+            }
+        }
+
+        private void EnsureTimerBarChild()
+        {
+            if (activeEventPillRoot == null || activeEventTimerFillRect != null) return;
+
+            Transform existing = activeEventPillRoot.transform.Find("EventTimerBarTrack");
+            if (existing != null)
+            {
+                Transform fill = existing.Find("Fill");
+                if (fill != null)
+                {
+                    activeEventTimerFillRect = fill.GetComponent<RectTransform>();
+                    activeEventTimerFillImage = fill.GetComponent<Image>();
+                    return;
+                }
+            }
+
+            // Build a sleek, minimal thin progress track along the bottom edge of the top pill HUD
+            // (never covers the basket mouth or gets blocked by player thumbs)
+            GameObject trackGo = new GameObject("EventTimerBarTrack", typeof(RectTransform), typeof(Image));
+            trackGo.transform.SetParent(activeEventPillRoot.transform, false);
+            RectTransform trackRt = trackGo.GetComponent<RectTransform>();
+            trackRt.anchorMin = new Vector2(0.06f, 0f);
+            trackRt.anchorMax = new Vector2(0.94f, 0f);
+            trackRt.pivot = new Vector2(0.5f, 0f);
+            trackRt.anchoredPosition = new Vector2(0f, 4f);
+            trackRt.sizeDelta = new Vector2(0f, 8f);
+            Image trackImg = trackGo.GetComponent<Image>();
+            trackImg.color = new Color(0f, 0f, 0f, 0.45f);
+            trackImg.raycastTarget = false;
+
+            GameObject fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+            fillGo.transform.SetParent(trackGo.transform, false);
+            activeEventTimerFillRect = fillGo.GetComponent<RectTransform>();
+            activeEventTimerFillRect.anchorMin = new Vector2(0f, 0f);
+            activeEventTimerFillRect.anchorMax = new Vector2(1f, 1f);
+            activeEventTimerFillRect.offsetMin = Vector2.zero;
+            activeEventTimerFillRect.offsetMax = Vector2.zero;
+            activeEventTimerFillImage = fillGo.GetComponent<Image>();
+            activeEventTimerFillImage.color = Color.white;
+            activeEventTimerFillImage.raycastTarget = false;
+
+            if (activeEventPillText != null)
+            {
+                activeEventPillText.rectTransform.offsetMin = new Vector2(8f, 10f);
+                activeEventPillText.rectTransform.offsetMax = new Vector2(-8f, 0f);
+            }
         }
 
         private void Update()
         {
-            if (_isEventPillActive && activeEventPillRoot != null && activeEventPillRoot.activeSelf)
+            if (!_isEventPillActive || activeEventPillRoot == null || !activeEventPillRoot.activeSelf)
+                return;
+
+            var em = EventManager.Instance;
+            if (em != null && em.IsEventActive)
             {
-                float pulse = 1f + Mathf.Sin(Time.unscaledTime * 6.5f) * 0.045f;
+                float rem = em.ActiveEventTimeRemaining;
+                float norm = em.ActiveEventNormalizedRemaining;
+
+                if (activeEventTimerFillRect != null)
+                {
+                    activeEventTimerFillRect.anchorMax = new Vector2(norm, 1f);
+                }
+
+                if (activeEventTimerFillImage != null)
+                {
+                    Color fillCol = Color.Lerp(_currentPillAccent, Color.white, 0.25f);
+                    if (rem <= 1.25f)
+                    {
+                        float warn = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 22f);
+                        fillCol = Color.Lerp(fillCol, Color.white, warn * 0.65f);
+                    }
+                    activeEventTimerFillImage.color = fillCol;
+                }
+
+                if (activeEventPillText != null)
+                {
+                    activeEventPillText.text = $"{EventManager.GetEventTitle(_currentPillEventType)}  •  {rem:0.0}s";
+                }
+
+                float pulseSpeed = rem <= 1.25f ? 14f : 6.0f;
+                float pulseAmp = rem <= 1.25f ? 0.065f : 0.032f;
+                float pulse = 1f + Mathf.Sin(Time.unscaledTime * pulseSpeed) * pulseAmp;
                 activeEventPillRoot.transform.localScale = Vector3.one * pulse;
+            }
+        }
+
+        public void SetNormalThemeSprites(Sprite bgSprite, Sprite basketSprite, Color backTint)
+        {
+            if (bgSprite != null) normalBgSprite = bgSprite;
+            if (basketSprite != null) normalBasketSprite = basketSprite;
+            _normalBackTint = backTint;
+
+            bool eventActive = EventManager.Instance != null && EventManager.Instance.IsEventActive;
+            if (!eventActive)
+            {
+                if (baseBgRenderer != null && normalBgSprite != null)
+                {
+                    baseBgRenderer.sprite = normalBgSprite;
+                }
+                if (basketFrontRenderer != null && normalBasketSprite != null)
+                {
+                    basketFrontRenderer.sprite = normalBasketSprite;
+                }
+                if (basketBackRenderer != null)
+                {
+                    basketBackRenderer.color = _normalBackTint;
+                }
             }
         }
 
@@ -478,7 +594,13 @@ namespace CatchTheFruit
             eventBannerRoot.gameObject.SetActive(true);
             if (eventBannerTitleText != null) eventBannerTitleText.text = EventManager.GetEventTitle(eventType);
             if (eventBannerSubText != null) eventBannerSubText.text = EventManager.GetEventSubtitle(eventType);
-            if (eventBannerBg != null) eventBannerBg.color = Color.Lerp(accent, new Color(0.14f, 0.10f, 0.22f, 1f), 0.22f);
+            if (eventBannerBg != null)
+            {
+                Color ink = ThemeManager.Instance != null && ThemeManager.Instance.CurrentTheme != null
+                    ? ThemeManager.Instance.CurrentTheme.inkAndSecondaryColor
+                    : new Color(0.094f, 0.133f, 0.180f, 1f);
+                eventBannerBg.color = Color.Lerp(accent, ink, 0.18f);
+            }
 
             float baseY = eventBannerRoot.anchoredPosition.y;
             const float startX = -1180f;
@@ -528,23 +650,39 @@ namespace CatchTheFruit
         private void SetActiveEventPill(bool active, EventType eventType, Color accent)
         {
             _isEventPillActive = active;
+            _currentPillEventType = eventType;
+            _currentPillAccent = accent;
             if (activeEventPillRoot == null) return;
+
+            if (active) EnsureTimerBarChild();
 
             activeEventPillRoot.SetActive(active);
             if (!active)
             {
                 activeEventPillRoot.transform.localScale = Vector3.one;
+                if (activeEventTimerFillRect != null)
+                    activeEventTimerFillRect.anchorMax = new Vector2(0f, 1f);
                 return;
             }
 
             if (activeEventPillBg != null)
             {
-                activeEventPillBg.color = Color.Lerp(accent, new Color(0.12f, 0.10f, 0.20f, 1f), 0.28f);
+                activeEventPillBg.color = Color.Lerp(accent, new Color(0.10f, 0.08f, 0.18f, 1f), 0.34f);
+            }
+
+            if (activeEventTimerFillImage != null)
+            {
+                activeEventTimerFillImage.color = Color.Lerp(accent, Color.white, 0.25f);
+            }
+            if (activeEventTimerFillRect != null)
+            {
+                activeEventTimerFillRect.anchorMax = new Vector2(1f, 1f);
             }
 
             if (activeEventPillText != null)
             {
-                activeEventPillText.text = $"{EventManager.GetEventTitle(eventType)}  •  ACTIVE UNTIL SELL";
+                float dur = EventManager.Instance != null ? EventManager.Instance.ActiveEventTimeRemaining : 4f;
+                activeEventPillText.text = $"{EventManager.GetEventTitle(eventType)}  •  {dur:0.0}s";
             }
         }
 
@@ -558,6 +696,9 @@ namespace CatchTheFruit
                 case EventType.Magnet: return magnetBgSprite != null ? magnetBgSprite : normalBgSprite;
                 case EventType.MegaBasket: return frenzyBgSprite != null ? frenzyBgSprite : normalBgSprite;
                 case EventType.MiniFruit: return miniBgSprite != null ? miniBgSprite : normalBgSprite;
+                case EventType.Gold: return goldBgSprite != null ? goldBgSprite : (frenzyBgSprite != null ? frenzyBgSprite : normalBgSprite);
+                case EventType.Clone: return cloneBgSprite != null ? cloneBgSprite : (magnetBgSprite != null ? magnetBgSprite : normalBgSprite);
+                case EventType.Feast: return feastBgSprite != null ? feastBgSprite : (frenzyBgSprite != null ? frenzyBgSprite : normalBgSprite);
                 default: return normalBgSprite;
             }
         }
@@ -569,6 +710,9 @@ namespace CatchTheFruit
                 case EventType.Magnet: return magnetBasketSprite != null ? magnetBasketSprite : normalBasketSprite;
                 case EventType.MegaBasket: return frenzyBasketSprite != null ? frenzyBasketSprite : normalBasketSprite;
                 case EventType.MiniFruit: return miniBasketSprite != null ? miniBasketSprite : normalBasketSprite;
+                case EventType.Gold: return goldBasketSprite != null ? goldBasketSprite : normalBasketSprite;
+                case EventType.Clone: return cloneBasketSprite != null ? cloneBasketSprite : normalBasketSprite;
+                case EventType.Feast: return feastBasketSprite != null ? feastBasketSprite : normalBasketSprite;
                 default: return normalBasketSprite;
             }
         }
@@ -580,6 +724,9 @@ namespace CatchTheFruit
                 case EventType.Magnet: return new Color(0.68f, 0.88f, 1.00f, 1f);
                 case EventType.MegaBasket: return new Color(1.00f, 0.84f, 0.72f, 1f);
                 case EventType.MiniFruit: return new Color(0.88f, 1.00f, 0.90f, 1f);
+                case EventType.Gold: return new Color(1.00f, 0.93f, 0.62f, 1f);
+                case EventType.Clone: return new Color(0.98f, 0.78f, 1.00f, 1f);
+                case EventType.Feast: return new Color(1.00f, 0.82f, 0.86f, 1f);
                 default: return Color.white;
             }
         }
@@ -591,6 +738,9 @@ namespace CatchTheFruit
                 case EventType.Magnet: return new Color(0.45f, 0.36f, 0.82f, 1f);
                 case EventType.MegaBasket: return new Color(0.85f, 0.34f, 0.24f, 1f);
                 case EventType.MiniFruit: return new Color(0.32f, 0.78f, 0.54f, 1f);
+                case EventType.Gold: return new Color(0.96f, 0.74f, 0.16f, 1f);
+                case EventType.Clone: return new Color(0.82f, 0.28f, 0.76f, 1f);
+                case EventType.Feast: return new Color(0.98f, 0.30f, 0.44f, 1f);
                 default: return _normalBackTint;
             }
         }

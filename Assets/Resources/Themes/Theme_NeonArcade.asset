@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc75a54d71b818c4099014ec1659fd6e, type: 3}
+  m_Name: Theme_NeonArcade
+  m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.ThemeDefinition
+  themeId: neon_arcade
+  displayName: NEON ARCADE
+  shortTabLabel: NEON
+  primaryBgColor: {r: 0.078431375, g: 0.05490196, b: 0.16470589, a: 1}
+  inkAndSecondaryColor: {r: 0, g: 0.9411765, b: 1, a: 1}
+  secondaryStripColor: {r: 0.18039216, g: 0.12156863, b: 0.36862746, a: 1}
+  accentColor: {r: 1, g: 0.18039216, b: 0.5764706, a: 1}
+  secondaryAccentColor: {r: 0, g: 0.9411765, b: 1, a: 1}
+  shadowColor: {r: 0.03529412, g: 0.023529412, b: 0.07058824, a: 1}
+  textOnPrimaryColor: {r: 0.9607843, g: 0.9411765, b: 1, a: 1}
+  textOnInkColor: {r: 0.03529412, g: 0.023529412, b: 0.07058824, a: 1}
+  textOnAccentColor: {r: 1, g: 1, b: 1, a: 1}
+  dimBackdropColor: {r: 0.035, g: 0.024, b: 0.071, a: 0.72}
+  cameraClearColor: {r: 0.078431375, g: 0.05490196, b: 0.16470589, a: 1}
+  cloudTint: {r: 0.45, g: 0.35, b: 0.9, a: 0.45}
+  showClouds: 0
+  backgroundSprite: {fileID: 21300000, guid: 9b302d71ba21a014cb486f62f420965e, type: 3}
+  basketSprite: {fileID: 21300000, guid: cc6e35608437eaf4fbebc36e2e4fb627, type: 3}
+  basketBackSprite: {fileID: 21300000, guid: e3d015f510e35b74bbc9601abaa83ebc, type: 3}
+  basketBackTint: {r: 0.18039216, g: 0.12156863, b: 0.36862746, a: 1}
+  spinFrames: []
+  eventBasketTint: {r: 1, g: 1, b: 1, a: 1}
+  bgmBaseStem: {fileID: 8300000, guid: 3eb17d455f2bd2c4ea15234d9ce42fbd, type: 3}
+  bgmEnergyStem: {fileID: 8300000, guid: 89ae59de0e9ac6248ade578e2ed1bbee, type: 3}
+  bgmRushPercStem: {fileID: 8300000, guid: 479ec72928605c4478d6686d8639f3b6, type: 3}

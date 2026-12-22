@@ -86,11 +86,12 @@ namespace CatchTheFruit
                 // Subtle DDA spawn pacing adjustment (higher mult = slightly faster cadence)
                 nextInterval /= Mathf.Max(0.5f, ddaSpawnRateMult);
 
-                // Universal Event Rule: ALL 3 events boost fruit spawn rate (1.55x -> 2.55x)
+                // Universal Event Rule: ALL events boost fruit spawn rate (FEAST is fastest downpour!)
                 float eventRateMult = em != null ? Mathf.Max(1f, em.CurrentSpawnRateMultiplier) : 1f;
                 nextInterval /= eventRateMult;
 
-                _spawnTimer = Mathf.Max(0.14f, nextInterval * UnityEngine.Random.Range(0.88f, 1.12f));
+                float minFloor = (em != null && em.ActiveEvent == EventType.Feast) ? 0.09f : 0.14f;
+                _spawnTimer = Mathf.Max(minFloor, nextInterval * UnityEngine.Random.Range(0.88f, 1.12f));
             }
         }
 
@@ -138,6 +139,11 @@ namespace CatchTheFruit
                 float drift = UnityEngine.Random.Range(-maxInitialHorizontalDrift, maxInitialHorizontalDrift);
                 fruit.ResetForSpawn(spawnPos, spin, drift);
 
+                if (fruit.IsHazard)
+                {
+                    AudioManager.Instance?.PlayBombWarning();
+                }
+
                 var dda = DifficultyDirector.Instance;
                 if (dda != null)
                 {
@@ -159,19 +165,29 @@ namespace CatchTheFruit
             float progress = Mathf.Clamp01((elapsedTime * rampMult) / Mathf.Max(1f, rampDurationSeconds));
             float roll = UnityEngine.Random.value;
 
-            float bombChance = elapsedTime < bombGracePeriod
-                ? 0f
-                : Mathf.Lerp(startBombChance, maxBombChance, progress);
-
-            // Slightly reduce bomb density during active fever events so events feel super rewarding
-            if (EventManager.Instance != null && EventManager.Instance.IsEventActive)
+            var em = EventManager.Instance;
+            float bombChance;
+            if (em != null && em.SuppressBombsActive)
             {
-                bombChance *= 0.62f;
+                // FEAST guarantees 0% bomb spawn!
+                bombChance = 0f;
             }
-
-            if (dda != null)
+            else
             {
-                bombChance = Mathf.Clamp(bombChance * dda.BombChanceMultiplier, 0f, dda.Config.absoluteMaxBombChance);
+                bombChance = elapsedTime < bombGracePeriod
+                    ? 0f
+                    : Mathf.Lerp(startBombChance, maxBombChance, progress);
+
+                // Slightly reduce bomb density during active fever events so events feel super rewarding
+                if (em != null && em.IsEventActive)
+                {
+                    bombChance *= 0.62f;
+                }
+
+                if (dda != null)
+                {
+                    bombChance = Mathf.Clamp(bombChance * dda.BombChanceMultiplier, 0f, dda.Config.absoluteMaxBombChance);
+                }
             }
 
             float heartChance = baseHeartChance;
@@ -194,9 +210,15 @@ namespace CatchTheFruit
                 starChance += 0.04f;
             }
 
+            if (em != null && em.ActiveEvent == EventType.Feast)
+            {
+                starChance += em.CurrentFeastStarfruitBonus;
+            }
+
             if (dda != null)
             {
-                starChance = Mathf.Clamp(starChance * dda.StarfruitChanceMultiplier, 0f, 0.18f);
+                float starCap = (em != null && em.ActiveEvent == EventType.Feast) ? 0.28f : 0.18f;
+                starChance = Mathf.Clamp(starChance * dda.StarfruitChanceMultiplier, 0f, starCap);
             }
 
             if (roll < bombChance) return bombPoolKey;

@@ -25,19 +25,20 @@ namespace CatchTheFruit
         [SerializeField] private float recoilDamping = 16f;
         [SerializeField] private float maxRecoilDepth = 0.16f;
 
-        [Header("Menu Showcase Mode (2.5D Cylindrical Weave)")]
+        [Header("Menu Showcase Mode (Neo-Pop Hero Basket)")]
         [SerializeField] private Sprite defaultBasketSprite;
         [SerializeField] private Sprite[] menuSpinFrames;
-        [SerializeField] private float menuTiltAngleDegrees = 20f;
-        [SerializeField] private float menuSwayDegrees = 1.6f;
+        [SerializeField] private GameObject menuFruitsContainer;
+        [SerializeField] private float menuTiltAngleDegrees = -5f;
+        [SerializeField] private float menuSwayDegrees = 1.4f;
         [SerializeField] private float menuSwaySpeed = 1.35f;
         [SerializeField] private float menuWeaveLoopsPerSecond = 0.85f;
-        [SerializeField] private float menuBobAmplitude = 0.08f;
+        [SerializeField] private float menuBobAmplitude = 0.06f;
         [SerializeField] private float menuBobSpeed = 2.0f;
-        [SerializeField] private float menuScaleBreathAmplitude = 0.032f;
+        [SerializeField] private float menuScaleBreathAmplitude = 0.022f;
         [SerializeField] private float menuScaleBreathSpeed = 1.7f;
-        [SerializeField] private float menuShowcaseScale = 0.94f;
-        [SerializeField] private float menuShowcaseFrontAlpha = 1.0f;
+        [SerializeField] private float menuShowcaseScale = 2.25f;
+        [SerializeField] private float menuShowcaseFrontAlpha = 0.80f;
 
         private Rigidbody2D _rb;
         private SpriteRenderer _frontRenderer;
@@ -69,6 +70,9 @@ namespace CatchTheFruit
         private float _menuWeavePhase;
         private float _menuAnimTime;
         private int _lastSpinFrameIndex = -1;
+        private Transform[] _menuFruitTransforms;
+        private Vector3[] _menuFruitBaseLocalPos;
+        private float[] _menuFruitBaseRotZ;
 
         public bool IsMenuShowcaseActive => _menuShowcaseActive;
         public float MenuShowcaseScale => menuShowcaseScale;
@@ -96,6 +100,52 @@ namespace CatchTheFruit
                 }
                 Transform backT = visualRoot.Find("BackInterior");
                 if (backT != null) _backRenderer = backT.GetComponent<SpriteRenderer>();
+
+                if (menuFruitsContainer == null)
+                {
+                    Transform fruitsT = visualRoot.Find("MenuFruitsShowcase");
+                    if (fruitsT != null) menuFruitsContainer = fruitsT.gameObject;
+                }
+                CacheMenuFruits();
+            }
+        }
+
+        private void CacheMenuFruits()
+        {
+            if (menuFruitsContainer == null) return;
+            int count = menuFruitsContainer.transform.childCount;
+            _menuFruitTransforms = new Transform[count];
+            _menuFruitBaseLocalPos = new Vector3[count];
+            _menuFruitBaseRotZ = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                Transform child = menuFruitsContainer.transform.GetChild(i);
+                _menuFruitTransforms[i] = child;
+                _menuFruitBaseLocalPos[i] = child.localPosition;
+                _menuFruitBaseRotZ[i] = child.localEulerAngles.z;
+            }
+        }
+
+        public void ApplyThemeBasket(Sprite frontSprite, Sprite[] optionalSpinFrames, Color backTint)
+        {
+            if (frontSprite != null)
+            {
+                defaultBasketSprite = frontSprite;
+                _baseFrontSprite = frontSprite;
+            }
+            menuSpinFrames = optionalSpinFrames;
+            _lastSpinFrameIndex = -1;
+
+            bool eventActive = EventManager.Instance != null && EventManager.Instance.IsEventActive;
+            if (!eventActive && _frontRenderer != null && defaultBasketSprite != null)
+            {
+                _frontRenderer.sprite = defaultBasketSprite;
+            }
+            if (!eventActive && _backRenderer != null)
+            {
+                Color c = backTint;
+                c.a = _backRenderer.color.a;
+                _backRenderer.color = c;
             }
         }
 
@@ -123,6 +173,12 @@ namespace CatchTheFruit
                 visualRoot.localPosition = _baseLocalPos + new Vector3(0f, bobY, 0f);
 
                 ApplyMenuSpinFrame();
+                AnimateMenuFruits();
+
+                if (menuFruitsContainer != null && !menuFruitsContainer.activeSelf)
+                {
+                    menuFruitsContainer.SetActive(true);
+                }
 
                 if (_frontRenderer != null)
                 {
@@ -255,8 +311,16 @@ namespace CatchTheFruit
 
         private void ApplyMenuSpinFrame()
         {
-            if (_frontRenderer == null || menuSpinFrames == null || menuSpinFrames.Length == 0)
+            if (_frontRenderer == null) return;
+            if (menuSpinFrames == null || menuSpinFrames.Length == 0)
+            {
+                Sprite target = defaultBasketSprite != null ? defaultBasketSprite : _baseFrontSprite;
+                if (target != null && _frontRenderer.sprite != target)
+                {
+                    _frontRenderer.sprite = target;
+                }
                 return;
+            }
 
             int frameIdx = Mathf.FloorToInt(_menuWeavePhase * menuSpinFrames.Length) % menuSpinFrames.Length;
             if (frameIdx != _lastSpinFrameIndex)
@@ -267,6 +331,21 @@ namespace CatchTheFruit
                     _frontRenderer.sprite = sp;
                 }
                 _lastSpinFrameIndex = frameIdx;
+            }
+        }
+
+        private void AnimateMenuFruits()
+        {
+            if (_menuFruitTransforms == null || _menuFruitTransforms.Length == 0) return;
+            for (int i = 0; i < _menuFruitTransforms.Length; i++)
+            {
+                Transform ft = _menuFruitTransforms[i];
+                if (ft == null) continue;
+                float phase = i * 1.15f;
+                float bounce = Mathf.Abs(Mathf.Sin(_menuAnimTime * 2.4f + phase)) * 0.085f;
+                float wobble = Mathf.Sin(_menuAnimTime * 1.9f + phase * 1.4f) * 6.5f;
+                ft.localPosition = _menuFruitBaseLocalPos[i] + new Vector3(0f, bounce, 0f);
+                ft.localRotation = Quaternion.Euler(0f, 0f, _menuFruitBaseRotZ[i] + wobble);
             }
         }
 
@@ -315,6 +394,7 @@ namespace CatchTheFruit
                 }
 
                 ApplyMenuSpinFrame();
+                if (menuFruitsContainer != null) menuFruitsContainer.SetActive(true);
 
                 if (_frontRenderer != null)
                 {
@@ -333,6 +413,7 @@ namespace CatchTheFruit
             }
             else
             {
+                if (menuFruitsContainer != null) menuFruitsContainer.SetActive(false);
                 RestoreDefaultBasketSprite();
             }
         }
@@ -343,6 +424,7 @@ namespace CatchTheFruit
             if (active)
             {
                 _menuShowcaseActive = false;
+                if (menuFruitsContainer != null) menuFruitsContainer.SetActive(false);
                 _sellGlowIntensity = 0f;
                 _shudderTimer = 0f;
                 _currentTilt = 0f;

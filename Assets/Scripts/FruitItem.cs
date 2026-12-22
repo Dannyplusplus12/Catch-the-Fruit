@@ -36,12 +36,21 @@ namespace CatchTheFruit
         public static readonly List<FruitItem> ActiveFruits = new List<FruitItem>(64);
 
         private Rigidbody2D _rb;
+        private SpriteRenderer _spriteRenderer;
         private TrailRenderer _trail;
+        private Sprite _defaultSprite;
+        private Color _defaultSpriteColor = Color.white;
+        private int _defaultBasePoints;
+        private Color _defaultJuiceColor;
+        private int _runtimeBasePoints;
+        private Color _runtimeJuiceColor;
         private Vector3 _targetScale;
         private Vector3 _smoothedBaseScale;
         private bool _hasImpactedBasket;
         private float _heartPulsePhase;
         private float _heartSparkleTimer;
+        private float _goldPulsePhase;
+        private float _goldSparkleTimer;
         private float _defaultMass = 1f;
         private float _defaultGravityScale = 1.2f;
         private float _defaultTrailTime = 0.20f;
@@ -50,10 +59,14 @@ namespace CatchTheFruit
         private float _activeEventGravityMult = 1f;
         private float _activeDDAGravityMult = 1f;
 
+        private static readonly Color GoldTintA = new Color(1.00f, 0.90f, 0.26f, 1f);
+        private static readonly Color GoldTintB = new Color(1.00f, 0.72f, 0.08f, 1f);
+
         public FruitType Type => fruitType;
         public string PoolKey => poolKey;
-        public int BasePoints => basePoints;
-        public Color JuiceColor => juiceColor;
+        public int BasePoints => _runtimeBasePoints;
+        public Color JuiceColor => _runtimeJuiceColor;
+        public Sprite CurrentSprite => _spriteRenderer != null ? _spriteRenderer.sprite : null;
         public bool IsHazard => isHazard;
         public bool IsGoldenStarfruit => isGoldenStarfruit;
         public bool IsHeartPickup => isHeartPickup;
@@ -67,10 +80,28 @@ namespace CatchTheFruit
         public bool WasScatteredByBomb { get; set; }
         public bool HasBeenHandled { get; private set; }
 
+        // Per-fruit skill states (always cleared on bomb scatter / kill zone / pool recycle)
+        public bool IsGoldBuffed { get; private set; }
+        public float GoldBuffMultiplier { get; private set; } = 1f;
+        public int GoldBonusCoins { get; private set; }
+        public bool IsCloned { get; set; }
+        public bool HasTriggeredClone { get; set; }
+
         private void Awake()
         {
             _rb = GetComponent<Rigidbody2D>();
+            _spriteRenderer = GetComponent<SpriteRenderer>();
+            if (_spriteRenderer == null) _spriteRenderer = GetComponentInChildren<SpriteRenderer>();
             _trail = GetComponentInChildren<TrailRenderer>();
+            if (_spriteRenderer != null)
+            {
+                _defaultSprite = _spriteRenderer.sprite;
+                _defaultSpriteColor = _spriteRenderer.color;
+            }
+            _defaultBasePoints = basePoints;
+            _defaultJuiceColor = juiceColor;
+            _runtimeBasePoints = basePoints;
+            _runtimeJuiceColor = juiceColor;
             if (_rb != null)
             {
                 _defaultMass = _rb.mass;
@@ -106,9 +137,23 @@ namespace CatchTheFruit
             SettleTimer = 0f;
             AwardedPoints = 0;
             WasScatteredByBomb = false;
+            IsCloned = false;
+            HasTriggeredClone = false;
+            ClearGoldBuff();
+
+            _runtimeBasePoints = _defaultBasePoints;
+            _runtimeJuiceColor = _defaultJuiceColor;
+            if (_spriteRenderer != null && _defaultSprite != null)
+            {
+                _spriteRenderer.sprite = _defaultSprite;
+                _spriteRenderer.color = _defaultSpriteColor;
+            }
+
             _hasImpactedBasket = false;
             _heartPulsePhase = Random.Range(0f, Mathf.PI * 2f);
             _heartSparkleTimer = 0.05f;
+            _goldPulsePhase = Random.Range(0f, Mathf.PI * 2f);
+            _goldSparkleTimer = 0.12f;
             _activeEventScaleMult = 1f;
             _activeEventGravityMult = 1f;
             _activeDDAGravityMult = 1f;
@@ -197,6 +242,52 @@ namespace CatchTheFruit
             }
         }
 
+        public void ApplyGoldBuff(float multiplier, int bonusCoins)
+        {
+            if (isHazard || isHeartPickup || HasBeenHandled) return;
+
+            IsGoldBuffed = true;
+            GoldBuffMultiplier = Mathf.Max(GoldBuffMultiplier, Mathf.Max(1.0f, multiplier));
+            GoldBonusCoins = Mathf.Max(GoldBonusCoins, Mathf.Max(0, bonusCoins));
+
+            if (_spriteRenderer != null)
+            {
+                _spriteRenderer.color = Color.Lerp(_defaultSpriteColor, GoldTintA, 0.72f);
+            }
+
+            if (JuiceVFXManager.Instance != null)
+            {
+                JuiceVFXManager.Instance.SpawnCoinSparkle(transform.position, 6);
+            }
+        }
+
+        public void ClearGoldBuff()
+        {
+            IsGoldBuffed = false;
+            GoldBuffMultiplier = 1f;
+            GoldBonusCoins = 0;
+            if (_spriteRenderer != null)
+            {
+                _spriteRenderer.color = _defaultSpriteColor;
+            }
+        }
+
+        public void ConfigureAsClone(Sprite sourceSprite, int sourceBasePoints, Color sourceJuiceColor, bool inheritGold, float goldMult, int goldBonusCoins)
+        {
+            IsCloned = true;
+            HasTriggeredClone = true;
+            _runtimeBasePoints = sourceBasePoints;
+            _runtimeJuiceColor = sourceJuiceColor;
+            if (_spriteRenderer != null && sourceSprite != null)
+            {
+                _spriteRenderer.sprite = sourceSprite;
+            }
+            if (inheritGold)
+            {
+                ApplyGoldBuff(goldMult, goldBonusCoins);
+            }
+        }
+
         public void LaunchExplosion(Vector2 velocityBurst)
         {
             WasScatteredByBomb = true;
@@ -204,6 +295,7 @@ namespace CatchTheFruit
             IsInBasketZone = false;
             SettleTimer = 0f;
             _hasImpactedBasket = false;
+            ClearGoldBuff();
             _targetScale = Vector3.one * (baseScale * _activeEventScaleMult);
 
             if (_rb != null)
@@ -274,6 +366,26 @@ namespace CatchTheFruit
                 transform.localScale = _smoothedBaseScale;
             }
 
+            // Shimmering gold visual feedback while fruit carries isGoldBuffed
+            if (IsGoldBuffed && !isHazard && !isHeartPickup && _spriteRenderer != null)
+            {
+                _goldPulsePhase += Time.deltaTime * 6.5f;
+                float shimmer = 0.5f + 0.5f * Mathf.Sin(_goldPulsePhase);
+                Color goldCol = Color.Lerp(GoldTintB, GoldTintA, shimmer);
+                _spriteRenderer.color = Color.Lerp(_defaultSpriteColor, goldCol, 0.72f + shimmer * 0.22f);
+
+                _goldSparkleTimer -= Time.deltaTime;
+                if (_goldSparkleTimer <= 0f)
+                {
+                    _goldSparkleTimer = Random.Range(0.28f, 0.52f);
+                    if (JuiceVFXManager.Instance != null)
+                    {
+                        Vector3 jitter = new Vector3(Random.Range(-0.12f, 0.12f), Random.Range(-0.12f, 0.12f), 0f);
+                        JuiceVFXManager.Instance.SpawnCoinSparkle(transform.position + jitter, 2);
+                    }
+                }
+            }
+
             // Kill-zone check below basket
             if (transform.position.y < killZoneY)
             {
@@ -326,9 +438,10 @@ namespace CatchTheFruit
                 else // DoubleTapSell
                 {
                     // In Double-Tap Sell, missed or spilled regular fruits (including unrecovered bomb-scattered fruits) cost 1 life;
-                    // bonus Heart pickups and post-revive invulnerability never deduct a life.
+                    // bonus Heart pickups, post-revive invulnerability, and FEAST event never deduct a life.
                     bool wasSpilled = IsCounted || WasScatteredByBomb;
-                    if (!gm.IsReviveInvulnerable && !isHeartPickup && (!isGoldenStarfruit || wasSpilled))
+                    bool feastNoPenalty = EventManager.Instance != null && EventManager.Instance.IsFeastNoPenaltyActive;
+                    if (!feastNoPenalty && !gm.IsReviveInvulnerable && !isHeartPickup && (!isGoldenStarfruit || wasSpilled))
                     {
                         gm.RegisterMarketFruitLost(this, wasSpilled);
                     }
@@ -340,6 +453,10 @@ namespace CatchTheFruit
 
         private void ReturnToPool()
         {
+            ClearGoldBuff();
+            IsCloned = false;
+            HasTriggeredClone = false;
+
             if (_rb != null)
             {
                 _rb.simulated = true;

@@ -6,6 +6,11 @@ using UnityEngine.UI;
 
 namespace CatchTheFruit
 {
+    /// <summary>
+    /// Neo-Pop Sticker Bomb Upgrade Shop & Theme Switcher.
+    /// Each skill strip directly renders the exact real event basket sprite used in gameplay
+    /// (NO fake composite previews, NO flavor descriptions, NO rounded-rect soup, NO duplicate coin counter).
+    /// </summary>
     public class ShopUI : MonoBehaviour
     {
         [Serializable]
@@ -13,52 +18,67 @@ namespace CatchTheFruit
         {
             public UpgradeType upgradeType;
             public RectTransform cardRoot;
-            public UnityEngine.UI.Image cardBackground;
+            public Image cardBackground;
+            public Image skillBasketImage;
             public TMP_Text titleText;
-            public TMP_Text descriptionText;
-            public UnityEngine.UI.Image levelBadgeBg;
-            public GameObject lockIconObject;
             public TMP_Text levelText;
-            public RectTransform[] pillSegments;
-            public UnityEngine.UI.Image[] pillBorders;
-            public UnityEngine.UI.Image[] pillFills;
-            public UnityEngine.UI.Button buyButton;
-            public UnityEngine.UI.Image buyButtonBg;
+            public TMP_Text durationInfoText;
+            public RectTransform[] tickSegments;
+            public Image[] tickFills;
+            public Button buyButton;
+            public Image buyButtonBg;
+            public Shadow buyButtonShadow;
             public TMP_Text actionLabelText;
             public GameObject priceRowObject;
             public TMP_Text costText;
             public TMP_Text maxLabelText;
-            public Color unlockedCardColor = Color.white;
             public Color accentColor = Color.white;
-            public Color titleColor = Color.white;
         }
 
-        [Header("Persistent Coin Counter Pill")]
+        [Serializable]
+        public class ThemeButtonBinding
+        {
+            public int themeIndex;
+            public Button button;
+            public Image background;
+            public TMP_Text label;
+            public Image borderFrame;
+        }
+
+        [Header("Single Persistent Coin Sticker (MainMenu / Shop / GameOver)")]
         [SerializeField] private GameObject coinHudRoot;
         [SerializeField] private RectTransform coinPillRect;
         [SerializeField] private TMP_Text coinCountText;
-        [SerializeField] private UnityEngine.UI.Button openTopUpButton;
+        [SerializeField] private Button openTopUpButton;
 
-        [Header("Upgrade Shop Modal")]
+        [Header("Upgrade Shop Overlay (Diagonal Full-Width Strips)")]
         [SerializeField] private GameObject shopModalPanel;
-        [SerializeField] private UnityEngine.UI.Button closeShopButton;
-        [SerializeField] private UnityEngine.UI.Button shopTopUpButton;
-        [SerializeField] private RectTransform shopModalCoinPillRect;
-        [SerializeField] private TMP_Text shopModalCoinText;
+        [SerializeField] private Button closeShopButton;
         [SerializeField] private UpgradeCardBinding[] upgradeCards;
+
+        [Header("Multi-Theme Switcher Bar")]
+        [SerializeField] private ThemeButtonBinding[] themeButtons;
+
+        [Header("Real Gameplay Event Basket Sprites")]
+        [SerializeField] private Sprite miniBasketSprite;
+        [SerializeField] private Sprite megaBasketSprite;
+        [SerializeField] private Sprite magnetBasketSprite;
+        [SerializeField] private Sprite goldBasketSprite;
+        [SerializeField] private Sprite cloneBasketSprite;
+        [SerializeField] private Sprite feastBasketSprite;
 
         [Header("Debug Controls")]
         [SerializeField] private bool showDebugButtons = true;
-        [SerializeField] private UnityEngine.UI.Button debugAddCoinsButton;
+        [SerializeField] private Button debugAddCoinsButton;
         [SerializeField] private int debugAddCoinsAmount = 1000;
 
         [Header("Coin Packs / IAP Mock Popup")]
         [SerializeField] private GameObject coinPacksModalPanel;
-        [SerializeField] private UnityEngine.UI.Button closeCoinPacksButton;
-        [SerializeField] private UnityEngine.UI.Button pack500Button;
-        [SerializeField] private UnityEngine.UI.Button pack2000Button;
-        [SerializeField] private UnityEngine.UI.Button pack5000Button;
-        [SerializeField] private UnityEngine.UI.Button freeAdCoinsButton;
+        [SerializeField] private Button closeCoinPacksButton;
+        [SerializeField] private Button pack500Button;
+        [SerializeField] private Button pack2000Button;
+        [SerializeField] private Button pack5000Button;
+        [SerializeField] private Button freeAdCoinsButton;
         [SerializeField] private TMP_Text iapToastText;
 
         private bool _subscribed;
@@ -67,25 +87,14 @@ namespace CatchTheFruit
         private float _coinPunchTimer;
         private Coroutine _toastRoutine;
 
-        private static readonly Color AffordableGreen = new Color(0.18f, 0.80f, 0.36f, 1f);
-        private static readonly Color UnlockAffordableAmber = new Color(0.98f, 0.58f, 0.12f, 1f);
-        private static readonly Color UnaffordableGray = new Color(0.46f, 0.48f, 0.54f, 1f);
-        private static readonly Color MaxedGold = new Color(0.88f, 0.72f, 0.24f, 1f);
-
-        private static readonly Color LockedCardBase = new Color(0.76f, 0.78f, 0.82f, 1f);
-        private static readonly Color LockedBadgeBg = new Color(0.28f, 0.30f, 0.36f, 0.96f);
-        private static readonly Color LockedTitleTint = new Color(0.42f, 0.44f, 0.50f, 1f);
-        private static readonly Color LockedDescColor = new Color(0.36f, 0.36f, 0.42f, 0.82f);
-        private static readonly Color UnlockedDescColor = new Color(0.22f, 0.18f, 0.20f, 1f);
-
-        private static readonly Color EmptyPillFillUnlocked = new Color(0.26f, 0.24f, 0.30f, 0.32f);
-        private static readonly Color EmptyPillBorderUnlocked = new Color(0.22f, 0.20f, 0.26f, 0.50f);
-        private static readonly Color EmptyPillFillLocked = new Color(0.22f, 0.24f, 0.28f, 0.48f);
-        private static readonly Color EmptyPillBorderLocked = new Color(0.18f, 0.20f, 0.24f, 0.65f);
+        private static readonly Color AffordableGreen = new Color(0.11f, 0.78f, 0.38f, 1f);
+        private static readonly Color UnlockAmber = new Color(1.00f, 0.62f, 0.08f, 1f);
+        private static readonly Color UnaffordableSlate = new Color(0.36f, 0.39f, 0.45f, 1f);
+        private static readonly Color MaxedGold = new Color(1.00f, 0.80f, 0.12f, 1f);
 
         private void Awake()
         {
-            WireButtons();
+            WireBaseButtons();
             SyncDebugVisibility();
             if (shopModalPanel != null) shopModalPanel.SetActive(false);
             if (coinPacksModalPanel != null) coinPacksModalPanel.SetActive(false);
@@ -95,11 +104,18 @@ namespace CatchTheFruit
         private void OnEnable()
         {
             TrySubscribe();
+            ThemeManager.OnThemeChanged += HandleThemeChanged;
             SyncDebugVisibility();
+        }
+
+        private void OnDisable()
+        {
+            ThemeManager.OnThemeChanged -= HandleThemeChanged;
         }
 
         private void Start()
         {
+            ApplyRealBasketSprites();
             TrySubscribe();
             RefreshAll();
         }
@@ -132,30 +148,53 @@ namespace CatchTheFruit
             }
         }
 
-        private void WireButtons()
+        private void WireBaseButtons()
         {
             if (openTopUpButton != null) openTopUpButton.onClick.AddListener(OpenCoinPacks);
-            if (shopTopUpButton != null) shopTopUpButton.onClick.AddListener(OpenCoinPacks);
             if (closeShopButton != null) closeShopButton.onClick.AddListener(CloseUpgradeShop);
             if (closeCoinPacksButton != null) closeCoinPacksButton.onClick.AddListener(CloseCoinPacks);
             if (debugAddCoinsButton != null) debugAddCoinsButton.onClick.AddListener(OnDebugAddCoinsClicked);
-
-            if (upgradeCards != null)
-            {
-                for (int i = 0; i < upgradeCards.Length; i++)
-                {
-                    int idx = i;
-                    if (upgradeCards[idx] != null && upgradeCards[idx].buyButton != null)
-                    {
-                        upgradeCards[idx].buyButton.onClick.AddListener(() => OnUpgradeBuyClicked(idx));
-                    }
-                }
-            }
 
             if (pack500Button != null) pack500Button.onClick.AddListener(() => OnCoinPackClicked(0));
             if (pack2000Button != null) pack2000Button.onClick.AddListener(() => OnCoinPackClicked(1));
             if (pack5000Button != null) pack5000Button.onClick.AddListener(() => OnCoinPackClicked(2));
             if (freeAdCoinsButton != null) freeAdCoinsButton.onClick.AddListener(OnFreeAdCoinsClicked);
+
+            WireCardButtons();
+            WireThemeButtons();
+        }
+
+        private void WireCardButtons()
+        {
+            if (upgradeCards == null) return;
+            for (int i = 0; i < upgradeCards.Length; i++)
+            {
+                int idx = i;
+                var card = upgradeCards[idx];
+                if (card != null && card.buyButton != null)
+                {
+                    card.buyButton.onClick.RemoveAllListeners();
+                    card.buyButton.onClick.AddListener(() => OnUpgradeBuyClicked(idx));
+                }
+            }
+        }
+
+        private void WireThemeButtons()
+        {
+            if (themeButtons == null) return;
+            for (int i = 0; i < themeButtons.Length; i++)
+            {
+                var tb = themeButtons[i];
+                if (tb == null || tb.button == null) continue;
+                int targetIndex = tb.themeIndex;
+                tb.button.onClick.RemoveAllListeners();
+                tb.button.onClick.AddListener(() =>
+                {
+                    ThemeManager.Instance?.ApplyTheme(targetIndex, save: true);
+                    AudioManager.Instance?.PlayStickerTap();
+                    AudioManager.Instance?.PreviewThemeFromShop(ThemeManager.Instance?.CurrentTheme);
+                });
+            }
         }
 
         private void SyncDebugVisibility()
@@ -193,6 +232,39 @@ namespace CatchTheFruit
             _displayedCoins = EconomyManager.Instance.Coins;
         }
 
+        private void ApplyRealBasketSprites()
+        {
+            if (upgradeCards == null) return;
+            for (int i = 0; i < upgradeCards.Length; i++)
+            {
+                var card = upgradeCards[i];
+                if (card == null || card.skillBasketImage == null) continue;
+                Sprite realSprite = GetRealEventBasketSprite(card.upgradeType);
+                if (realSprite != null)
+                {
+                    card.skillBasketImage.sprite = realSprite;
+                    card.skillBasketImage.preserveAspect = true;
+                }
+            }
+        }
+
+        private Sprite GetRealEventBasketSprite(UpgradeType type)
+        {
+            switch (type)
+            {
+                case UpgradeType.MiniSwarm: return miniBasketSprite;
+                case UpgradeType.MegaFrenzy: return megaBasketSprite;
+                case UpgradeType.MagnetVortex: return magnetBasketSprite;
+                case UpgradeType.Gold: return goldBasketSprite;
+                case UpgradeType.Clone: return cloneBasketSprite;
+                case UpgradeType.Feast: return feastBasketSprite;
+                default: return null;
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Modal Lifecycle & Animations
+        // ------------------------------------------------------------------
         private void Update()
         {
             if (_coinPunchTimer > 0f)
@@ -200,31 +272,43 @@ namespace CatchTheFruit
                 _coinPunchTimer = Mathf.Max(0f, _coinPunchTimer - Time.unscaledDeltaTime * 4.5f);
                 float s = 1f + Mathf.Sin(_coinPunchTimer * Mathf.PI) * 0.20f;
                 if (coinPillRect != null) coinPillRect.localScale = Vector3.one * s;
-                if (shopModalCoinPillRect != null) shopModalCoinPillRect.localScale = Vector3.one * s;
             }
             else
             {
                 if (coinPillRect != null && coinPillRect.localScale != Vector3.one)
                     coinPillRect.localScale = Vector3.one;
-                if (shopModalCoinPillRect != null && shopModalCoinPillRect.localScale != Vector3.one)
-                    shopModalCoinPillRect.localScale = Vector3.one;
             }
         }
 
         public void OpenUpgradeShop()
         {
-            if (AudioManager.Instance != null) AudioManager.Instance.PlayButtonClick();
+            ApplyRealBasketSprites();
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayStickerTap();
+                AudioManager.Instance.SetShopOpen(true);
+            }
             if (shopModalPanel != null)
             {
                 shopModalPanel.SetActive(true);
                 shopModalPanel.transform.SetAsLastSibling();
+            }
+            // Keep the single persistent coin sticker above the shop overlay
+            if (coinHudRoot != null)
+            {
+                coinHudRoot.SetActive(true);
+                coinHudRoot.transform.SetAsLastSibling();
             }
             RefreshAll();
         }
 
         public void CloseUpgradeShop()
         {
-            if (AudioManager.Instance != null) AudioManager.Instance.PlayButtonClick();
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.PlayButtonClick();
+                AudioManager.Instance.SetShopOpen(false);
+            }
             if (shopModalPanel != null) shopModalPanel.SetActive(false);
         }
 
@@ -235,6 +319,10 @@ namespace CatchTheFruit
             {
                 coinPacksModalPanel.SetActive(true);
                 coinPacksModalPanel.transform.SetAsLastSibling();
+            }
+            if (coinHudRoot != null)
+            {
+                coinHudRoot.transform.SetAsLastSibling();
             }
             RefreshCoinLabels();
             RefreshFreeAdCoinsButton();
@@ -250,6 +338,7 @@ namespace CatchTheFruit
         {
             if (shopModalPanel != null) shopModalPanel.SetActive(false);
             if (coinPacksModalPanel != null) coinPacksModalPanel.SetActive(false);
+            if (AudioManager.Instance != null) AudioManager.Instance.SetShopOpen(false);
         }
 
         private void HandleGameStateChanged(GameState state)
@@ -268,6 +357,12 @@ namespace CatchTheFruit
             {
                 RefreshAll();
             }
+        }
+
+        private void HandleThemeChanged(ThemeDefinition theme)
+        {
+            RefreshThemeButtons();
+            RefreshUpgradeCards();
         }
 
         private void HandleCoinsChanged(int newTotal, int delta)
@@ -289,7 +384,7 @@ namespace CatchTheFruit
         {
             if (iapToastText == null || !gameObject.activeInHierarchy) return;
             if (_toastRoutine != null) StopCoroutine(_toastRoutine);
-            _toastRoutine = StartCoroutine(ShowToastRoutine($"+{coinsGranted:N0} COINS ADDED!"));
+            _toastRoutine = StartCoroutine(ShowToastRoutine($"+{coinsGranted:N0} COINS"));
         }
 
         private IEnumerator ShowToastRoutine(string message)
@@ -343,7 +438,7 @@ namespace CatchTheFruit
             if (eco.TryPurchaseUpgrade(card.upgradeType, out bool wasUnlock))
             {
                 int newLevel = eco.GetUpgradeLevel(card.upgradeType);
-                int newlyFilledPillIdx = newLevel - 1;
+                int newlyFilledIdx = newLevel - 1;
 
                 RefreshAll();
 
@@ -351,9 +446,9 @@ namespace CatchTheFruit
                 {
                     if (card.cardRoot != null)
                     {
-                        StartCoroutine(PunchRectRoutine(card.cardRoot, wasUnlock ? 0.11f : 0.075f, wasUnlock ? 0.28f : 0.22f));
+                        StartCoroutine(PunchRectRoutine(card.cardRoot, wasUnlock ? 0.06f : 0.04f, wasUnlock ? 0.24f : 0.18f));
                     }
-                    StartCoroutine(PopNewlyFilledPillRoutine(card, newlyFilledPillIdx, wasUnlock));
+                    StartCoroutine(PopTickRoutine(card, newlyFilledIdx, wasUnlock));
                 }
             }
             else
@@ -381,54 +476,40 @@ namespace CatchTheFruit
             rt.localScale = Vector3.one;
         }
 
-        private IEnumerator PopNewlyFilledPillRoutine(UpgradeCardBinding card, int pillIndex, bool isUnlock)
+        private IEnumerator PopTickRoutine(UpgradeCardBinding card, int tickIndex, bool isUnlock)
         {
-            if (card == null || card.pillSegments == null || pillIndex < 0 || pillIndex >= card.pillSegments.Length)
+            if (card == null || card.tickSegments == null || tickIndex < 0 || tickIndex >= card.tickSegments.Length)
                 yield break;
 
-            RectTransform pillRt = card.pillSegments[pillIndex];
-            UnityEngine.UI.Image pillFill = (card.pillFills != null && pillIndex < card.pillFills.Length)
-                ? card.pillFills[pillIndex]
+            RectTransform tickRt = card.tickSegments[tickIndex];
+            Image tickFill = (card.tickFills != null && tickIndex < card.tickFills.Length)
+                ? card.tickFills[tickIndex]
                 : null;
 
-            if (pillRt == null) yield break;
+            if (tickRt == null) yield break;
 
-            Color targetFill = Color.Lerp(card.accentColor, Color.white, 0.10f);
-            float duration = isUnlock ? 0.34f : 0.26f;
-            float peakScale = isUnlock ? 1.46f : 1.36f;
+            Color targetFill = card.accentColor;
+            float duration = isUnlock ? 0.30f : 0.22f;
+            float peakScale = isUnlock ? 1.48f : 1.36f;
             float elapsed = 0f;
 
             while (elapsed < duration)
             {
                 elapsed += Time.unscaledDeltaTime;
                 float u = Mathf.Clamp01(elapsed / duration);
-
-                // Quick elastic punch scale: 1.0 -> peakScale -> slight settle -> 1.0
-                float scale;
-                if (u < 0.42f)
+                float scale = u < 0.4f
+                    ? Mathf.Lerp(1f, peakScale, u / 0.4f)
+                    : Mathf.Lerp(peakScale, 1f, (u - 0.4f) / 0.6f);
+                tickRt.localScale = Vector3.one * scale;
+                if (tickFill != null)
                 {
-                    float a = u / 0.42f;
-                    scale = Mathf.Lerp(1f, peakScale, 1f - (1f - a) * (1f - a));
+                    tickFill.color = Color.Lerp(Color.white, targetFill, u);
                 }
-                else
-                {
-                    float b = (u - 0.42f) / 0.58f;
-                    float settle = Mathf.Sin(b * Mathf.PI) * 0.08f;
-                    scale = Mathf.Lerp(peakScale, 1f, b) - settle;
-                }
-                pillRt.localScale = Vector3.one * Mathf.Max(0.92f, scale);
-
-                if (pillFill != null)
-                {
-                    float flash = Mathf.Clamp01(1f - u * 1.6f);
-                    pillFill.color = Color.Lerp(targetFill, Color.white, flash * 0.85f);
-                }
-
                 yield return null;
             }
 
-            pillRt.localScale = Vector3.one;
-            if (pillFill != null) pillFill.color = targetFill;
+            tickRt.localScale = Vector3.one;
+            if (tickFill != null) tickFill.color = targetFill;
         }
 
         private void OnCoinPackClicked(int packIndex)
@@ -446,7 +527,7 @@ namespace CatchTheFruit
                 if (iapToastText != null && gameObject.activeInHierarchy)
                 {
                     if (_toastRoutine != null) StopCoroutine(_toastRoutine);
-                    _toastRoutine = StartCoroutine(ShowToastRoutine("AD LOADING... TRY AGAIN!"));
+                    _toastRoutine = StartCoroutine(ShowToastRoutine("AD LOADING..."));
                 }
                 return;
             }
@@ -463,6 +544,7 @@ namespace CatchTheFruit
         {
             SyncDebugVisibility();
             RefreshCoinLabels();
+            RefreshThemeButtons();
             RefreshUpgradeCards();
             RefreshFreeAdCoinsButton();
         }
@@ -470,9 +552,41 @@ namespace CatchTheFruit
         private void RefreshCoinLabels()
         {
             int coins = EconomyManager.Instance != null ? EconomyManager.Instance.Coins : _displayedCoins;
-            string formatted = coins.ToString("N0");
-            if (coinCountText != null) coinCountText.text = formatted;
-            if (shopModalCoinText != null) shopModalCoinText.text = formatted;
+            if (coinCountText != null) coinCountText.text = coins.ToString("N0");
+        }
+
+        private void RefreshThemeButtons()
+        {
+            if (themeButtons == null) return;
+            var tm = ThemeManager.Instance;
+            int activeIdx = tm != null ? tm.CurrentIndex : 0;
+            ThemeDefinition activeTheme = tm != null ? tm.CurrentTheme : null;
+
+            Color inkCol = activeTheme != null ? activeTheme.inkAndSecondaryColor : new Color(0.094f, 0.133f, 0.180f, 1f);
+            Color primaryCol = activeTheme != null ? activeTheme.primaryBgColor : new Color(1f, 0.957f, 0.863f, 1f);
+            Color accentCol = activeTheme != null ? activeTheme.accentColor : new Color(1f, 0.23f, 0.31f, 1f);
+            Color textOnPrimary = activeTheme != null ? activeTheme.textOnPrimaryColor : inkCol;
+            Color textOnAccent = activeTheme != null ? activeTheme.textOnAccentColor : Color.white;
+
+            for (int i = 0; i < themeButtons.Length; i++)
+            {
+                var tb = themeButtons[i];
+                if (tb == null) continue;
+                bool isActive = tb.themeIndex == activeIdx;
+
+                if (tb.background != null)
+                    tb.background.color = isActive ? accentCol : primaryCol;
+                if (tb.label != null)
+                {
+                    tb.label.color = isActive ? textOnAccent : textOnPrimary;
+                    if (tm != null && tm.Themes != null && tb.themeIndex >= 0 && tb.themeIndex < tm.Themes.Length && tm.Themes[tb.themeIndex] != null)
+                    {
+                        tb.label.text = tm.Themes[tb.themeIndex].shortTabLabel;
+                    }
+                }
+                if (tb.borderFrame != null)
+                    tb.borderFrame.color = inkCol;
+            }
         }
 
         private void RefreshUpgradeCards()
@@ -481,6 +595,14 @@ namespace CatchTheFruit
             if (eco == null || upgradeCards == null) return;
 
             int maxLv = eco.MaxUpgradeLevel;
+            var em = EventManager.Instance;
+            var theme = ThemeManager.Instance != null ? ThemeManager.Instance.CurrentTheme : null;
+
+            Color stripUnlockedBg = theme != null ? theme.primaryBgColor : new Color(1f, 0.957f, 0.863f, 1f);
+            Color stripLockedBg = Color.Lerp(stripUnlockedBg, new Color(0.45f, 0.48f, 0.54f, 1f), 0.38f);
+            Color inkCol = theme != null ? theme.inkAndSecondaryColor : new Color(0.094f, 0.133f, 0.180f, 1f);
+            Color textOnPrimary = theme != null ? theme.textOnPrimaryColor : inkCol;
+            Color emptyTickCol = new Color(inkCol.r, inkCol.g, inkCol.b, 0.22f);
 
             for (int i = 0; i < upgradeCards.Length; i++)
             {
@@ -492,75 +614,77 @@ namespace CatchTheFruit
                 bool maxed = eco.IsUpgradeMaxed(card.upgradeType);
                 bool canAfford = eco.CanAffordUpgrade(card.upgradeType);
                 int cost = eco.GetUpgradeCost(card.upgradeType);
+                EventType evType = EconomyManager.UpgradeToEventType(card.upgradeType);
 
-                // 1. Card Background, Title & Description (dimmed/desaturated when LOCKED)
+                // Strip surface & basket image (real gameplay sprite, slightly dimmed when locked)
                 if (card.cardBackground != null)
                 {
-                    card.cardBackground.color = locked
-                        ? Color.Lerp(card.unlockedCardColor, LockedCardBase, 0.78f)
-                        : card.unlockedCardColor;
+                    card.cardBackground.color = locked ? stripLockedBg : stripUnlockedBg;
                 }
 
+                if (card.skillBasketImage != null)
+                {
+                    Sprite realSp = GetRealEventBasketSprite(card.upgradeType);
+                    if (realSp != null) card.skillBasketImage.sprite = realSp;
+                    card.skillBasketImage.color = locked ? new Color(0.68f, 0.70f, 0.76f, 0.90f) : Color.white;
+                }
+
+                // Bold ink Title (high contrast on light/dark strip surface)
                 if (card.titleText != null)
                 {
-                    card.titleText.color = locked
-                        ? Color.Lerp(card.titleColor, LockedTitleTint, 0.62f)
-                        : card.titleColor;
+                    card.titleText.text = EconomyManager.GetSkillShortName(card.upgradeType);
+                    card.titleText.color = locked ? Color.Lerp(textOnPrimary, Color.gray, 0.45f) : textOnPrimary;
                 }
 
-                if (card.descriptionText != null)
-                {
-                    card.descriptionText.color = locked ? LockedDescColor : UnlockedDescColor;
-                }
-
-                // 2. Level Badge ("LOCKED" with lock icon vs "LV X / 5")
-                if (card.levelBadgeBg != null)
-                {
-                    card.levelBadgeBg.color = locked ? LockedBadgeBg : card.accentColor;
-                }
-
-                if (card.lockIconObject != null)
-                {
-                    card.lockIconObject.SetActive(locked);
-                }
-
+                // Level & Duration compact readout
                 if (card.levelText != null)
                 {
-                    card.levelText.text = locked ? "LOCKED" : $"LV {lv} / {maxLv}";
-                    // Slight right shift when lock icon is visible on the left of the badge
-                    card.levelText.rectTransform.offsetMin = locked ? new Vector2(36f, 0f) : Vector2.zero;
-                    card.levelText.rectTransform.offsetMax = locked ? new Vector2(-8f, 0f) : Vector2.zero;
+                    card.levelText.text = locked ? "LOCKED" : $"LV {lv}/{maxLv}";
+                    card.levelText.color = locked ? new Color(textOnPrimary.r, textOnPrimary.g, textOnPrimary.b, 0.72f) : card.accentColor;
                 }
 
-                // 3. Five Segmented Pills (Filled = bright event color + crisp border; Empty = dimmed grey)
-                if (card.pillFills != null)
+                if (card.durationInfoText != null && em != null)
                 {
-                    Color filledColor = Color.Lerp(card.accentColor, Color.white, 0.10f);
-                    Color filledBorder = Color.Lerp(card.accentColor, new Color(0.10f, 0.08f, 0.14f, 1f), 0.50f);
-                    Color emptyFill = locked ? EmptyPillFillLocked : EmptyPillFillUnlocked;
-                    Color emptyBorder = locked ? EmptyPillBorderLocked : EmptyPillBorderUnlocked;
-
-                    for (int p = 0; p < card.pillFills.Length; p++)
+                    if (locked)
                     {
-                        bool isFilled = (!locked && p < lv);
-                        if (card.pillFills[p] != null)
-                        {
-                            card.pillFills[p].color = isFilled ? filledColor : emptyFill;
-                        }
-                        if (card.pillBorders != null && p < card.pillBorders.Length && card.pillBorders[p] != null)
-                        {
-                            card.pillBorders[p].color = isFilled ? filledBorder : emptyBorder;
-                        }
+                        float d1 = em.GetEventDurationForLevel(evType, 1);
+                        card.durationInfoText.text = $"{d1:0.0}s";
+                        card.durationInfoText.color = new Color(textOnPrimary.r, textOnPrimary.g, textOnPrimary.b, 0.70f);
+                    }
+                    else if (maxed)
+                    {
+                        float dMax = em.GetEventDurationForLevel(evType, maxLv);
+                        card.durationInfoText.text = $"{dMax:0.0}s MAX";
+                        card.durationInfoText.color = textOnPrimary;
+                    }
+                    else
+                    {
+                        float dCur = em.GetEventDurationForLevel(evType, lv);
+                        float dNext = em.GetEventDurationForLevel(evType, lv + 1);
+                        card.durationInfoText.text = $"{dCur:0.0}s > {dNext:0.0}s";
+                        card.durationInfoText.color = textOnPrimary;
                     }
                 }
 
-                // 4. Action Button ("UNLOCK" + price / "UPGRADE" + price / disabled "MAX")
+                // 5 Slanted Ticks
+                if (card.tickFills != null)
+                {
+                    for (int p = 0; p < card.tickFills.Length; p++)
+                    {
+                        if (card.tickFills[p] == null) continue;
+                        bool filled = !locked && p < lv;
+                        card.tickFills[p].color = filled ? card.accentColor : emptyTickCol;
+                    }
+                }
+
+                // Action Button (UNLOCK + price / price / MAX)
                 if (card.actionLabelText != null)
                 {
                     card.actionLabelText.gameObject.SetActive(!maxed);
                     if (!maxed)
                     {
-                        card.actionLabelText.text = locked ? "UNLOCK" : "UPGRADE";
+                        card.actionLabelText.text = locked ? "UNLOCK" : "UP";
+                        card.actionLabelText.color = Color.white;
                     }
                 }
 
@@ -572,12 +696,14 @@ namespace CatchTheFruit
                 if (card.costText != null && !maxed)
                 {
                     card.costText.text = cost.ToString("N0");
+                    card.costText.color = Color.white;
                 }
 
                 if (card.maxLabelText != null)
                 {
                     card.maxLabelText.gameObject.SetActive(maxed);
                     card.maxLabelText.text = "MAX";
+                    card.maxLabelText.color = inkCol;
                 }
 
                 if (card.buyButton != null)
@@ -590,9 +716,14 @@ namespace CatchTheFruit
                     if (maxed)
                         card.buyButtonBg.color = MaxedGold;
                     else if (locked)
-                        card.buyButtonBg.color = canAfford ? UnlockAffordableAmber : UnaffordableGray;
+                        card.buyButtonBg.color = canAfford ? UnlockAmber : UnaffordableSlate;
                     else
-                        card.buyButtonBg.color = canAfford ? AffordableGreen : UnaffordableGray;
+                        card.buyButtonBg.color = canAfford ? AffordableGreen : UnaffordableSlate;
+                }
+
+                if (card.buyButtonShadow != null)
+                {
+                    card.buyButtonShadow.effectColor = theme != null ? theme.shadowColor : inkCol;
                 }
             }
         }

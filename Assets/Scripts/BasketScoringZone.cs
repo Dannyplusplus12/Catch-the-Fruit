@@ -63,7 +63,70 @@ namespace CatchTheFruit
 
             fruit.IsInBasketZone = true;
             _fruitsInside.Add(fruit);
+
+            var em = EventManager.Instance;
+            if (em != null && !fruit.IsHeartPickup)
+            {
+                // GOLD: stamp isGoldBuffed directly onto this fruit upon entering the basket during GOLD
+                if (em.ActiveEvent == EventType.Gold && !fruit.IsGoldBuffed)
+                {
+                    fruit.ApplyGoldBuff(em.CurrentGoldFruitMultiplier, em.CurrentGoldBonusCoinsPerFruit);
+                }
+
+                // CLONE: spawn 1 pooled clone on first entry (strictly guarded by IsCloned & HasTriggeredClone)
+                if (em.ActiveEvent == EventType.Clone && !fruit.IsCloned && !fruit.HasTriggeredClone)
+                {
+                    fruit.HasTriggeredClone = true;
+                    if (Random.value <= em.CurrentCloneChance)
+                    {
+                        SpawnFruitClone(fruit, em);
+                    }
+                }
+            }
+
             NotifyBasketCount();
+        }
+
+        private void SpawnFruitClone(FruitItem source, EventManager em)
+        {
+            if (source == null || ObjectPooler.Instance == null || string.IsNullOrEmpty(source.PoolKey))
+                return;
+
+            float sideSign = Random.value < 0.5f ? -1f : 1f;
+            Vector3 spawnPos = source.transform.position + new Vector3(sideSign * 0.16f, 0.24f, 0f);
+            GameObject cloneObj = ObjectPooler.Instance.Spawn(source.PoolKey, spawnPos, Quaternion.identity);
+            if (cloneObj == null) return;
+
+            var clone = cloneObj.GetComponent<FruitItem>();
+            if (clone == null) return;
+
+            float sideVel = sideSign * em.CloneHopSideSpeed * Random.Range(0.7f, 1.2f);
+            float hopVel = em.CloneHopUpSpeed * Random.Range(0.88f, 1.15f);
+            clone.ResetForSpawn(spawnPos, Random.Range(-240f, 240f), sideVel);
+            clone.ConfigureAsClone(
+                source.CurrentSprite,
+                source.BasePoints,
+                source.JuiceColor,
+                source.IsGoldBuffed,
+                source.GoldBuffMultiplier,
+                source.GoldBonusCoins
+            );
+
+            if (clone.Body != null)
+            {
+                clone.Body.linearVelocity = new Vector2(sideVel, hopVel);
+            }
+
+            if (DifficultyDirector.Instance != null)
+            {
+                clone.ApplyDDAGravityMultiplier(DifficultyDirector.Instance.GravityMultiplier);
+            }
+
+            if (JuiceVFXManager.Instance != null)
+            {
+                JuiceVFXManager.Instance.SpawnJuiceSplash(spawnPos, EventManager.GetEventAccentColor(EventType.Clone), 8);
+                JuiceVFXManager.Instance.SpawnCoinSparkle(spawnPos, 6);
+            }
         }
 
         private void OnTriggerExit2D(Collider2D other)
@@ -126,7 +189,8 @@ namespace CatchTheFruit
 
             if (AudioManager.Instance != null)
             {
-                float pitch = 0.95f + Mathf.Min(CountInside, 10) * 0.045f;
+                int stack = Mathf.Max(1, CountInside);
+                float pitch = Mathf.Clamp(Mathf.Pow(2f, Mathf.Min(stack - 1, 12) / 14f), 1.0f, 1.82f);
                 AudioManager.Instance.PlayCatchPop(pitch);
             }
 
