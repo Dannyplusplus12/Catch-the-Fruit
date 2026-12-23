@@ -1000,7 +1000,6 @@ namespace CatchTheFruit.Editor
             SetField(eventTransition, "frenzyBasketSprite", LoadSprite("Events/Basket_Frenzy.png"));
             SetField(eventTransition, "miniBasketSprite", LoadSprite("Events/Basket_Mini.png"));
             SetField(eventTransition, "goldBasketSprite", LoadSprite("Events/Basket_Gold.png"));
-            SetField(eventTransition, "cloneBasketSprite", LoadSprite("Events/Basket_Clone.png"));
             SetField(eventTransition, "feastBasketSprite", LoadSprite("Events/Basket_Feast.png"));
             SetField(eventTransition, "mainCamera", cam);
             SetField(eventTransition, "shockwaveRingRenderer", shockwaveSr);
@@ -2165,12 +2164,11 @@ namespace CatchTheFruit.Editor
                 };
             }
 
-            // 6 Diagonal Full-Width Skill Strips (REAL Event Basket Sprites — NO composite fakes, NO flavor descriptions!)
+            // 5 Diagonal Full-Width Skill Strips (REAL Event Basket Sprites — NO composite fakes, NO flavor descriptions!)
             Sprite miniSp = LoadSprite("Events/Basket_Mini.png");
             Sprite megaSp = LoadSprite("Events/Basket_Frenzy.png");
             Sprite magnetSp = LoadSprite("Events/Basket_Magnet.png");
             Sprite goldSp = LoadSprite("Events/Basket_Gold.png");
-            Sprite cloneSp = LoadSprite("Events/Basket_Clone.png");
             Sprite feastSp = LoadSprite("Events/Basket_Feast.png");
 
             var stripSpecs = new (UpgradeType type, string title, Sprite basketSp, Color accent, bool locked, string cost, string dur)[]
@@ -2179,8 +2177,7 @@ namespace CatchTheFruit.Editor
                 (UpgradeType.MegaFrenzy,   "MEGA",   megaSp,   Hex("#FF7B1A"), true,  "120", "4.0s"),
                 (UpgradeType.MagnetVortex, "MAGNET", magnetSp, Hex("#00B8E6"), true,  "220", "4.0s"),
                 (UpgradeType.Gold,         "GOLD",   goldSp,   Hex("#F5B800"), true,  "320", "3.5s"),
-                (UpgradeType.Clone,        "CLONE",  cloneSp,  Hex("#DE3DD0"), true,  "420", "3.5s"),
-                (UpgradeType.Feast,        "FEAST",  feastSp,  Hex("#FF3B5C"), true,  "550", "2.5s")
+                (UpgradeType.Feast,        "FEAST",  feastSp,  Hex("#FF3B5C"), true,  "450", "2.5s")
             };
 
             const int tickCount = 5;
@@ -2194,7 +2191,7 @@ namespace CatchTheFruit.Editor
             scContRt.anchoredPosition = new Vector2(0f, -124f);
             scContRt.sizeDelta = new Vector2(1080f, 1340f);
 
-            // Dedicated dark ink dim layer directly behind the 6 diagonal strips (alpha 0.50)
+            // Dedicated dark ink dim layer directly behind the 5 diagonal strips (alpha 0.50)
             // so strips separate cleanly from CATCH THE FRUIT! logo behind Shop
             GameObject stripsDimGo = CreateUIObject("ShopStripsDim", shopSafe.transform);
             stripsDimGo.transform.SetSiblingIndex(stripsContainer.transform.GetSiblingIndex());
@@ -2210,7 +2207,7 @@ namespace CatchTheFruit.Editor
             for (int i = 0; i < stripSpecs.Length; i++)
             {
                 var spec = stripSpecs[i];
-                float yPos = 528f - i * 212f;
+                float yPos = 480f - i * 240f;
                 float tiltZ = (i % 2 == 0) ? -2.2f : 1.4f;
 
                 Color stripFill = spec.locked
@@ -2450,7 +2447,6 @@ namespace CatchTheFruit.Editor
             shopSo.FindProperty("megaBasketSprite").objectReferenceValue = megaSp;
             shopSo.FindProperty("magnetBasketSprite").objectReferenceValue = magnetSp;
             shopSo.FindProperty("goldBasketSprite").objectReferenceValue = goldSp;
-            shopSo.FindProperty("cloneBasketSprite").objectReferenceValue = cloneSp;
             shopSo.FindProperty("feastBasketSprite").objectReferenceValue = feastSp;
 
             SerializedProperty tbProp = shopSo.FindProperty("themeButtons");
@@ -2473,7 +2469,7 @@ namespace CatchTheFruit.Editor
                 var binding = cardBindings[i];
                 cardsProp.InsertArrayElementAtIndex(i);
                 SerializedProperty elem = cardsProp.GetArrayElementAtIndex(i);
-                elem.FindPropertyRelative("upgradeType").enumValueIndex = (int)binding.upgradeType;
+                elem.FindPropertyRelative("upgradeType").intValue = (int)binding.upgradeType;
                 elem.FindPropertyRelative("cardRoot").objectReferenceValue = binding.cardRoot;
                 elem.FindPropertyRelative("cardBackground").objectReferenceValue = binding.cardBackground;
                 elem.FindPropertyRelative("skillBasketImage").objectReferenceValue = binding.skillBasketImage;

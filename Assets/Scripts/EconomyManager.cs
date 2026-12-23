@@ -9,8 +9,7 @@ namespace CatchTheFruit
         MegaFrenzy = 1,
         MagnetVortex = 2,
         Gold = 3,
-        Clone = 4,
-        Feast = 5
+        Feast = 4
     }
 
     public class EconomyManager : MonoBehaviour
@@ -24,7 +23,6 @@ namespace CatchTheFruit
         private const string MegaFrenzyLevelKey = "EventLvl_MegaFrenzy";
         private const string MagnetVortexLevelKey = "EventLvl_MagnetVortex";
         private const string GoldLevelKey = "EventLvl_Gold";
-        private const string CloneLevelKey = "EventLvl_Clone";
         private const string FeastLevelKey = "EventLvl_Feast";
 
         [Serializable]
@@ -49,10 +47,8 @@ namespace CatchTheFruit
         [SerializeField] private int[] magnetVortexCosts = { 220, 310, 450, 650, 920 };
         [Tooltip("GOLD starts locked at Level 0. Index 0 is the UNLOCK cost.")]
         [SerializeField] private int[] goldCosts = { 320, 420, 580, 800, 1100 };
-        [Tooltip("CLONE starts locked at Level 0. Index 0 is the UNLOCK cost.")]
-        [SerializeField] private int[] cloneCosts = { 420, 540, 720, 980, 1320 };
         [Tooltip("FEAST starts locked at Level 0. Index 0 is the UNLOCK cost.")]
-        [SerializeField] private int[] feastCosts = { 550, 700, 920, 1220, 1600 };
+        [SerializeField] private int[] feastCosts = { 450, 580, 760, 1020, 1380 };
 
         [Header("Silent Event Luck & Weight Scaling (Under the Hood)")]
         [Tooltip("Modest silent bonus trigger probability added per upgrade level above Level 1 across unlocked events.")]
@@ -67,7 +63,6 @@ namespace CatchTheFruit
         private int _megaFrenzyLevel = 0;
         private int _magnetVortexLevel = 0;
         private int _goldLevel = 0;
-        private int _cloneLevel = 0;
         private int _feastLevel = 0;
 
         public int Coins => _coins;
@@ -76,7 +71,6 @@ namespace CatchTheFruit
         public int MegaFrenzyLevel => _megaFrenzyLevel;
         public int MagnetVortexLevel => _magnetVortexLevel;
         public int GoldLevel => _goldLevel;
-        public int CloneLevel => _cloneLevel;
         public int FeastLevel => _feastLevel;
 
         /// <summary>
@@ -129,12 +123,11 @@ namespace CatchTheFruit
                 PlayerPrefs.SetInt(CoinsPrefKey, _coins);
             }
 
-            // MINI starts unlocked at Level 1; all other 5 skills start locked at Level 0
+            // MINI starts unlocked at Level 1; all other 4 skills start locked at Level 0
             _miniSwarmLevel = Mathf.Clamp(PlayerPrefs.GetInt(MiniSwarmLevelKey, 1), 1, maxUpgradeLevel);
             _megaFrenzyLevel = Mathf.Clamp(PlayerPrefs.GetInt(MegaFrenzyLevelKey, 0), 0, maxUpgradeLevel);
             _magnetVortexLevel = Mathf.Clamp(PlayerPrefs.GetInt(MagnetVortexLevelKey, 0), 0, maxUpgradeLevel);
             _goldLevel = Mathf.Clamp(PlayerPrefs.GetInt(GoldLevelKey, 0), 0, maxUpgradeLevel);
-            _cloneLevel = Mathf.Clamp(PlayerPrefs.GetInt(CloneLevelKey, 0), 0, maxUpgradeLevel);
             _feastLevel = Mathf.Clamp(PlayerPrefs.GetInt(FeastLevelKey, 0), 0, maxUpgradeLevel);
         }
 
@@ -145,7 +138,6 @@ namespace CatchTheFruit
             PlayerPrefs.SetInt(MegaFrenzyLevelKey, _megaFrenzyLevel);
             PlayerPrefs.SetInt(MagnetVortexLevelKey, _magnetVortexLevel);
             PlayerPrefs.SetInt(GoldLevelKey, _goldLevel);
-            PlayerPrefs.SetInt(CloneLevelKey, _cloneLevel);
             PlayerPrefs.SetInt(FeastLevelKey, _feastLevel);
             PlayerPrefs.Save();
         }
@@ -193,7 +185,6 @@ namespace CatchTheFruit
                 case UpgradeType.MegaFrenzy: return _megaFrenzyLevel;
                 case UpgradeType.MagnetVortex: return _magnetVortexLevel;
                 case UpgradeType.Gold: return _goldLevel;
-                case UpgradeType.Clone: return _cloneLevel;
                 case UpgradeType.Feast: return _feastLevel;
                 default: return 0;
             }
@@ -207,7 +198,6 @@ namespace CatchTheFruit
                 case EventType.MegaBasket: return _megaFrenzyLevel;
                 case EventType.Magnet: return _magnetVortexLevel;
                 case EventType.Gold: return _goldLevel;
-                case EventType.Clone: return _cloneLevel;
                 case EventType.Feast: return _feastLevel;
                 default: return 0;
             }
@@ -248,14 +238,12 @@ namespace CatchTheFruit
                 Mathf.Max(0, _megaFrenzyLevel - 1) +
                 Mathf.Max(0, _magnetVortexLevel - 1) +
                 Mathf.Max(0, _goldLevel - 1) +
-                Mathf.Max(0, _cloneLevel - 1) +
                 Mathf.Max(0, _feastLevel - 1);
 
             int extraUnlockedEvents =
                 (_megaFrenzyLevel >= 1 ? 1 : 0) +
                 (_magnetVortexLevel >= 1 ? 1 : 0) +
                 (_goldLevel >= 1 ? 1 : 0) +
-                (_cloneLevel >= 1 ? 1 : 0) +
                 (_feastLevel >= 1 ? 1 : 0);
 
             return extraUpgradeSteps * luckBonusPerUpgradeLevel + extraUnlockedEvents * luckBonusPerExtraUnlock;
@@ -290,8 +278,7 @@ namespace CatchTheFruit
                 case UpgradeType.MegaFrenzy: fallbackBase = 120; break;
                 case UpgradeType.MagnetVortex: fallbackBase = 220; break;
                 case UpgradeType.Gold: fallbackBase = 320; break;
-                case UpgradeType.Clone: fallbackBase = 420; break;
-                case UpgradeType.Feast: fallbackBase = 550; break;
+                case UpgradeType.Feast: fallbackBase = 450; break;
             }
             float raw = fallbackBase * Mathf.Pow(1.55f, Mathf.Max(0, level));
             return Mathf.Max(10, Mathf.RoundToInt(raw / 10f) * 10);
@@ -305,7 +292,6 @@ namespace CatchTheFruit
                 case UpgradeType.MegaFrenzy: return megaFrenzyCosts;
                 case UpgradeType.MagnetVortex: return magnetVortexCosts;
                 case UpgradeType.Gold: return goldCosts;
-                case UpgradeType.Clone: return cloneCosts;
                 case UpgradeType.Feast: return feastCosts;
                 default: return miniSwarmCosts;
             }
@@ -347,9 +333,6 @@ namespace CatchTheFruit
                 case UpgradeType.Gold:
                     _goldLevel = Mathf.Min(maxUpgradeLevel, _goldLevel + 1);
                     break;
-                case UpgradeType.Clone:
-                    _cloneLevel = Mathf.Min(maxUpgradeLevel, _cloneLevel + 1);
-                    break;
                 case UpgradeType.Feast:
                     _feastLevel = Mathf.Min(maxUpgradeLevel, _feastLevel + 1);
                     break;
@@ -377,7 +360,6 @@ namespace CatchTheFruit
                 case UpgradeType.MegaFrenzy: return EventType.MegaBasket;
                 case UpgradeType.MagnetVortex: return EventType.Magnet;
                 case UpgradeType.Gold: return EventType.Gold;
-                case UpgradeType.Clone: return EventType.Clone;
                 case UpgradeType.Feast: return EventType.Feast;
                 default: return EventType.None;
             }
@@ -391,7 +373,6 @@ namespace CatchTheFruit
                 case UpgradeType.MegaFrenzy: return "MEGA";
                 case UpgradeType.MagnetVortex: return "MAGNET";
                 case UpgradeType.Gold: return "GOLD";
-                case UpgradeType.Clone: return "CLONE";
                 case UpgradeType.Feast: return "FEAST";
                 default: return string.Empty;
             }

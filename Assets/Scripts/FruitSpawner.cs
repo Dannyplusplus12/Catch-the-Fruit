@@ -136,7 +136,7 @@ namespace CatchTheFruit
                 // Subtle DDA spawn pacing adjustment (higher mult = slightly faster cadence)
                 nextInterval /= Mathf.Max(0.5f, ddaSpawnRateMult);
 
-                // Event spawn rate rule: MEGA/MAGNET/GOLD/CLONE stay at 1.0x, MINI uses a mild boost (1.0x–1.25x), and only FEAST triggers rapid fruit rain.
+                // Event spawn rate rule: MEGA/MAGNET/GOLD stay at 1.0x, MINI uses a mild boost (1.0x–1.25x), and only FEAST triggers rapid fruit rain.
                 float eventRateMult = em != null ? Mathf.Max(1f, em.CurrentSpawnRateMultiplier) : 1f;
                 nextInterval /= eventRateMult;
 

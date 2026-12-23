@@ -11,8 +11,7 @@ namespace CatchTheFruit
         MegaBasket = 2,
         MiniFruit = 3,
         Gold = 4,
-        Clone = 5,
-        Feast = 6
+        Feast = 5
     }
 
     public class EventManager : MonoBehaviour
@@ -49,7 +48,6 @@ namespace CatchTheFruit
         [SerializeField] private float[] megaDurations = { 4.0f, 5.0f, 6.0f, 7.0f, 8.0f };
         [SerializeField] private float[] magnetDurations = { 4.0f, 5.0f, 6.0f, 7.0f, 8.0f };
         [SerializeField] private float[] goldDurations = { 3.5f, 4.5f, 5.5f, 6.5f, 7.5f };
-        [SerializeField] private float[] cloneDurations = { 3.5f, 4.5f, 5.5f, 6.5f, 7.5f };
         [Tooltip("FEAST is always the shortest duration across every level.")]
         [SerializeField] private float[] feastDurations = { 2.5f, 3.0f, 3.5f, 4.0f, 4.5f };
 
@@ -62,8 +60,6 @@ namespace CatchTheFruit
         [SerializeField] private float magnetSpawnMultMax = 1.00f;
         [SerializeField] private float goldSpawnMultMin = 1.00f;
         [SerializeField] private float goldSpawnMultMax = 1.00f;
-        [SerializeField] private float cloneSpawnMultMin = 1.00f;
-        [SerializeField] private float cloneSpawnMultMax = 1.00f;
         [SerializeField] private float feastSpawnMultMin = 2.85f;
         [SerializeField] private float feastSpawnMultMax = 3.85f;
 
@@ -98,13 +94,7 @@ namespace CatchTheFruit
         [SerializeField] private int goldBonusCoinsPerFruitMin = 1;
         [SerializeField] private int goldBonusCoinsPerFruitMax = 3;
 
-        [Header("5. CLONE Settings (Lv1 -> Lv5)")]
-        [SerializeField] private float cloneChanceMin = 0.60f;
-        [SerializeField] private float cloneChanceMax = 1.00f;
-        [SerializeField] private float cloneHopUpSpeed = 6.2f;
-        [SerializeField] private float cloneHopSideSpeed = 1.35f;
-
-        [Header("6. FEAST Settings (Lv1 -> Lv5)")]
+        [Header("5. FEAST Settings (Lv1 -> Lv5)")]
         [SerializeField] private float feastStarfruitBonusMin = 0.08f;
         [SerializeField] private float feastStarfruitBonusMax = 0.16f;
 
@@ -115,7 +105,7 @@ namespace CatchTheFruit
         private EventType _lastEventType = EventType.None;
         private float _cooldownTimer;
         private float _pityBonus;
-        private readonly List<EventType> _eligiblePool = new List<EventType>(6);
+        private readonly List<EventType> _eligiblePool = new List<EventType>(5);
 
         private static readonly EventType[] AllEventTypes =
         {
@@ -123,7 +113,6 @@ namespace CatchTheFruit
             EventType.MegaBasket,
             EventType.Magnet,
             EventType.Gold,
-            EventType.Clone,
             EventType.Feast
         };
 
@@ -160,7 +149,6 @@ namespace CatchTheFruit
                     case EventType.MegaBasket: return Mathf.Lerp(megaSpawnMultMin, megaSpawnMultMax, GetEventPowerT(EventType.MegaBasket));
                     case EventType.Magnet: return Mathf.Lerp(magnetSpawnMultMin, magnetSpawnMultMax, GetEventPowerT(EventType.Magnet));
                     case EventType.Gold: return Mathf.Lerp(goldSpawnMultMin, goldSpawnMultMax, GetEventPowerT(EventType.Gold));
-                    case EventType.Clone: return Mathf.Lerp(cloneSpawnMultMin, cloneSpawnMultMax, GetEventPowerT(EventType.Clone));
                     case EventType.Feast: return Mathf.Lerp(feastSpawnMultMin, feastSpawnMultMax, GetEventPowerT(EventType.Feast));
                     default: return 1f;
                 }
@@ -194,12 +182,6 @@ namespace CatchTheFruit
 
         public float CurrentGoldFruitMultiplier => Mathf.Lerp(goldValueMultMin, goldValueMultMax, GetEventPowerT(EventType.Gold));
         public int CurrentGoldBonusCoinsPerFruit => Mathf.RoundToInt(Mathf.Lerp(goldBonusCoinsPerFruitMin, goldBonusCoinsPerFruitMax, GetEventPowerT(EventType.Gold)));
-
-        public float CurrentCloneChance => ActiveEvent == EventType.Clone
-            ? Mathf.Lerp(cloneChanceMin, cloneChanceMax, GetEventPowerT(EventType.Clone))
-            : 0f;
-        public float CloneHopUpSpeed => cloneHopUpSpeed;
-        public float CloneHopSideSpeed => cloneHopSideSpeed;
 
         public float CurrentFeastStarfruitBonus => ActiveEvent == EventType.Feast
             ? Mathf.Lerp(feastStarfruitBonusMin, feastStarfruitBonusMax, GetEventPowerT(EventType.Feast))
@@ -276,7 +258,6 @@ namespace CatchTheFruit
                 case EventType.MegaBasket: return megaDurations;
                 case EventType.Magnet: return magnetDurations;
                 case EventType.Gold: return goldDurations;
-                case EventType.Clone: return cloneDurations;
                 case EventType.Feast: return feastDurations;
                 default: return miniDurations;
             }
@@ -584,7 +565,6 @@ namespace CatchTheFruit
                 case EventType.MegaBasket: return "MEGA";
                 case EventType.Magnet: return "MAGNET";
                 case EventType.Gold: return "GOLD";
-                case EventType.Clone: return "CLONE";
                 case EventType.Feast: return "FEAST";
                 default: return string.Empty;
             }
@@ -598,7 +578,6 @@ namespace CatchTheFruit
                 case EventType.MegaBasket: return "GIANT WIDE BASKET • EASY CATCHES!";
                 case EventType.Magnet: return "FRUITS WHIP INTO YOUR BASKET!";
                 case EventType.Gold: return "GOLDEN FRUITS • BONUS COINS & SCORE!";
-                case EventType.Clone: return "EVERY CATCH DOUBLES UP!";
                 case EventType.Feast: return "NO BOMBS • NO HP LOSS • RAIN!";
                 default: return string.Empty;
             }
@@ -612,7 +591,6 @@ namespace CatchTheFruit
                 case EventType.MegaBasket: return new Color(1.00f, 0.48f, 0.10f, 1f);
                 case EventType.Magnet: return new Color(0.14f, 0.92f, 1.00f, 1f);
                 case EventType.Gold: return new Color(1.00f, 0.84f, 0.14f, 1f);
-                case EventType.Clone: return new Color(0.94f, 0.34f, 0.88f, 1f);
                 case EventType.Feast: return new Color(1.00f, 0.32f, 0.48f, 1f);
                 default: return Color.white;
             }

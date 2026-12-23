@@ -114,8 +114,6 @@ namespace CatchTheFruit
         public bool IsGoldBuffed { get; private set; }
         public float GoldBuffMultiplier { get; private set; } = 1f;
         public int GoldBonusCoins { get; private set; }
-        public bool IsCloned { get; set; }
-        public bool HasTriggeredClone { get; set; }
         public bool IsFeastFruit { get; private set; }
 
         private void Awake()
@@ -171,8 +169,6 @@ namespace CatchTheFruit
             SettleTimer = 0f;
             AwardedPoints = 0;
             WasScatteredByBomb = false;
-            IsCloned = false;
-            HasTriggeredClone = false;
             ClearGoldBuff();
             ClearFeastFruit();
 
@@ -349,22 +345,6 @@ namespace CatchTheFruit
                 if (_defaultTrailGradient != null) _trail.colorGradient = _defaultTrailGradient;
                 _trail.time = _defaultTrailTime;
                 _trail.startWidth = _defaultTrailStartWidth;
-            }
-        }
-
-        public void ConfigureAsClone(Sprite sourceSprite, int sourceBasePoints, Color sourceJuiceColor, bool inheritGold, float goldMult, int goldBonusCoins)
-        {
-            IsCloned = true;
-            HasTriggeredClone = true;
-            _runtimeBasePoints = sourceBasePoints;
-            _runtimeJuiceColor = sourceJuiceColor;
-            if (_spriteRenderer != null && sourceSprite != null)
-            {
-                _spriteRenderer.sprite = sourceSprite;
-            }
-            if (inheritGold)
-            {
-                ApplyGoldBuff(goldMult, goldBonusCoins);
             }
         }
 
@@ -556,8 +536,6 @@ namespace CatchTheFruit
         {
             ClearGoldBuff();
             ClearFeastFruit();
-            IsCloned = false;
-            HasTriggeredClone = false;
 
             if (_rb != null)
             {

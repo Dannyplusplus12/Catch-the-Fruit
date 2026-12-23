@@ -45,7 +45,7 @@ namespace CatchTheFruit.Editor
             GenerateUICoinIcon();
             GenerateUISoundIcons();
 
-            // Event Baskets (Mini/Frenzy/Magnet/Gold/Clone/Feast) & BasketBack are locked 2D straight-on sprites; do not overwrite!
+            // Event Baskets (Mini/Frenzy/Magnet/Gold/Feast) & BasketBack are locked 2D straight-on sprites; do not overwrite!
             GenerateBgMagnet();
             GenerateBgFrenzy();
             GenerateBgMini();
@@ -141,7 +141,6 @@ namespace CatchTheFruit.Editor
                 "Assets/Sprites/Themes/Basket_NeonArcade.png",
                 "Assets/Sprites/Themes/Basket_MangaZine.png",
                 "Assets/Sprites/Events/Basket_Gold.png",
-                "Assets/Sprites/Events/Basket_Clone.png",
                 "Assets/Sprites/Events/Basket_Feast.png"
             };
             foreach (string path in baskets)

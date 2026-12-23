@@ -23,7 +23,6 @@ namespace CatchTheFruit
         [SerializeField] private Sprite frenzyBgSprite;
         [SerializeField] private Sprite miniBgSprite;
         [SerializeField] private Sprite goldBgSprite;
-        [SerializeField] private Sprite cloneBgSprite;
         [SerializeField] private Sprite feastBgSprite;
         [SerializeField] private Transform cloudsRoot;
         [SerializeField] private float bgCrossfadeDuration = 0.65f;
@@ -38,7 +37,6 @@ namespace CatchTheFruit
         [SerializeField] private Sprite frenzyBasketSprite;
         [SerializeField] private Sprite miniBasketSprite;
         [SerializeField] private Sprite goldBasketSprite;
-        [SerializeField] private Sprite cloneBasketSprite;
         [SerializeField] private Sprite feastBasketSprite;
 
         [Header("Shockwave, Confetti & Camera Punch")]
@@ -697,7 +695,6 @@ namespace CatchTheFruit
                 case EventType.MegaBasket: return frenzyBgSprite != null ? frenzyBgSprite : normalBgSprite;
                 case EventType.MiniFruit: return miniBgSprite != null ? miniBgSprite : normalBgSprite;
                 case EventType.Gold: return goldBgSprite != null ? goldBgSprite : (frenzyBgSprite != null ? frenzyBgSprite : normalBgSprite);
-                case EventType.Clone: return cloneBgSprite != null ? cloneBgSprite : (magnetBgSprite != null ? magnetBgSprite : normalBgSprite);
                 case EventType.Feast: return feastBgSprite != null ? feastBgSprite : (frenzyBgSprite != null ? frenzyBgSprite : normalBgSprite);
                 default: return normalBgSprite;
             }
@@ -711,7 +708,6 @@ namespace CatchTheFruit
                 case EventType.MegaBasket: return frenzyBasketSprite != null ? frenzyBasketSprite : normalBasketSprite;
                 case EventType.MiniFruit: return miniBasketSprite != null ? miniBasketSprite : normalBasketSprite;
                 case EventType.Gold: return goldBasketSprite != null ? goldBasketSprite : normalBasketSprite;
-                case EventType.Clone: return cloneBasketSprite != null ? cloneBasketSprite : normalBasketSprite;
                 case EventType.Feast: return feastBasketSprite != null ? feastBasketSprite : normalBasketSprite;
                 default: return normalBasketSprite;
             }
@@ -725,7 +721,6 @@ namespace CatchTheFruit
                 case EventType.MegaBasket: return new Color(1.00f, 0.84f, 0.72f, 1f);
                 case EventType.MiniFruit: return new Color(0.88f, 1.00f, 0.90f, 1f);
                 case EventType.Gold: return new Color(1.00f, 0.93f, 0.62f, 1f);
-                case EventType.Clone: return new Color(0.98f, 0.78f, 1.00f, 1f);
                 case EventType.Feast: return new Color(1.00f, 0.82f, 0.86f, 1f);
                 default: return Color.white;
             }
@@ -739,7 +734,6 @@ namespace CatchTheFruit
                 case EventType.MegaBasket: return new Color(0.85f, 0.34f, 0.24f, 1f);
                 case EventType.MiniFruit: return new Color(0.32f, 0.78f, 0.54f, 1f);
                 case EventType.Gold: return new Color(0.96f, 0.74f, 0.16f, 1f);
-                case EventType.Clone: return new Color(0.82f, 0.28f, 0.76f, 1f);
                 case EventType.Feast: return new Color(0.98f, 0.30f, 0.44f, 1f);
                 default: return _normalBackTint;
             }

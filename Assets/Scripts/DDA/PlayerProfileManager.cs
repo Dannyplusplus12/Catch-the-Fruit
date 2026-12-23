@@ -42,7 +42,6 @@ namespace CatchTheFruit
         public int megaFrenzyLevel;
         public int magnetVortexLevel;
         public int goldLevel;
-        public int cloneLevel;
         public int feastLevel;
     }
 
@@ -140,7 +139,6 @@ namespace CatchTheFruit
         public int MegaFrenzyLevel => EconomyManager.Instance != null ? EconomyManager.Instance.MegaFrenzyLevel : _data.megaFrenzyLevel;
         public int MagnetVortexLevel => EconomyManager.Instance != null ? EconomyManager.Instance.MagnetVortexLevel : _data.magnetVortexLevel;
         public int GoldLevel => EconomyManager.Instance != null ? EconomyManager.Instance.GoldLevel : _data.goldLevel;
-        public int CloneLevel => EconomyManager.Instance != null ? EconomyManager.Instance.CloneLevel : _data.cloneLevel;
         public int FeastLevel => EconomyManager.Instance != null ? EconomyManager.Instance.FeastLevel : _data.feastLevel;
 
         public int UnlockedEventsCount
@@ -152,13 +150,12 @@ namespace CatchTheFruit
                 if (MegaFrenzyLevel >= 1) count++;
                 if (MagnetVortexLevel >= 1) count++;
                 if (GoldLevel >= 1) count++;
-                if (CloneLevel >= 1) count++;
                 if (FeastLevel >= 1) count++;
                 return count;
             }
         }
 
-        public int TotalUpgradeLevels => MiniSwarmLevel + MegaFrenzyLevel + MagnetVortexLevel + GoldLevel + CloneLevel + FeastLevel;
+        public int TotalUpgradeLevels => MiniSwarmLevel + MegaFrenzyLevel + MagnetVortexLevel + GoldLevel + FeastLevel;
 
         // --- Current Run Live Metrics ---
         public int CurrentRunSellCount => _runSellCount;
@@ -462,7 +459,6 @@ namespace CatchTheFruit
                 _data.megaFrenzyLevel = EconomyManager.Instance.MegaFrenzyLevel;
                 _data.magnetVortexLevel = EconomyManager.Instance.MagnetVortexLevel;
                 _data.goldLevel = EconomyManager.Instance.GoldLevel;
-                _data.cloneLevel = EconomyManager.Instance.CloneLevel;
                 _data.feastLevel = EconomyManager.Instance.FeastLevel;
             }
         }

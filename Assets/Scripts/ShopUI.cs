@@ -64,7 +64,6 @@ namespace CatchTheFruit
         [SerializeField] private Sprite megaBasketSprite;
         [SerializeField] private Sprite magnetBasketSprite;
         [SerializeField] private Sprite goldBasketSprite;
-        [SerializeField] private Sprite cloneBasketSprite;
         [SerializeField] private Sprite feastBasketSprite;
 
         [Header("Debug Controls")]
@@ -256,7 +255,6 @@ namespace CatchTheFruit
                 case UpgradeType.MegaFrenzy: return megaBasketSprite;
                 case UpgradeType.MagnetVortex: return magnetBasketSprite;
                 case UpgradeType.Gold: return goldBasketSprite;
-                case UpgradeType.Clone: return cloneBasketSprite;
                 case UpgradeType.Feast: return feastBasketSprite;
                 default: return null;
             }
