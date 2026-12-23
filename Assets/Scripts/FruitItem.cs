@@ -51,6 +51,10 @@ namespace CatchTheFruit
         private float _heartSparkleTimer;
         private float _goldPulsePhase;
         private float _goldSparkleTimer;
+        private float _feastPulsePhase;
+        private float _feastSparkleTimer;
+        private Gradient _defaultTrailGradient;
+        private bool _hasCachedDefaults;
         private float _defaultMass = 1f;
         private float _defaultGravityScale = 1.2f;
         private float _defaultTrailTime = 0.20f;
@@ -61,6 +65,32 @@ namespace CatchTheFruit
 
         private static readonly Color GoldTintA = new Color(1.00f, 0.90f, 0.26f, 1f);
         private static readonly Color GoldTintB = new Color(1.00f, 0.72f, 0.08f, 1f);
+        private static readonly Color FeastTintA = new Color(1.00f, 0.95f, 0.86f, 1f);
+        private static readonly Color FeastTintB = new Color(1.00f, 0.72f, 0.82f, 1f);
+        private static Gradient _feastTrailGradient;
+
+        private static Gradient GetFeastTrailGradient()
+        {
+            if (_feastTrailGradient == null)
+            {
+                _feastTrailGradient = new Gradient();
+                _feastTrailGradient.SetKeys(
+                    new[]
+                    {
+                        new GradientColorKey(new Color(1.00f, 0.96f, 0.84f, 1f), 0.0f),
+                        new GradientColorKey(new Color(1.00f, 0.60f, 0.76f, 1f), 0.48f),
+                        new GradientColorKey(new Color(1.00f, 0.32f, 0.48f, 1f), 1.0f)
+                    },
+                    new[]
+                    {
+                        new GradientAlphaKey(0.84f, 0.0f),
+                        new GradientAlphaKey(0.42f, 0.55f),
+                        new GradientAlphaKey(0.0f, 1.0f)
+                    }
+                );
+            }
+            return _feastTrailGradient;
+        }
 
         public FruitType Type => fruitType;
         public string PoolKey => poolKey;
@@ -86,6 +116,7 @@ namespace CatchTheFruit
         public int GoldBonusCoins { get; private set; }
         public bool IsCloned { get; set; }
         public bool HasTriggeredClone { get; set; }
+        public bool IsFeastFruit { get; private set; }
 
         private void Awake()
         {
@@ -111,9 +142,11 @@ namespace CatchTheFruit
             {
                 _defaultTrailTime = _trail.time;
                 _defaultTrailStartWidth = _trail.startWidth;
+                _defaultTrailGradient = _trail.colorGradient;
             }
             _targetScale = Vector3.one * baseScale;
             _smoothedBaseScale = _targetScale;
+            _hasCachedDefaults = true;
         }
 
         private void OnEnable()
@@ -127,6 +160,7 @@ namespace CatchTheFruit
         private void OnDisable()
         {
             ActiveFruits.Remove(this);
+            if (_hasCachedDefaults && IsFeastFruit) ClearFeastFruit();
         }
 
         public void ResetForSpawn(Vector3 spawnPos, float initialAngularVelocity, float initialHorizontalVelocity)
@@ -140,6 +174,7 @@ namespace CatchTheFruit
             IsCloned = false;
             HasTriggeredClone = false;
             ClearGoldBuff();
+            ClearFeastFruit();
 
             _runtimeBasePoints = _defaultBasePoints;
             _runtimeJuiceColor = _defaultJuiceColor;
@@ -154,6 +189,8 @@ namespace CatchTheFruit
             _heartSparkleTimer = 0.05f;
             _goldPulsePhase = Random.Range(0f, Mathf.PI * 2f);
             _goldSparkleTimer = 0.12f;
+            _feastPulsePhase = Random.Range(0f, Mathf.PI * 2f);
+            _feastSparkleTimer = Random.Range(0.22f, 0.48f);
             _activeEventScaleMult = 1f;
             _activeEventGravityMult = 1f;
             _activeDDAGravityMult = 1f;
@@ -177,6 +214,7 @@ namespace CatchTheFruit
             {
                 _trail.time = _defaultTrailTime;
                 _trail.startWidth = _defaultTrailStartWidth;
+                if (_defaultTrailGradient != null) _trail.colorGradient = _defaultTrailGradient;
                 _trail.Clear();
                 _trail.emitting = true;
             }
@@ -269,6 +307,48 @@ namespace CatchTheFruit
             if (_spriteRenderer != null)
             {
                 _spriteRenderer.color = _defaultSpriteColor;
+            }
+        }
+
+        public void MarkAsFeastFruit()
+        {
+            if (HasBeenHandled) return;
+
+            IsFeastFruit = true;
+            _feastPulsePhase = Random.Range(0f, Mathf.PI * 2f);
+            _feastSparkleTimer = Random.Range(0.18f, 0.42f);
+
+            if (!isHazard && !isHeartPickup)
+            {
+                if (_spriteRenderer != null && !IsGoldBuffed)
+                {
+                    _spriteRenderer.color = Color.Lerp(_defaultSpriteColor, FeastTintA, 0.30f);
+                }
+
+                if (_trail != null)
+                {
+                    _trail.colorGradient = GetFeastTrailGradient();
+                    _trail.time = Mathf.Max(_defaultTrailTime, 0.30f);
+                    _trail.startWidth = _defaultTrailStartWidth * 1.28f;
+                    _trail.emitting = true;
+                }
+            }
+        }
+
+        public void ClearFeastFruit()
+        {
+            IsFeastFruit = false;
+
+            if (_spriteRenderer != null && !IsGoldBuffed)
+            {
+                _spriteRenderer.color = _defaultSpriteColor;
+            }
+
+            if (_trail != null)
+            {
+                if (_defaultTrailGradient != null) _trail.colorGradient = _defaultTrailGradient;
+                _trail.time = _defaultTrailTime;
+                _trail.startWidth = _defaultTrailStartWidth;
             }
         }
 
@@ -385,6 +465,27 @@ namespace CatchTheFruit
                     }
                 }
             }
+            else if (IsFeastFruit && !isHazard && !isHeartPickup && _spriteRenderer != null)
+            {
+                _feastPulsePhase += Time.deltaTime * 7.5f;
+                float shimmer = 0.5f + 0.5f * Mathf.Sin(_feastPulsePhase);
+                Color feastCol = Color.Lerp(FeastTintB, FeastTintA, shimmer);
+                _spriteRenderer.color = Color.Lerp(_defaultSpriteColor, feastCol, 0.18f + shimmer * 0.28f);
+
+                if (!IsCounted)
+                {
+                    _feastSparkleTimer -= Time.deltaTime;
+                    if (_feastSparkleTimer <= 0f)
+                    {
+                        _feastSparkleTimer = Random.Range(0.45f, 0.72f);
+                        if (JuiceVFXManager.Instance != null)
+                        {
+                            Vector3 jitter = new Vector3(Random.Range(-0.12f, 0.12f), Random.Range(-0.12f, 0.12f), 0f);
+                            JuiceVFXManager.Instance.SpawnFeastSparkle(transform.position + jitter, 1);
+                        }
+                    }
+                }
+            }
 
             // Kill-zone check below basket
             if (transform.position.y < killZoneY)
@@ -438,9 +539,9 @@ namespace CatchTheFruit
                 else // DoubleTapSell
                 {
                     // In Double-Tap Sell, missed or spilled regular fruits (including unrecovered bomb-scattered fruits) cost 1 life;
-                    // bonus Heart pickups, post-revive invulnerability, and FEAST event never deduct a life.
+                    // bonus Heart pickups, post-revive invulnerability, and FEAST fruits (even after FEAST ends) never deduct a life.
                     bool wasSpilled = IsCounted || WasScatteredByBomb;
-                    bool feastNoPenalty = EventManager.Instance != null && EventManager.Instance.IsFeastNoPenaltyActive;
+                    bool feastNoPenalty = IsFeastFruit || (EventManager.Instance != null && EventManager.Instance.IsFeastNoPenaltyActive);
                     if (!feastNoPenalty && !gm.IsReviveInvulnerable && !isHeartPickup && (!isGoldenStarfruit || wasSpilled))
                     {
                         gm.RegisterMarketFruitLost(this, wasSpilled);
@@ -454,6 +555,7 @@ namespace CatchTheFruit
         private void ReturnToPool()
         {
             ClearGoldBuff();
+            ClearFeastFruit();
             IsCloned = false;
             HasTriggeredClone = false;
 

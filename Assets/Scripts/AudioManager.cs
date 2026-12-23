@@ -590,11 +590,11 @@ namespace CatchTheFruit
             {
                 if (_isPreviewingThemeInShop)
                 {
-                    targetBase = 1.0f;
-                    targetEnergy = 0.78f;
+                    targetBase = 0.90f;
+                    targetEnergy = 0.85f;
                     targetRush = 0f;
                     targetShop = 0f;
-                    targetThemeCutoff = 5500f;
+                    targetThemeCutoff = 8500f;
                 }
                 else
                 {
@@ -614,11 +614,11 @@ namespace CatchTheFruit
                     targetEnergy = 0f;
                     targetRush = 0f;
                     targetShop = 0f;
-                    targetThemeCutoff = 4800f;
+                    targetThemeCutoff = 7500f;
                     break;
 
                 case GameState.Starting:
-                    targetBase = 0.88f;
+                    targetBase = 0.90f;
                     targetEnergy = 1.0f;
                     targetRush = 0f;
                     targetShop = 0f;
@@ -626,7 +626,7 @@ namespace CatchTheFruit
                     break;
 
                 case GameState.Playing:
-                    targetBase = 0.88f;
+                    targetBase = 0.90f;
                     targetEnergy = 1.0f;
                     targetRush = _isHarvestRushActive ? 0.95f : 0f;
                     targetShop = 0f;

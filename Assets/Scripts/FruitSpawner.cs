@@ -42,10 +42,68 @@ namespace CatchTheFruit
         [SerializeField] private float maxInitialHorizontalDrift = 0.45f;
         [SerializeField] private float maxInitialSpin = 140f;
 
+        [Header("Mini Swarm Cluster Burst")]
+        [SerializeField] private float miniBurstHorizontalSpreadMin = 0.22f;
+        [SerializeField] private float miniBurstHorizontalSpreadMax = 0.38f;
+        [SerializeField] private float miniBurstVerticalStepMin = 0.28f;
+        [SerializeField] private float miniBurstVerticalStepMax = 0.42f;
+        [SerializeField] private float miniBurstMaxDrift = 0.18f;
+        [SerializeField] private float miniBurstDriftJitter = 0.06f;
+
+        [Header("Event Pacing")]
+        [SerializeField] private float postFeastSpawnPauseSeconds = 0.6f;
+
         [SerializeField] private BasketController basketController;
 
         private float _spawnTimer;
         private float _lastSpawnX;
+        private bool _subscribedEvents;
+
+        private void OnEnable()
+        {
+            TrySubscribeEvents();
+        }
+
+        private void Start()
+        {
+            TrySubscribeEvents();
+        }
+
+        private void OnDisable()
+        {
+            UnsubscribeEvents();
+        }
+
+        private void OnDestroy()
+        {
+            UnsubscribeEvents();
+        }
+
+        private void TrySubscribeEvents()
+        {
+            if (_subscribedEvents || EventManager.Instance == null) return;
+            EventManager.Instance.OnEventEnded += HandleEventEnded;
+            _subscribedEvents = true;
+        }
+
+        private void UnsubscribeEvents()
+        {
+            if (!_subscribedEvents) return;
+            if (EventManager.Instance != null)
+            {
+                EventManager.Instance.OnEventEnded -= HandleEventEnded;
+            }
+            _subscribedEvents = false;
+        }
+
+        private void HandleEventEnded(EventType endedEvent)
+        {
+            if (endedEvent != EventType.Feast) return;
+            var gm = GameManager.Instance;
+            if (gm == null || gm.CurrentState != GameState.Playing) return;
+
+            _spawnTimer = Mathf.Max(_spawnTimer, postFeastSpawnPauseSeconds);
+        }
 
         public void ResetSpawner()
         {
@@ -55,6 +113,8 @@ namespace CatchTheFruit
 
         private void Update()
         {
+            if (!_subscribedEvents) TrySubscribeEvents();
+
             var gm = GameManager.Instance;
             if (gm == null || gm.CurrentState != GameState.Playing) return;
 
@@ -63,17 +123,7 @@ namespace CatchTheFruit
             {
                 SpawnNextItem(gm.ElapsedPlayTime);
 
-                // Mini Swarm burst: bonus simultaneous mini-fruits scaling with Mini Swarm level
                 var em = EventManager.Instance;
-                if (em != null && em.ActiveEvent == EventType.MiniFruit && UnityEngine.Random.value < em.CurrentMiniBurstChance)
-                {
-                    SpawnSpecificItem(PickWeightedRegularFruit(), horizontalOffset: UnityEngine.Random.Range(-0.85f, 0.85f));
-                    if (UnityEngine.Random.value < em.CurrentMiniDoubleBurstChance)
-                    {
-                        SpawnSpecificItem(PickWeightedRegularFruit(), horizontalOffset: UnityEngine.Random.Range(-1.15f, 1.15f));
-                    }
-                }
-
                 var dda = DifficultyDirector.Instance;
                 float rampMult = dda != null ? dda.EffectiveRampRateMultiplier : 1f;
                 float ddaSpawnRateMult = dda != null ? dda.SpawnRateMultiplier : 1f;
@@ -86,7 +136,7 @@ namespace CatchTheFruit
                 // Subtle DDA spawn pacing adjustment (higher mult = slightly faster cadence)
                 nextInterval /= Mathf.Max(0.5f, ddaSpawnRateMult);
 
-                // Universal Event Rule: ALL events boost fruit spawn rate (FEAST is fastest downpour!)
+                // Event spawn rate rule: MEGA/MAGNET/GOLD/CLONE stay at 1.0x, MINI uses a mild boost (1.0x–1.25x), and only FEAST triggers rapid fruit rain.
                 float eventRateMult = em != null ? Mathf.Max(1f, em.CurrentSpawnRateMultiplier) : 1f;
                 nextInterval /= eventRateMult;
 
@@ -95,38 +145,88 @@ namespace CatchTheFruit
             }
         }
 
-        private void SpawnNextItem(float elapsedTime)
+        private void GetEffectiveSpawnBounds(out float effectiveMinX, out float effectiveMaxX)
         {
-            string key = PickSpawnKey(elapsedTime);
-            SpawnSpecificItem(key, 0f);
-        }
-
-        private void SpawnSpecificItem(string key, float horizontalOffset)
-        {
-            if (ObjectPooler.Instance == null || string.IsNullOrEmpty(key)) return;
-
             // Clamp spawn bounds inside responsive screen wall width so items never spawn outside narrow phones
-            float effectiveMinX = minSpawnX;
-            float effectiveMaxX = maxSpawnX;
+            effectiveMinX = minSpawnX;
+            effectiveMaxX = maxSpawnX;
             if (ScreenWallBounds.Instance != null)
             {
                 float safeHalf = Mathf.Max(1.0f, ScreenWallBounds.Instance.VisibleHalfWidth - 0.35f);
                 effectiveMinX = Mathf.Max(minSpawnX, -safeHalf);
                 effectiveMaxX = Mathf.Min(maxSpawnX, safeHalf);
             }
+        }
+
+        private void SpawnNextItem(float elapsedTime)
+        {
+            string primaryKey = PickSpawnKey(elapsedTime);
+            var em = EventManager.Instance;
+            bool spawnMiniBurst = em != null
+                && em.ActiveEvent == EventType.MiniFruit
+                && primaryKey != bombPoolKey
+                && UnityEngine.Random.value < em.CurrentMiniBurstChance;
+
+            GetEffectiveSpawnBounds(out float effectiveMinX, out float effectiveMaxX);
+
+            float rangeMinX = effectiveMinX;
+            float rangeMaxX = effectiveMaxX;
+            if (spawnMiniBurst)
+            {
+                float clusterMinX = effectiveMinX + miniBurstHorizontalSpreadMax;
+                float clusterMaxX = effectiveMaxX - miniBurstHorizontalSpreadMax;
+                if (clusterMinX < clusterMaxX)
+                {
+                    rangeMinX = clusterMinX;
+                    rangeMaxX = clusterMaxX;
+                }
+            }
 
             // Avoid spawning identically on top of the previous item
-            float spawnX = Mathf.Approximately(horizontalOffset, 0f)
-                ? UnityEngine.Random.Range(effectiveMinX, effectiveMaxX)
-                : Mathf.Clamp(_lastSpawnX + horizontalOffset, effectiveMinX, effectiveMaxX);
-
-            if (Mathf.Approximately(horizontalOffset, 0f) && Mathf.Abs(spawnX - _lastSpawnX) < 0.65f)
+            float anchorX = UnityEngine.Random.Range(rangeMinX, rangeMaxX);
+            if (Mathf.Abs(anchorX - _lastSpawnX) < 0.65f)
             {
-                spawnX = Mathf.Clamp(spawnX + (spawnX > 0f ? -0.9f : 0.9f), effectiveMinX, effectiveMaxX);
+                anchorX = Mathf.Clamp(anchorX + (anchorX > 0f ? -0.9f : 0.9f), rangeMinX, rangeMaxX);
             }
-            _lastSpawnX = spawnX;
+            _lastSpawnX = anchorX;
 
-            Vector3 spawnPos = new Vector3(spawnX, spawnY, 0f);
+            if (spawnMiniBurst)
+            {
+                float clusterDrift = UnityEngine.Random.Range(-miniBurstMaxDrift, miniBurstMaxDrift);
+                SpawnItemAt(primaryKey, anchorX, spawnY, clusterDrift);
+
+                float sideSign = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+                float x1 = Mathf.Clamp(
+                    anchorX + sideSign * UnityEngine.Random.Range(miniBurstHorizontalSpreadMin, miniBurstHorizontalSpreadMax),
+                    effectiveMinX,
+                    effectiveMaxX);
+                float y1 = spawnY + UnityEngine.Random.Range(miniBurstVerticalStepMin, miniBurstVerticalStepMax);
+                float drift1 = clusterDrift + UnityEngine.Random.Range(-miniBurstDriftJitter, miniBurstDriftJitter);
+                SpawnItemAt(PickWeightedRegularFruit(), x1, y1, drift1);
+
+                if (UnityEngine.Random.value < em.CurrentMiniDoubleBurstChance)
+                {
+                    float x2 = Mathf.Clamp(
+                        anchorX - sideSign * UnityEngine.Random.Range(miniBurstHorizontalSpreadMin, miniBurstHorizontalSpreadMax),
+                        effectiveMinX,
+                        effectiveMaxX);
+                    float y2 = spawnY + UnityEngine.Random.Range(miniBurstVerticalStepMin * 1.9f, miniBurstVerticalStepMax * 1.9f);
+                    float drift2 = clusterDrift + UnityEngine.Random.Range(-miniBurstDriftJitter, miniBurstDriftJitter);
+                    SpawnItemAt(PickWeightedRegularFruit(), x2, y2, drift2);
+                }
+            }
+            else
+            {
+                float drift = UnityEngine.Random.Range(-maxInitialHorizontalDrift, maxInitialHorizontalDrift);
+                SpawnItemAt(primaryKey, anchorX, spawnY, drift);
+            }
+        }
+
+        private void SpawnItemAt(string key, float spawnX, float yPos, float horizontalDrift)
+        {
+            if (ObjectPooler.Instance == null || string.IsNullOrEmpty(key)) return;
+
+            Vector3 spawnPos = new Vector3(spawnX, yPos, 0f);
             GameObject obj = ObjectPooler.Instance.Spawn(key, spawnPos, Quaternion.identity);
             if (obj == null) return;
 
@@ -136,8 +236,7 @@ namespace CatchTheFruit
                 float spin = fruit.IsHeartPickup
                     ? UnityEngine.Random.Range(-22f, 22f)
                     : UnityEngine.Random.Range(-maxInitialSpin, maxInitialSpin);
-                float drift = UnityEngine.Random.Range(-maxInitialHorizontalDrift, maxInitialHorizontalDrift);
-                fruit.ResetForSpawn(spawnPos, spin, drift);
+                fruit.ResetForSpawn(spawnPos, spin, horizontalDrift);
 
                 if (fruit.IsHazard)
                 {
@@ -154,6 +253,10 @@ namespace CatchTheFruit
                 if (em != null && em.IsEventActive)
                 {
                     fruit.ApplyEventModifiers(em.CurrentFruitScaleMultiplier, em.CurrentFruitGravityMultiplier);
+                    if (em.ActiveEvent == EventType.Feast && !fruit.IsHazard)
+                    {
+                        fruit.MarkAsFeastFruit();
+                    }
                 }
             }
         }

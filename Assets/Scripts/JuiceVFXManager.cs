@@ -170,6 +170,19 @@ namespace CatchTheFruit
             juiceSplashSystem.Emit(count);
         }
 
+        public void SpawnFeastSparkle(Vector3 worldPos, int count = 1)
+        {
+            if (juiceSplashSystem == null) return;
+
+            juiceSplashSystem.transform.position = worldPos;
+            var main = juiceSplashSystem.main;
+            main.startColor = new ParticleSystem.MinMaxGradient(
+                new Color(1.00f, 0.96f, 0.80f, 0.95f),
+                new Color(1.00f, 0.42f, 0.62f, 0.95f)
+            );
+            juiceSplashSystem.Emit(count);
+        }
+
         public void SpawnFloatingText(
             Vector3 worldPos,
             string text,

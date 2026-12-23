@@ -714,16 +714,16 @@ MonoBehaviour:
   - 3.5
   - 4
   - 4.5
-  miniSpawnMultMin: 1.65
-  miniSpawnMultMax: 2.45
-  megaSpawnMultMin: 1.9
-  megaSpawnMultMax: 2.75
-  magnetSpawnMultMin: 1.5
-  magnetSpawnMultMax: 2.25
-  goldSpawnMultMin: 1.3
-  goldSpawnMultMax: 1.85
-  cloneSpawnMultMin: 1.25
-  cloneSpawnMultMax: 1.75
+  miniSpawnMultMin: 1
+  miniSpawnMultMax: 1.25
+  megaSpawnMultMin: 1
+  megaSpawnMultMax: 1
+  magnetSpawnMultMin: 1
+  magnetSpawnMultMax: 1
+  goldSpawnMultMin: 1
+  goldSpawnMultMax: 1
+  cloneSpawnMultMin: 1
+  cloneSpawnMultMax: 1
   feastSpawnMultMin: 2.85
   feastSpawnMultMax: 3.85
   miniScaleMinPower: 0.68
@@ -734,8 +734,8 @@ MonoBehaviour:
   miniDoubleBurstChanceMax: 0.36
   megaWidthMin: 1.42
   megaWidthMax: 1.85
-  megaGravityMultMin: 1.32
-  megaGravityMultMax: 1.68
+  megaGravityMultMin: 1
+  megaGravityMultMax: 1
   magnetRadiusMin: 3.25
   magnetRadiusMax: 5.6
   magnetSuctionSpeedMin: 11.5
@@ -1037,6 +1037,12 @@ MonoBehaviour:
     weight: 0.65
   maxInitialHorizontalDrift: 0.45
   maxInitialSpin: 140
+  miniBurstHorizontalSpreadMin: 0.22
+  miniBurstHorizontalSpreadMax: 0.38
+  miniBurstVerticalStepMin: 0.28
+  miniBurstVerticalStepMax: 0.42
+  miniBurstMaxDrift: 0.18
+  miniBurstDriftJitter: 0.06
   basketController: {fileID: 1491824888}
 --- !u!114 &33001988
 MonoBehaviour:

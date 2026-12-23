@@ -53,17 +53,17 @@ namespace CatchTheFruit
         [Tooltip("FEAST is always the shortest duration across every level.")]
         [SerializeField] private float[] feastDurations = { 2.5f, 3.0f, 3.5f, 4.0f, 4.5f };
 
-        [Header("Per-Event Spawn Rate Boosts (Scaling Lv1 -> Lv5)")]
-        [SerializeField] private float miniSpawnMultMin = 1.65f;
-        [SerializeField] private float miniSpawnMultMax = 2.45f;
-        [SerializeField] private float megaSpawnMultMin = 1.90f;
-        [SerializeField] private float megaSpawnMultMax = 2.75f;
-        [SerializeField] private float magnetSpawnMultMin = 1.50f;
-        [SerializeField] private float magnetSpawnMultMax = 2.25f;
-        [SerializeField] private float goldSpawnMultMin = 1.30f;
-        [SerializeField] private float goldSpawnMultMax = 1.85f;
-        [SerializeField] private float cloneSpawnMultMin = 1.25f;
-        [SerializeField] private float cloneSpawnMultMax = 1.75f;
+        [Header("Per-Event Spawn Rate Boosts (Only MINI mild & FEAST heavy)")]
+        [SerializeField] private float miniSpawnMultMin = 1.00f;
+        [SerializeField] private float miniSpawnMultMax = 1.25f;
+        [SerializeField] private float megaSpawnMultMin = 1.00f;
+        [SerializeField] private float megaSpawnMultMax = 1.00f;
+        [SerializeField] private float magnetSpawnMultMin = 1.00f;
+        [SerializeField] private float magnetSpawnMultMax = 1.00f;
+        [SerializeField] private float goldSpawnMultMin = 1.00f;
+        [SerializeField] private float goldSpawnMultMax = 1.00f;
+        [SerializeField] private float cloneSpawnMultMin = 1.00f;
+        [SerializeField] private float cloneSpawnMultMax = 1.00f;
         [SerializeField] private float feastSpawnMultMin = 2.85f;
         [SerializeField] private float feastSpawnMultMax = 3.85f;
 
@@ -78,8 +78,8 @@ namespace CatchTheFruit
         [Header("2. MEGA Settings (Lv1 -> Lv5)")]
         [SerializeField] private float megaWidthMin = 1.42f;
         [SerializeField] private float megaWidthMax = 1.85f;
-        [SerializeField] private float megaGravityMultMin = 1.32f;
-        [SerializeField] private float megaGravityMultMax = 1.68f;
+        [SerializeField] private float megaGravityMultMin = 1.00f;
+        [SerializeField] private float megaGravityMultMax = 1.00f;
 
         [Header("3. MAGNET Settings (Lv1 -> Lv5)")]
         [SerializeField] private float magnetRadiusMin = 3.25f;
@@ -595,7 +595,7 @@ namespace CatchTheFruit
             switch (type)
             {
                 case EventType.MiniFruit: return "TINY FRUITS • MASSIVE STACKS!";
-                case EventType.MegaBasket: return "WIDE BASKET + TURBO FRUIT RAIN!";
+                case EventType.MegaBasket: return "GIANT WIDE BASKET • EASY CATCHES!";
                 case EventType.Magnet: return "FRUITS WHIP INTO YOUR BASKET!";
                 case EventType.Gold: return "GOLDEN FRUITS • BONUS COINS & SCORE!";
                 case EventType.Clone: return "EVERY CATCH DOUBLES UP!";

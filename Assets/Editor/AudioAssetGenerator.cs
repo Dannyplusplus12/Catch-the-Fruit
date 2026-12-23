@@ -8,64 +8,53 @@ using UnityEngine.SceneManagement;
 namespace CatchTheFruit.EditorTools
 {
     /// <summary>
-    /// Generates the full "Catch the Fruit" Neo-Pop Sticker Bomb audio library:
-    /// - 9 sample-locked 128 BPM 60.0s theme BGM stems (3 themes x Base / Energy / RushPerc)
-    /// - 1 warm 128 BPM 45.0s Upgrade Shop loop
+    /// Generates the full "Catch the Fruit" raw, handmade 3-piece indie audio library:
+    /// - 9 sample-locked 126 BPM 45.714s theme BGM stems (3 themes x Base / Energy / RushPerc)
+    /// - 1 warm 120 BPM 48.0s Upgrade Shop loop
     /// - 22 crisp, punchy mono SFX WAVs carved to shine inside the BGM's 1.5–4 kHz pocket
+    /// Inspired by the bounce and breathing room of the Suno references with 100% diatonic F Major harmony.
     /// Automatically configures AudioImporter settings, wires all ThemeDefinition assets,
     /// and wires AudioManager in MainScene.unity.
     /// </summary>
     public static class AudioAssetGenerator
     {
         private const int SampleRate = 44100;
-        private const float Bpm = 128f;
+        private const float Bpm = 126f;
+        private const int ThemeSixteenthSamples = 5250; // exact integer at 44100 Hz, 126 BPM
         private const string BgmFolder = "Assets/Audio/BGM";
         private const string SfxFolder = "Assets/Audio/SFX";
 
-        // Shared 8-note signature motif (F Major / Future-Funk hook):
-        // C5, D5, F5, G5, A5, F5, D5, C5
-        private static readonly int[] SignatureMotif = { 72, 74, 77, 79, 81, 77, 74, 72 };
-
-        // Chord voicings for 32-bar structure (A, A', B, C)
+        // Strictly F Major diatonic chord voicings (F, G, A, Bb, C, D, E — zero sour clashes!)
         private struct ChordDef
         {
-            public int Root;     // Bass root MIDI (octave 2-3)
-            public int Fifth;    // Bass fifth MIDI
-            public int Approach; // Walk/chromatic approach to next bar
-            public int[] Keys;   // 4-note chord voicing (MIDI 53-74)
+            public int Root;       // Bass root MIDI (octave 2-3)
+            public int Third;      // Diatonic 3rd MIDI (for walking bass)
+            public int Fifth;      // Bass fifth MIDI
+            public int WalkStep;   // Diatonic scalar approach note
+            public int[] Keys;     // Clean 3-4 note chord voicing (MIDI 55-69)
         }
 
-        private static readonly ChordDef[] Progression32 = BuildProgression32();
-        // Half-bar turnaround override for C section (bars 24..31): second chord on beat 3
-        private static readonly int[] TurnaroundSecondBass = { 48, 50, 45, 48, 46, 48, 45, 48 };
+        private static readonly ChordDef[] Progression24 = BuildProgression24();
 
-        private static ChordDef[] BuildProgression32()
+        private static ChordDef[] BuildProgression24()
         {
-            // Core 8-bar A/A': Bbmaj7 | C9 | Am7 | Dm9 | Gm9 | C13 | Fmaj9 | F6/9
-            ChordDef bbMaj7 = new ChordDef { Root = 46, Fifth = 53, Approach = 47, Keys = new[] { 58, 62, 65, 69 } };
-            ChordDef c9     = new ChordDef { Root = 48, Fifth = 55, Approach = 46, Keys = new[] { 55, 58, 62, 64 } };
-            ChordDef aMin7  = new ChordDef { Root = 45, Fifth = 52, Approach = 49, Keys = new[] { 55, 60, 64, 67 } };
-            ChordDef dMin9  = new ChordDef { Root = 50, Fifth = 57, Approach = 44, Keys = new[] { 57, 60, 64, 65 } };
-            ChordDef gMin9  = new ChordDef { Root = 43, Fifth = 50, Approach = 47, Keys = new[] { 58, 62, 65, 69 } };
-            ChordDef c13    = new ChordDef { Root = 48, Fifth = 55, Approach = 42, Keys = new[] { 58, 62, 64, 69 } };
-            ChordDef fMaj9  = new ChordDef { Root = 41, Fifth = 48, Approach = 43, Keys = new[] { 57, 60, 64, 67 } };
-            ChordDef f69    = new ChordDef { Root = 41, Fifth = 48, Approach = 45, Keys = new[] { 57, 62, 65, 67 } };
-
-            // B section colors
-            ChordDef bDim7  = new ChordDef { Root = 47, Fifth = 53, Approach = 46, Keys = new[] { 56, 59, 62, 65 } };
-            ChordDef d7s9   = new ChordDef { Root = 50, Fifth = 57, Approach = 44, Keys = new[] { 57, 60, 66, 69 } };
-            ChordDef c9sus4 = new ChordDef { Root = 48, Fifth = 55, Approach = 47, Keys = new[] { 58, 62, 65, 67 } };
+            ChordDef fMaj7  = new ChordDef { Root = 41, Third = 45, Fifth = 48, WalkStep = 43, Keys = new[] { 57, 60, 64, 67 } }; // Fmaj7 (A-C-E-G)
+            ChordDef f6     = new ChordDef { Root = 41, Third = 45, Fifth = 48, WalkStep = 45, Keys = new[] { 57, 62, 65 } };     // F6
+            ChordDef gMin7  = new ChordDef { Root = 43, Third = 46, Fifth = 50, WalkStep = 45, Keys = new[] { 58, 62, 65, 69 } }; // Gm7 (Bb-D-F-A)
+            ChordDef aMin7  = new ChordDef { Root = 45, Third = 48, Fifth = 52, WalkStep = 48, Keys = new[] { 55, 60, 64 } };     // Am7
+            ChordDef bbMaj7 = new ChordDef { Root = 46, Third = 50, Fifth = 53, WalkStep = 45, Keys = new[] { 58, 62, 65, 69 } }; // Bbmaj7
+            ChordDef c6     = new ChordDef { Root = 48, Third = 52, Fifth = 55, WalkStep = 43, Keys = new[] { 55, 60, 64, 69 } }; // C6
+            ChordDef c9     = new ChordDef { Root = 48, Third = 52, Fifth = 55, WalkStep = 43, Keys = new[] { 55, 58, 62, 64 } }; // C9
+            ChordDef dMin7  = new ChordDef { Root = 50, Third = 53, Fifth = 57, WalkStep = 45, Keys = new[] { 57, 60, 65, 69 } }; // Dm7
 
             return new[]
             {
-                // Section A (0-7)
-                bbMaj7, c9, aMin7, dMin9, gMin9, c13, fMaj9, f69,
-                // Section A' (8-15)
-                bbMaj7, c9, aMin7, dMin9, gMin9, c13, fMaj9, f69,
-                // Section B — Chorus Lift (16-23)
-                bbMaj7, bDim7, aMin7, d7s9, gMin9, aMin7, bbMaj7, c9sus4,
-                // Section C — Funky Turnaround (24-31)
-                bbMaj7, aMin7, gMin9, bbMaj7, c9, aMin7, gMin9, c13
+                // Section A (0-7): Main joyful indie groove (bar 7 beat 4 = stop-time rest)
+                fMaj7, dMin7, gMin7, c9, fMaj7, dMin7, gMin7, c9,
+                // Section B (8-15): Warm lift & playful bounce (bar 15 beat 4 = stop-time rest)
+                bbMaj7, c6, aMin7, dMin7, gMin7, c9, fMaj7, f6,
+                // Section C (16-23): 4-bar breathing breakdown (16-19) + cheerful return (20-23)
+                fMaj7, dMin7, gMin7, c9, bbMaj7, c6, gMin7, c9
             };
         }
 
@@ -80,12 +69,12 @@ namespace CatchTheFruit.EditorTools
             var sw = System.Diagnostics.Stopwatch.StartNew();
             EnsureFolders();
 
-            // 1. Generate 3 Theme stem triplets (60.0s each, exact 32 bars @ 128 BPM)
+            // 1. Generate 3 Theme stem triplets (exact 24 bars @ 126 BPM = 45.714s)
             GenerateThemeStems(ThemeStyle.SunburstMarket, "BGM_SunburstMarket", 20261);
             GenerateThemeStems(ThemeStyle.NeonArcade,     "BGM_NeonArcade",     20262);
             GenerateThemeStems(ThemeStyle.MangaZine,      "BGM_MangaZine",      20263);
 
-            // 2. Generate Upgrade Shop loop (45.0s, exact 24 bars @ 128 BPM)
+            // 2. Generate Upgrade Shop loop (exact 24 bars @ 120 BPM = 48.000s)
             GenerateUpgradeShopBgm("BGM_UpgradeShop", 20264);
 
             // 3. Generate all 22 crisp Mono SFX WAVs
@@ -291,14 +280,14 @@ namespace CatchTheFruit.EditorTools
         }
 
         // ------------------------------------------------------------------
-        // BGM Stem Synthesis (32 bars @ 128 BPM = exact 60.000s)
+        // Raw 3-Piece Indie BGM Synthesis (24 bars @ 126 BPM = exact 45.714s)
+        // Exact integer sample grid: 1 sixteenth = 5250 samples, 1 bar = 84000 samples
         // ------------------------------------------------------------------
         private static void GenerateThemeStems(ThemeStyle style, string prefix, int seed)
         {
-            const int bars = 32;
-            const int beatsPerBar = 4;
-            const int totalBeats = bars * beatsPerBar; // 128 beats = exact 60.0s @ 128 BPM
-            int totalFrames = Mathf.RoundToInt((totalBeats * 60f / Bpm) * SampleRate); // 2,646,000 frames
+            const int bars = 24;
+            const int totalSteps = bars * 16; // 384 sixteenth steps
+            const int totalFrames = totalSteps * ThemeSixteenthSamples; // exact 2,016,000 frames = 45.714s
 
             float[] baseL = new float[totalFrames];
             float[] baseR = new float[totalFrames];
@@ -307,430 +296,353 @@ namespace CatchTheFruit.EditorTools
             float[] rushL = new float[totalFrames];
             float[] rushR = new float[totalFrames];
 
-            float stepDur = (60f / Bpm) * 0.25f; // 16th note = 0.1171875s
+            float stepDur = (float)ThemeSixteenthSamples / SampleRate; // ~0.1190476s
             var rng = new System.Random(seed);
 
-            // Slight swing feel on Manga Zine & Sunburst Market for groovy pocket
-            float swingRatio = style == ThemeStyle.MangaZine ? 0.14f : (style == ThemeStyle.SunburstMarket ? 0.08f : 0.02f);
+            // Gentle handmade swing on Manga Zine & Sunburst Market
+            float swingRatio = style == ThemeStyle.MangaZine ? 0.12f : (style == ThemeStyle.SunburstMarket ? 0.06f : 0.0f);
 
-            int totalSteps = bars * 16;
             for (int step = 0; step < totalSteps; step++)
             {
                 int bar = step / 16;
                 int s = step % 16;
-                int section = bar / 8; // 0=A, 1=A', 2=B, 3=C
-                ChordDef chord = Progression32[bar];
+                int section = bar / 8; // 0=A, 1=B, 2=C (16-19 breakdown, 20-23 return)
+                ChordDef chord = Progression24[bar];
 
-                float swingOffset = (s % 2 == 1) ? (stepDur * swingRatio) : 0f;
-                int start = Mathf.RoundToInt((step * stepDur + swingOffset) * SampleRate) % totalFrames;
+                bool isStopTimePause = (bar == 7 || bar == 15) && s >= 12;
+                bool isBreakdown = (bar >= 16 && bar <= 19);
 
-                // Determine bass root (C section changes chord on beat 3)
-                int bassRoot = (section == 3 && s >= 8) ? TurnaroundSecondBass[bar - 24] : chord.Root;
-                int bassFifth = bassRoot + 7;
+                // Subtle human micro-timing jitter (±4ms) + swing feel (exact 0 on step 0 for click-free loop seam)
+                float swingSamples = (s % 2 == 1) ? (ThemeSixteenthSamples * swingRatio) : 0f;
+                int jitterSamples = (step == 0) ? 0 : Mathf.RoundToInt((float)(rng.NextDouble() * 2.0 - 1.0) * 0.004f * SampleRate);
+                int start = (step * ThemeSixteenthSamples + Mathf.RoundToInt(swingSamples) + jitterSamples + totalFrames) % totalFrames;
+                float vel = 0.86f + (float)rng.NextDouble() * 0.18f; // 0.86 – 1.04 natural feel
 
-                // ---- BASS & KEYS / ARPS / PAD (Base stem — chill warm bed for Main Menu) ----
-                RenderBassStep(baseL, baseR, totalFrames, start, s, bar, section, bassRoot, bassFifth, chord.Approach, style, stepDur);
-                RenderHarmonyStep(baseL, baseR, totalFrames, start, s, bar, section, chord, style, stepDur);
-
-                // ---- KICK (Energy stem — full drum kit drops cleanly when Gameplay starts!) ----
-                bool kickHit = (s == 0 || s == 4 || s == 8 || s == 12);
-                if (style == ThemeStyle.SunburstMarket && s == 10) kickHit = true;
-                if (style == ThemeStyle.MangaZine && (s == 0 || s == 6 || s == 8 || s == 14)) kickHit = true;
-                if (kickHit)
+                if (isStopTimePause)
                 {
-                    float kickPunch = style == ThemeStyle.NeonArcade ? 1.05f : (style == ThemeStyle.MangaZine ? 0.90f : 0.98f);
-                    float kickDecay = style == ThemeStyle.MangaZine ? 15.5f : (style == ThemeStyle.NeonArcade ? 10.5f : 12.5f);
-                    float startHz = style == ThemeStyle.NeonArcade ? 168f : 150f;
-                    AddKick(engL, engR, totalFrames, start, startHz, 44f, kickDecay, 0.46f * kickPunch);
+                    // Deliberate 1-beat breath silence before Section B and Section C!
+                    continue;
                 }
 
-                // ---- ENERGY STEM: Claps / Snare / Hats / Tambourine ----
-                RenderEnergyPercStep(engL, engR, totalFrames, start, s, bar, section, style, stepDur, rng);
+                // ---- BASE STEM (Main Menu — airy, warm, ZERO drums!) ----
+                RenderIndieBaseStep(baseL, baseR, totalFrames, start, s, bar, chord, style, stepDur, vel, isBreakdown);
 
-                // ---- ENERGY STEM: Shared 8-Note Signature Motif + Brass/Synth/Guitar Stabs ----
-                RenderMotifAndStabsStep(engL, engR, totalFrames, start, s, bar, section, chord, style, stepDur, rng);
+                // ---- ENERGY STEM (Gameplay — raw 3-piece melody + light handmade drums) ----
+                if (isBreakdown)
+                {
+                    // 4-bar breathing breakdown: melody & kick/snare drop out cleanly!
+                    if (s == 4 || s == 12)
+                    {
+                        AddRimshot(engL, engR, totalFrames, start, 0.085f * vel, 0.08f, rng);
+                    }
+                    if (s == 2 || s == 10)
+                    {
+                        AddDryShaker(engL, engR, totalFrames, start, 0.045f * vel, -0.22f, rng);
+                    }
+                    // Tiny playful 2-note echo on bar 17 & 19
+                    if ((bar == 17 || bar == 19) && (s == 0 || s == 6))
+                    {
+                        int echoMidi = (s == 0) ? 77 : 72; // F5 -> C5
+                        AddMarimbaNote(engL, engR, totalFrames, start, MidiToHz(echoMidi), stepDur * 1.9f, 0.16f * vel, s == 0 ? -0.18f : 0.18f);
+                    }
+                }
+                else
+                {
+                    RenderIndieEnergyPercStep(engL, engR, totalFrames, start, s, bar, style, stepDur, vel, rng);
+                    RenderIndieMotifStep(engL, engR, totalFrames, start, s, bar, section, chord, style, stepDur, vel, rng);
+                }
 
-                // ---- RUSH PERC STEM: 30S Harvest Final 10 Seconds ----
-                RenderRushPercStep(rushL, rushR, totalFrames, start, s, bar, style, stepDur, rng);
+                // ---- RUSH PERC STEM (30S Harvest final 10s — crisp urgency without clutter) ----
+                RenderIndieRushPercStep(rushL, rushR, totalFrames, start, s, bar, style, stepDur, vel, rng);
             }
 
-            // Add subtle stereo ping-pong echo to Energy stem for Neon Arcade & Sunburst sparkle
+            // Very subtle single slap-echo on Neon Arcade Energy stem only (dry handmade room feel)
             if (style == ThemeStyle.NeonArcade)
             {
-                int delaySamples = Mathf.RoundToInt(stepDur * 3f * SampleRate); // dotted 8th
-                ApplyStereoPingPong(engL, engR, totalFrames, delaySamples, 0.24f, 0.28f);
-            }
-            else if (style == ThemeStyle.SunburstMarket)
-            {
-                int delaySamples = Mathf.RoundToInt(stepDur * 2f * SampleRate); // 8th
-                ApplyStereoPingPong(engL, engR, totalFrames, delaySamples, 0.14f, 0.18f);
+                int slapDelay = ThemeSixteenthSamples * 3; // dotted 8th
+                ApplyStereoPingPong(engL, engR, totalFrames, slapDelay, 0.08f, 0.16f);
             }
 
-            // Master Mix Conditioning: 35 Hz HPF + EQ pocket @ 2.5 kHz (Q=0.95) + RMS-targeted bus glue saturation + peak cap
-            ConditionAndNormalizeBgm(baseL, baseR, totalFrames, midDipDb: -5.0f, targetPeak: 0.72f, targetRmsDb: -18.5f);
-            ConditionAndNormalizeBgm(engL, engR, totalFrames, midDipDb: -5.2f, targetPeak: 0.88f, targetRmsDb: -14.8f);
-            ConditionAndNormalizeBgm(rushL, rushR, totalFrames, midDipDb: -5.2f, targetPeak: 0.84f, targetRmsDb: -16.8f);
+            // Natural Airy Indie Mastering: 35 Hz HPF + -4.5 dB SFX pocket @ 2.5 kHz + gentle single-pass soft-knee limit
+            ConditionAndNormalizeBgm(baseL, baseR, totalFrames, midDipDb: -4.5f, targetPeak: 0.68f, targetRmsDb: -20.5f);
+            ConditionAndNormalizeBgm(engL, engR, totalFrames, midDipDb: -4.5f, targetPeak: 0.86f, targetRmsDb: -16.8f);
+            ConditionAndNormalizeBgm(rushL, rushR, totalFrames, midDipDb: -4.5f, targetPeak: 0.80f, targetRmsDb: -19.0f);
 
             WriteStereoWav($"{BgmFolder}/{prefix}_Base.wav", baseL, baseR);
             WriteStereoWav($"{BgmFolder}/{prefix}_Energy.wav", engL, engR);
             WriteStereoWav($"{BgmFolder}/{prefix}_RushPerc.wav", rushL, rushR);
         }
 
-        private static void RenderBassStep(float[] L, float[] R, int total, int start, int s, int bar, int section,
-            int root, int fifth, int approach, ThemeStyle style, float stepDur)
+        private static void RenderIndieBaseStep(float[] L, float[] R, int total, int start, int s, int bar,
+            ChordDef chord, ThemeStyle style, float stepDur, float vel, bool isBreakdown)
         {
             if (style == ThemeStyle.SunburstMarket)
             {
-                // Funky tropical electric bass bounce
-                int midi = -1;
-                bool slapPop = false;
-                if (s == 0 || s == 6 || s == 8) midi = root;
-                else if (s == 3) { midi = root + 12; slapPop = true; }
-                else if (s == 10 || s == 14) midi = fifth;
-                else if (s == 15 && bar % 2 == 1) midi = approach;
-                if (midi < 0) return;
-
-                float freq = MidiToHz(midi);
-                int len = Mathf.RoundToInt(stepDur * (slapPop ? 1.2f : 1.75f) * SampleRate);
-                float phase = 0f;
-                for (int n = 0; n < len; n++)
-                {
-                    float sec = (float)n / SampleRate;
-                    float env = Mathf.Clamp01(sec / 0.004f) * Mathf.Exp(-sec * (slapPop ? 12f : 7.5f));
-                    phase += freq / SampleRate;
-                    float w = phase * 2f * Mathf.PI;
-                    float pluck = Mathf.Exp(-sec * 24f) * (slapPop ? 0.45f : 0.22f);
-                    float sig = (Mathf.Sin(w) * 0.70f + Mathf.Sin(w * 2f) * (0.24f + pluck) + Mathf.Sin(w * 3f) * pluck * 0.5f) * env * 0.34f;
-                    int idx = (start + n) % total;
-                    L[idx] += sig;
-                    R[idx] += sig;
-                }
-            }
-            else if (style == ThemeStyle.NeonArcade)
-            {
-                // Punchy 80s slap/saw bass with resonant LP sweep on every 8th note
-                if (s % 2 != 0) return;
-                bool octaveUp = (s == 2 || s == 6 || s == 10 || s == 14);
-                int midi = octaveUp ? root + 12 : root;
-                float freq = MidiToHz(midi);
-                int len = Mathf.RoundToInt(stepDur * 1.55f * SampleRate);
-                float phase = 0f;
-                float lp1 = 0f, lp2 = 0f;
-
-                for (int n = 0; n < len; n++)
-                {
-                    float sec = (float)n / SampleRate;
-                    float env = Mathf.Clamp01(sec / 0.003f) * Mathf.Exp(-sec * 9.5f);
-                    phase += freq / SampleRate;
-                    float saw = 2f * (phase - Mathf.Floor(phase + 0.5f));
-                    float sub = Mathf.Sin(phase * 2f * Mathf.PI) * 0.45f;
-                    float cutoff = Mathf.Lerp(1100f, 180f, Mathf.Clamp01(sec / 0.11f));
-                    float alpha = Mathf.Clamp01(2f * Mathf.PI * cutoff / SampleRate);
-                    lp1 += alpha * (saw - lp1);
-                    lp2 += alpha * (lp1 - lp2);
-                    float sig = (lp2 * 0.65f + sub) * env * (octaveUp ? 0.24f : 0.34f);
-                    int idx = (start + n) % total;
-                    L[idx] += sig;
-                    R[idx] += sig;
-                }
-            }
-            else // MangaZine: walking + slap jazz bass
-            {
+                // Rubbery staccato electric bass (lots of silence between bounces!)
                 int midi = -1;
                 bool pop = false;
-                if (s == 0) midi = root;
-                else if (s == 4) midi = root + 3; // playful minor/blues color passing
-                else if (s == 6) { midi = root + 12; pop = true; }
-                else if (s == 8) midi = fifth;
-                else if (s == 11) { midi = root + 10; pop = true; }
-                else if (s == 12) midi = approach;
-                else if (s == 14 && section >= 1) midi = approach + (bar % 2 == 0 ? 1 : -1);
-                if (midi < 0) return;
-
-                float freq = MidiToHz(midi);
-                int len = Mathf.RoundToInt(stepDur * (pop ? 1.0f : 1.65f) * SampleRate);
-                float phase = 0f;
-                for (int n = 0; n < len; n++)
+                if (s == 0) midi = chord.Root;
+                else if (s == 6) midi = chord.Fifth;
+                else if (s == 10 && !isBreakdown) midi = chord.Root;
+                else if (s == 14 && bar % 2 == 1 && !isBreakdown) { midi = chord.Root + 12; pop = true; }
+                if (midi >= 0)
                 {
-                    float sec = (float)n / SampleRate;
-                    float env = Mathf.Clamp01(sec / 0.0025f) * Mathf.Exp(-sec * (pop ? 16f : 9.0f));
-                    phase += freq / SampleRate;
-                    float frac = phase - Mathf.Floor(phase);
-                    float tri = 4f * Mathf.Abs(frac - 0.5f) - 1f;
-                    float snap = Mathf.Exp(-sec * 32f) * (pop ? 0.55f : 0.28f) * Mathf.Sin(phase * 6f * Mathf.PI);
-                    float sig = (tri * 0.72f + Mathf.Sin(phase * 2f * Mathf.PI) * 0.28f + snap) * env * 0.32f;
-                    int idx = (start + n) % total;
-                    L[idx] += sig;
-                    R[idx] += sig;
+                    AddRubberyBassNote(L, R, total, start, MidiToHz(midi), stepDur * (pop ? 0.95f : 1.35f), (pop ? 0.24f : 0.34f) * vel, pop);
+                }
+
+                // Soft warm felt Rhodes — ONLY 2 sparse chord touches per bar!
+                if (s == 2 || (s == 10 && !isBreakdown))
+                {
+                    AddElectricPianoChord(L, R, total, start, chord.Keys, stepDur * 1.9f, (s == 2 ? 0.12f : 0.095f) * vel, pan: -0.15f);
+                }
+            }
+            else if (style == ThemeStyle.NeonArcade)
+            {
+                // Staccato retro triangle-pulse bass with crisp air gaps
+                int midi = -1;
+                if (s == 0) midi = chord.Root;
+                else if (s == 3 && !isBreakdown) midi = chord.Root + 12;
+                else if (s == 8) midi = chord.Fifth;
+                else if (s == 10 && !isBreakdown) midi = chord.Root;
+                if (midi >= 0)
+                {
+                    AddTriPulseBassNote(L, R, total, start, MidiToHz(midi), stepDur * 1.15f, 0.32f * vel);
+                }
+
+                // Sparse 2-note warm toy-synth dyads (ONLY s=4 and s=12, NO nonstop arps/pads!)
+                if (s == 4 || (s == 12 && !isBreakdown))
+                {
+                    int[] dyad = { chord.Keys[0], chord.Keys[chord.Keys.Length > 2 ? 2 : 1] };
+                    AddToyDyad(L, R, total, start, dyad, stepDur * 1.45f, 0.125f * vel, s == 4 ? -0.22f : 0.22f);
+                }
+            }
+            else // MangaZine: dry diatonic walking bass + 2 sparse Rhodes/clav chops
+            {
+                int midi = -1;
+                if (s == 0) midi = chord.Root;
+                else if (s == 4 && !isBreakdown) midi = chord.Third;
+                else if (s == 8) midi = chord.Fifth;
+                else if (s == 12 && !isBreakdown) midi = chord.WalkStep;
+                if (midi >= 0)
+                {
+                    AddUprightBassNote(L, R, total, start, MidiToHz(midi), stepDur * 1.55f, 0.34f * vel);
+                }
+
+                // Sparse comedic vintage chops (ONLY s=3 and s=10)
+                if (s == 3 || (s == 10 && !isBreakdown))
+                {
+                    AddClavChord(L, R, total, start, chord.Keys, stepDur * 0.95f, 0.125f * vel, pan: 0.18f);
                 }
             }
         }
 
-        private static void RenderHarmonyStep(float[] L, float[] R, int total, int start, int s, int bar, int section,
-            ChordDef chord, ThemeStyle style, float stepDur)
+        private static void RenderIndieEnergyPercStep(float[] L, float[] R, int total, int start, int s, int bar,
+            ThemeStyle style, float stepDur, float vel, System.Random rng)
         {
             if (style == ThemeStyle.SunburstMarket)
             {
-                // Warm Rhodes offbeat stabs + gentle marimba arp texture
+                // Soft dry round kick (s=0, 8, occasional 10)
+                if (s == 0 || s == 8 || (bar % 2 == 1 && s == 10))
+                    AddKick(L, R, total, start, 138f, 46f, 15.5f, 0.34f * vel);
+                // Crisp wooden rimshot / woodblock on 2 & 4
+                if (s == 4 || s == 12)
+                    AddWoodblockNote(L, R, total, start, s == 4 ? 760f : 640f, 0.19f * vel, 0.12f);
+                // Light airy shaker on offbeats only
                 if (s == 2 || s == 6 || s == 10 || s == 14)
-                {
-                    AddElectricPianoChord(L, R, total, start, chord.Keys, stepDur * 1.9f, 0.085f, pan: -0.18f);
-                }
-                int[] arpOrder = { 0, 2, 1, 3 };
-                if (s % 2 == 0)
-                {
-                    int note = chord.Keys[arpOrder[(s / 2) % 4]] + 12;
-                    float pan = (s % 4 == 0) ? -0.35f : 0.35f;
-                    AddMarimbaNote(L, R, total, start, MidiToHz(note), stepDur * 1.8f, 0.095f, pan);
-                }
+                    AddDryShaker(L, R, total, start, 0.09f * vel, (s % 4 == 2) ? 0.26f : -0.22f, rng);
             }
             else if (style == ThemeStyle.NeonArcade)
             {
-                // Bright stereo 16th-note synthwave arpeggio
-                int arpIdx = (s + bar) % 4;
-                int note = chord.Keys[arpIdx] + (s >= 8 ? 12 : 0);
-                float pan = Mathf.Sin(s * 0.9f) * 0.55f;
-                AddSynthArpNote(L, R, total, start, MidiToHz(note), stepDur * 1.15f, 0.085f, pan);
-
-                // Lush Juno pad chord on downbeat
-                if (s == 0 || (section == 2 && s == 8))
-                {
-                    AddSoftPadChord(L, R, total, start, chord.Keys, stepDur * (section == 2 ? 7.6f : 14.8f), 0.055f);
-                }
+                // Dry compact 80s toy drum machine
+                if (s == 0 || s == 8)
+                    AddKick(L, R, total, start, 152f, 48f, 14.5f, 0.36f * vel);
+                if (s == 4 || s == 12)
+                    AddClap(L, R, total, start, 0.18f * vel, 0f, rng);
+                if (s == 2 || s == 6 || s == 10 || s == 14)
+                    AddHiHat(L, R, total, start, 0.075f * vel, 0.036f, 0.24f, rng);
             }
-            else // MangaZine: percussive clavinet / vintage organ comping
+            else // MangaZine: dry barebones indie drum kit
             {
-                if (s == 0 || s == 3 || s == 6 || s == 10 || s == 13)
-                {
-                    float gain = (s == 0 || s == 6) ? 0.095f : 0.068f;
-                    AddClavChord(L, R, total, start, chord.Keys, stepDur * 1.15f, gain, pan: -0.22f);
-                }
-                if (section >= 1 && s == 8)
-                {
-                    AddOrganChord(L, R, total, start, chord.Keys, stepDur * 5.2f, 0.052f, pan: 0.25f);
-                }
+                if (s == 0 || s == 10)
+                    AddKick(L, R, total, start, 134f, 48f, 18.0f, 0.33f * vel);
+                if (s == 4 || s == 12)
+                    AddRimshot(L, R, total, start, 0.21f * vel, -0.06f, rng);
+                if (s == 2 || s == 6 || s == 10 || s == 14)
+                    AddHiHat(L, R, total, start, 0.072f * vel, s == 14 ? 0.065f : 0.032f, 0.25f, rng);
+            }
+
+            // Tiny playful fill ONLY on bar 23 (leading back to Bar 0)
+            if (bar == 23 && (s == 12 || s == 14))
+            {
+                AddBongoTap(L, R, total, start, s == 12 ? 320f : 240f, 0.17f * vel, s == 12 ? -0.22f : 0.22f);
             }
         }
 
-        private static void RenderEnergyPercStep(float[] L, float[] R, int total, int start, int s, int bar, int section,
-            ThemeStyle style, float stepDur, System.Random rng)
+        private static void RenderIndieMotifStep(float[] L, float[] R, int total, int start, int s, int bar, int section,
+            ChordDef chord, ThemeStyle style, float stepDur, float vel, System.Random rng)
         {
-            if (style == ThemeStyle.SunburstMarket)
-            {
-                if (s == 4 || s == 12) AddClap(L, R, total, start, 0.24f, 0.0f, rng);
-                // Sparkling tambourine offbeats
-                if (s == 2 || s == 6 || s == 10 || s == 14) AddTambourine(L, R, total, start, 0.14f, 0.32f, rng);
-                else if (s % 2 == 1) AddTambourine(L, R, total, start, 0.05f, -0.28f, rng);
-            }
-            else if (style == ThemeStyle.NeonArcade)
-            {
-                // Tight 80s gated snare on 2 & 4
-                if (s == 4 || s == 12) AddGatedSnare(L, R, total, start, 0.28f, rng);
-                if (s == 2 || s == 6 || s == 10 || s == 14) AddHiHat(L, R, total, start, 0.09f, 0.055f, 0.30f, rng);
-                else if (s % 4 == 0) AddHiHat(L, R, total, start, 0.045f, 0.025f, -0.25f, rng);
-            }
-            else // MangaZine: dry & tight crack snare + ghost notes + crisp hat barks
-            {
-                if (s == 4 || s == 12) AddDryCrackSnare(L, R, total, start, 0.20f, rng);
-                else if (s == 7 || s == 9 || s == 15) AddDryCrackSnare(L, R, total, start, 0.065f, rng); // cheeky ghost notes
-                if (s == 2 || s == 6 || s == 10 || s == 14) AddHiHat(L, R, total, start, 0.095f, s == 14 ? 0.095f : 0.042f, 0.28f, rng);
-            }
-
-            // Fill cue at end of 8-bar sections
-            if (bar % 8 == 7 && (s == 12 || s == 14 || s == 15))
-            {
-                AddTom(L, R, total, start, s == 12 ? 190f : (s == 14 ? 155f : 125f), 0.18f, (s - 13.5f) * 0.25f);
-            }
-        }
-
-        private static void RenderMotifAndStabsStep(float[] L, float[] R, int total, int start, int s, int bar, int section,
-            ChordDef chord, ThemeStyle style, float stepDur, System.Random rng)
-        {
-            // Signature 8-note motif rhythm map + active call-and-response continuation on bar 2
+            // Shared F Major Pentatonic Call-and-Response Motif (~50% notes, ~50% real silence!)
+            // Bar 0 (Call): s=0 C5(72), s=3 D5(74), s=6 F5(77), s=10 A5(81) -> s=11..15 REST!
+            // Bar 1 (Resp): s=0 G5(79), s=3 F5(77), s=6 D5(74)/C5(72) [Sec B: A5->G5->F5] -> s=7..15 HALF-BAR REST!
             int phraseBar = bar % 2;
-            int localMotifIdx = -1;
-            bool isContinuation = false;
+            int midi = -1;
+            bool accented = false;
+
             if (phraseBar == 0)
             {
-                if (s == 0) localMotifIdx = 0;
-                else if (s == 3) localMotifIdx = 1;
-                else if (s == 6) localMotifIdx = 2;
-                else if (s == 10) localMotifIdx = 3;
-                else if (s == 12) localMotifIdx = 4;
+                if (s == 0) { midi = 72; accented = true; }      // C5
+                else if (s == 3) midi = 74;                      // D5
+                else if (s == 6) midi = 77;                      // F5
+                else if (s == 10) { midi = 81; accented = true; } // A5
             }
             else
             {
-                if (s == 0) localMotifIdx = 5;
-                else if (s == 3) localMotifIdx = 6;
-                else if (s == 6) localMotifIdx = 7;
-                else if (s == 10) { localMotifIdx = 2; isContinuation = true; }
-                else if (s == 12) { localMotifIdx = (section == 2 ? 4 : 3); isContinuation = true; }
-                else if (s == 14) { localMotifIdx = (section == 2 ? 5 : 4); isContinuation = true; }
-            }
-
-            if (localMotifIdx >= 0)
-            {
-                int midi = SignatureMotif[localMotifIdx];
-                if (section == 2 && localMotifIdx >= 3) midi += 2; // energetic lift in chorus
-                else if (section == 3) midi += (bar % 4 == 3 ? 3 : 0);
-                if (isContinuation && bar % 4 == 3) midi += 2;
-
-                float freq = MidiToHz(midi);
-                float noteLen = stepDur * (isContinuation ? 1.85f : (localMotifIdx == 7 ? 3.0f : 2.3f));
-                float vel = isContinuation ? 0.86f : 1.0f;
-
-                if (style == ThemeStyle.SunburstMarket)
+                bool resolveLow = (bar == 3 || bar == 7 || bar == 23);
+                if (section == 1) // Section B: bright lift (still 100% F Major Pentatonic!)
                 {
-                    AddMarimbaNote(L, R, total, start, freq, noteLen, 0.34f * vel, -0.10f);
-                    AddPopPluckNote(L, R, total, start, freq, noteLen * 0.95f, 0.24f * vel, 0.14f);
-                }
-                else if (style == ThemeStyle.NeonArcade)
-                {
-                    AddSquareLeadNote(L, R, total, start, freq, noteLen, 0.32f * vel, 0.08f);
-                    AddSynthArpNote(L, R, total, start, freq * 2f, noteLen * 0.65f, 0.13f * vel, -0.18f);
-                }
-                else // MangaZine: bold crunchy funk guitar & clav/organ lead
-                {
-                    if (localMotifIdx % 2 == 0)
-                    {
-                        AddFunkGuitarNote(L, R, total, start, freq, noteLen, 0.42f * vel, -0.20f, rng);
-                        AddClavChord(L, R, total, start, new[] { midi }, noteLen * 0.65f, 0.16f * vel, 0.22f);
-                    }
-                    else
-                    {
-                        AddClavChord(L, R, total, start, new[] { midi, midi - 12 }, noteLen * 0.88f, 0.28f * vel, 0.18f);
-                    }
-                }
-            }
-
-            // Punchy funky chord stabs (Brass for Sunburst, Retro Synth for Neon, Crunchy Guitar for Manga)
-            bool stabHit = (bar % 2 == 0 && (s == 0 || s == 3 || s == 14)) || (bar % 2 == 1 && (s == 6 || s == 10));
-            if (stabHit)
-            {
-                if (style == ThemeStyle.SunburstMarket)
-                {
-                    AddBrassStab(L, R, total, start, chord.Keys, stepDur * 1.55f, 0.24f);
-                }
-                else if (style == ThemeStyle.NeonArcade)
-                {
-                    AddSynthArpNote(L, R, total, start, MidiToHz(chord.Keys[1] + 12), stepDur * 1.75f, 0.20f, -0.32f);
-                    AddSynthArpNote(L, R, total, start, MidiToHz(chord.Keys[3] + 12), stepDur * 1.55f, 0.16f, 0.34f);
+                    if (s == 0) { midi = 81; accented = true; } // A5
+                    else if (s == 3) midi = 79;                 // G5
+                    else if (s == 6) midi = (bar == 15) ? 84 : 77; // C6 or F5
                 }
                 else
                 {
-                    AddFunkGuitarChord(L, R, total, start, chord.Keys, stepDur * 1.05f, 0.24f, rng);
+                    if (s == 0) { midi = 79; accented = true; } // G5
+                    else if (s == 3) midi = 77;                 // F5
+                    else if (s == 6) midi = resolveLow ? 72 : 74; // C5 or D5
                 }
+            }
+
+            if (midi > 0)
+            {
+                float freq = MidiToHz(midi);
+                float noteLen = stepDur * (s == 6 && phraseBar == 1 ? 2.4f : 1.8f);
+                float gainScale = (accented ? 1.06f : 0.92f) * vel;
+
+                if (style == ThemeStyle.SunburstMarket)
+                {
+                    // Warm woody marimba + gentle dry mallet
+                    AddMarimbaNote(L, R, total, start, freq, noteLen, 0.34f * gainScale, (phraseBar == 0) ? -0.10f : 0.10f);
+                }
+                else if (style == ThemeStyle.NeonArcade)
+                {
+                    // Raw warm lo-fi square/pulse lead (1.8 kHz LP + tiny 18ms pitch scoop on accents)
+                    AddRawSquareLeadNote(L, R, total, start, freq, noteLen, 0.25f * gainScale, 0.04f, accented);
+                }
+                else // MangaZine: clean dry plucked indie guitar alternating with soft woody clav
+                {
+                    if (phraseBar == 0)
+                        AddCleanGuitarNote(L, R, total, start, freq, noteLen * 1.1f, 0.48f * gainScale, -0.18f, rng);
+                    else
+                        AddClavChord(L, R, total, start, new[] { midi }, noteLen * 0.95f, 0.36f * gainScale, 0.16f);
+                }
+            }
+
+            // Minimal cheeky single-hit accents (keeps total texture strictly sparse!)
+            if (style == ThemeStyle.SunburstMarket && (bar == 3 || bar == 11) && s == 12)
+            {
+                AddMarimbaNote(L, R, total, start, MidiToHz(84), stepDur * 1.2f, 0.18f * vel, 0.28f); // tiny C6 sparkle
+            }
+            if (style == ThemeStyle.MangaZine && phraseBar == 0 && s == 6)
+            {
+                // Crisp muted dry guitar chord chop
+                AddCleanGuitarChord(L, R, total, start, chord.Keys, stepDur * 0.72f, 0.18f * vel, rng);
             }
         }
 
-        private static void RenderRushPercStep(float[] L, float[] R, int total, int start, int s, int bar,
-            ThemeStyle style, float stepDur, System.Random rng)
+        private static void RenderIndieRushPercStep(float[] L, float[] R, int total, int start, int s, int bar,
+            ThemeStyle style, float stepDur, float vel, System.Random rng)
         {
             if (style == ThemeStyle.SunburstMarket)
             {
-                // Double-time 16th tambourine + syncopated tropical bongo bounce + clap hype
-                AddTambourine(L, R, total, start, (s % 2 == 0) ? 0.13f : 0.075f, (s % 2 == 0) ? -0.38f : 0.38f, rng);
-                if (s == 2 || s == 5 || s == 7 || s == 10 || s == 13 || s == 15)
-                {
-                    float hz = (s % 3 == 0) ? 420f : 310f;
-                    AddTom(L, R, total, start, hz, 0.16f, (s % 2 == 0) ? 0.32f : -0.32f);
-                }
-                if (s == 14 || s == 15) AddClap(L, R, total, start, 0.14f, 0f, rng);
+                // Double-time dry shaker + playful dry bongo taps + soft clap turnaround
+                if (s % 2 == 0) AddDryShaker(L, R, total, start, (s % 4 == 0 ? 0.13f : 0.085f) * vel, s % 4 == 0 ? -0.32f : 0.32f, rng);
+                if (s == 2 || s == 6 || s == 10 || s == 14) AddBongoTap(L, R, total, start, s == 6 ? 400f : 310f, 0.18f * vel, s % 4 == 2 ? 0.28f : -0.28f);
+                if (bar % 2 == 1 && s == 14) AddClap(L, R, total, start, 0.16f * vel, 0f, rng);
             }
             else if (style == ThemeStyle.NeonArcade)
             {
-                // Double-time electro hats + rapid high octave pulse + gated tom hits
-                AddHiHat(L, R, total, start, (s % 2 == 0) ? 0.105f : 0.055f, 0.032f, (s % 2 == 0) ? -0.35f : 0.35f, rng);
-                if (s % 2 == 0)
-                {
-                    AddSynthArpNote(L, R, total, start, MidiToHz(89 + (s % 4 == 0 ? 0 : 7)), stepDur * 0.65f, 0.06f, s % 4 == 0 ? -0.45f : 0.45f);
-                }
-                if (bar % 2 == 1 && (s == 12 || s == 13 || s == 14 || s == 15))
-                {
-                    AddTom(L, R, total, start, 230f - (s - 12) * 32f, 0.22f, (s - 13.5f) * 0.35f);
-                }
+                // Crisp 16th lo-fi hat ticks + cheeky high blip on offbeats + dry tom bounce odd bars
+                AddHiHat(L, R, total, start, (s % 2 == 0 ? 0.095f : 0.052f) * vel, 0.028f, (s % 2 == 0) ? -0.30f : 0.30f, rng);
+                if (s == 2 || s == 10) AddRawSquareLeadNote(L, R, total, start, MidiToHz(84), stepDur * 0.45f, 0.075f * vel, s == 2 ? -0.35f : 0.35f, false);
+                if (bar % 2 == 1 && (s == 12 || s == 14)) AddTom(L, R, total, start, s == 12 ? 205f : 165f, 0.19f * vel, s == 12 ? -0.25f : 0.25f);
             }
-            else // MangaZine: fast Shibuya-kei dry snare ghost drive + ride bell + tight toms
+            else // MangaZine: crisp dry brush snare ticks + light ride bell + dry rim accents
             {
-                AddRideBell(L, R, total, start, (s % 2 == 0) ? 0.12f : 0.055f, 0.35f);
-                if (s == 1 || s == 3 || s == 6 || s == 9 || s == 11 || s == 14 || s == 15)
-                {
-                    AddDryCrackSnare(L, R, total, start, (s >= 14) ? 0.16f : 0.085f, rng);
-                }
-                if (bar % 2 == 1 && (s == 8 || s == 10))
-                {
-                    AddTom(L, R, total, start, s == 8 ? 210f : 165f, 0.17f, -0.30f);
-                }
+                if (s % 2 == 0) AddRideBell(L, R, total, start, (s % 4 == 0 ? 0.095f : 0.055f) * vel, 0.30f);
+                if (s == 3 || s == 7 || s == 11 || s == 15) AddDryCrackSnare(L, R, total, start, 0.095f * vel, rng);
+                if (bar % 2 == 1 && s == 14) AddWoodblockNote(L, R, total, start, 820f, 0.16f * vel, -0.22f);
             }
         }
 
         // ------------------------------------------------------------------
-        // Upgrade Shop Loop (24 bars @ 128 BPM = exact 45.000s, warm & cheeky)
+        // Upgrade Shop Loop (24 bars @ 120 BPM = exact 48.000s, ultra-cozy indie)
         // ------------------------------------------------------------------
         private static void GenerateUpgradeShopBgm(string fileName, int seed)
         {
             const int bars = 24;
-            const int totalBeats = bars * 4; // 96 beats = exact 45.0s @ 128 BPM
-            int totalFrames = Mathf.RoundToInt((totalBeats * 60f / Bpm) * SampleRate);
+            const int totalFrames = bars * 4 * 22050; // exact 2,116,800 frames = 48.000s @ 120 BPM
+            const float stepSamples = 5512.5f;        // 1 sixteenth @ 120 BPM, 44.1 kHz
+            float stepDur = stepSamples / SampleRate;
 
             float[] L = new float[totalFrames];
             float[] R = new float[totalFrames];
-            float stepDur = (60f / Bpm) * 0.25f;
             var rng = new System.Random(seed);
 
             for (int step = 0; step < bars * 16; step++)
             {
                 int bar = step / 16;
                 int s = step % 16;
-                ChordDef chord = Progression32[bar % 24];
-                float swing = (s % 2 == 1) ? stepDur * 0.11f : 0f;
-                int start = Mathf.RoundToInt((step * stepDur + swing) * SampleRate) % totalFrames;
+                ChordDef chord = Progression24[bar];
+                float swing = (s % 2 == 1) ? stepSamples * 0.08f : 0f;
+                int start = Mathf.RoundToInt(step * stepSamples + swing) % totalFrames;
+                float vel = 0.88f + (float)rng.NextDouble() * 0.14f;
 
-                // Warm upright-style plucked bass on 1 & 3 (plus cheeky pickup)
-                if (s == 0 || s == 8 || (s == 14 && bar % 2 == 1))
+                // Warm plucked upright bass on beat 1 & 3 only
+                if (s == 0 || s == 8)
                 {
-                    int midi = s == 0 ? chord.Root : (s == 8 ? chord.Fifth : chord.Approach);
-                    float freq = MidiToHz(midi);
-                    int len = Mathf.RoundToInt(stepDur * 2.8f * SampleRate);
-                    float phase = 0f;
-                    for (int n = 0; n < len; n++)
+                    int midi = s == 0 ? chord.Root : chord.Fifth;
+                    AddUprightBassNote(L, R, totalFrames, start, MidiToHz(midi), stepDur * 2.5f, 0.30f * vel);
+                }
+
+                // Soft felt Rhodes chord ONCE per bar (beat 1)
+                if (s == 0)
+                {
+                    AddElectricPianoChord(L, R, totalFrames, start, chord.Keys, stepDur * 5.2f, 0.115f * vel, pan: -0.14f);
+                }
+
+                // Lazy smile-version of the pentatonic motif on even phrase bars ONLY (bars 0,2,4,6 mod 8; odd bars rest!)
+                int barIn8 = bar % 8;
+                if (barIn8 == 0 || barIn8 == 2 || barIn8 == 4 || barIn8 == 6)
+                {
+                    int midi = -1;
+                    if (barIn8 == 0 || barIn8 == 4)
                     {
-                        float sec = (float)n / SampleRate;
-                        float env = Mathf.Clamp01(sec / 0.008f) * Mathf.Exp(-sec * 6.2f);
-                        phase += freq / SampleRate;
-                        float sig = (Mathf.Sin(phase * 2f * Mathf.PI) * 0.80f + Mathf.Sin(phase * 4f * Mathf.PI) * 0.20f) * env * 0.30f;
-                        int idx = (start + n) % totalFrames;
-                        L[idx] += sig;
-                        R[idx] += sig;
+                        if (s == 0) midi = 60;      // C4
+                        else if (s == 6) midi = 65; // F4
+                        else if (s == 10) midi = 69; // A4
+                    }
+                    else
+                    {
+                        if (s == 0) midi = 67;      // G4
+                        else if (s == 6) midi = 65; // F4
+                        else if (s == 12) midi = (barIn8 == 6) ? 60 : 62; // C4 or D4
+                    }
+                    if (midi > 0)
+                    {
+                        AddMarimbaNote(L, R, totalFrames, start, MidiToHz(midi), stepDur * 2.4f, 0.22f * vel, (barIn8 % 4 == 0) ? -0.16f : 0.16f);
                     }
                 }
 
-                // Cozy Rhodes chords
-                if (s == 0 || s == 6 || s == 12)
+                // Tiny soft finger-snap / woodblock on 2 & 4
+                if (s == 4 || s == 12)
                 {
-                    AddElectricPianoChord(L, R, totalFrames, start, chord.Keys, stepDur * 3.1f, s == 0 ? 0.105f : 0.072f, pan: -0.15f);
+                    AddWoodblockNote(L, R, totalFrames, start, s == 4 ? 680f : 590f, 0.095f * vel, 0.14f);
                 }
-
-                // Playful kalimba / marimba version of shared signature motif
-                int phraseBar = bar % 2;
-                int mIdx = -1;
-                if (phraseBar == 0 && (s == 0 || s == 4 || s == 10)) mIdx = (s == 0) ? 0 : (s == 4 ? 2 : 4);
-                else if (phraseBar == 1 && (s == 2 || s == 6 || s == 12)) mIdx = (s == 2) ? 5 : (s == 6 ? 6 : 7);
-
-                if (mIdx >= 0)
-                {
-                    int midi = SignatureMotif[mIdx] - 12; // warmer cozy register
-                    AddMarimbaNote(L, R, totalFrames, start, MidiToHz(midi), stepDur * 2.5f, 0.17f, mIdx % 2 == 0 ? -0.2f : 0.2f);
-                }
-
-                // Soft finger snap & cheeky woodblock groove
-                if (s == 4 || s == 12) AddRimshot(L, R, totalFrames, start, 0.10f, 0.12f, rng);
-                if (s == 2 || s == 10) AddTambourine(L, R, totalFrames, start, 0.045f, -0.22f, rng);
             }
 
-            // Extra warm analog low-pass shelf + mid-high pocket for SFX
-            ApplyLoopBiquadLP(L, R, totalFrames, 3800f, 0.707f);
-            ConditionAndNormalizeBgm(L, R, totalFrames, midDipDb: -4.5f, targetPeak: 0.76f, targetRmsDb: -17.5f);
+            // Warm cozy analog shelf (4200 Hz) + gentle indie mastering
+            ApplyLoopBiquadLP(L, R, totalFrames, 4200f, 0.707f);
+            ConditionAndNormalizeBgm(L, R, totalFrames, midDipDb: -4.5f, targetPeak: 0.72f, targetRmsDb: -19.5f);
             WriteStereoWav($"{BgmFolder}/{fileName}.wav", L, R);
         }
 
@@ -1105,6 +1017,202 @@ namespace CatchTheFruit.EditorTools
             }
         }
 
+        // ------------------------------------------------------------------
+        // Raw Indie Handmade Instrument Helpers
+        // ------------------------------------------------------------------
+        private static void AddRubberyBassNote(float[] L, float[] R, int total, int start, float freq, float dur, float gain, bool pop)
+        {
+            int len = Mathf.RoundToInt(dur * SampleRate);
+            float phase = 0f;
+            for (int n = 0; n < len; n++)
+            {
+                float sec = (float)n / SampleRate;
+                float env = Mathf.Clamp01(sec / 0.005f) * Mathf.Exp(-sec * (pop ? 14f : 9.2f));
+                float scoop = 1f + (pop ? 0.04f : 0.02f) * Mathf.Exp(-sec * 42f);
+                phase += (freq * scoop) / SampleRate;
+                float w = phase * 2f * Mathf.PI;
+                float sig = (Mathf.Sin(w) * 0.78f + Mathf.Sin(w * 2f) * 0.22f * Mathf.Exp(-sec * 16f)) * env * gain;
+                int idx = (start + n) % total;
+                L[idx] += sig;
+                R[idx] += sig;
+            }
+        }
+
+        private static void AddTriPulseBassNote(float[] L, float[] R, int total, int start, float freq, float dur, float gain)
+        {
+            int len = Mathf.RoundToInt(dur * SampleRate);
+            float phase = 0f, lp = 0f;
+            for (int n = 0; n < len; n++)
+            {
+                float sec = (float)n / SampleRate;
+                float env = Mathf.Clamp01(sec / 0.004f) * Mathf.Exp(-sec * 11.5f);
+                phase += freq / SampleRate;
+                float frac = phase - Mathf.Floor(phase);
+                float tri = 4f * Mathf.Abs(frac - 0.5f) - 1f;
+                float pulse = frac < 0.35f ? 0.38f : -0.38f;
+                float alpha = Mathf.Clamp01(2f * Mathf.PI * 760f / SampleRate);
+                lp += alpha * ((tri * 0.72f + pulse * 0.28f) - lp);
+                float sig = lp * env * gain;
+                int idx = (start + n) % total;
+                L[idx] += sig;
+                R[idx] += sig;
+            }
+        }
+
+        private static void AddUprightBassNote(float[] L, float[] R, int total, int start, float freq, float dur, float gain)
+        {
+            int len = Mathf.RoundToInt(dur * SampleRate);
+            float phase = 0f;
+            for (int n = 0; n < len; n++)
+            {
+                float sec = (float)n / SampleRate;
+                float env = Mathf.Clamp01(sec / 0.007f) * Mathf.Exp(-sec * 7.8f);
+                phase += freq / SampleRate;
+                float w = phase * 2f * Mathf.PI;
+                float wood = Mathf.Sin(w * 2f) * 0.22f * Mathf.Exp(-sec * 20f) + Mathf.Sin(w * 3f) * 0.08f * Mathf.Exp(-sec * 30f);
+                float sig = (Mathf.Sin(w) * 0.80f + wood) * env * gain;
+                int idx = (start + n) % total;
+                L[idx] += sig;
+                R[idx] += sig;
+            }
+        }
+
+        private static void AddToyDyad(float[] L, float[] R, int total, int start, int[] notes, float dur, float gain, float pan)
+        {
+            int len = Mathf.RoundToInt(dur * SampleRate);
+            PanGains(pan, out float gl, out float gr);
+            float lp = 0f;
+            float inv = 1f / notes.Length;
+            float alpha = Mathf.Clamp01(2f * Mathf.PI * 1650f / SampleRate);
+            for (int n = 0; n < len; n++)
+            {
+                float sec = (float)n / SampleRate;
+                float env = Mathf.Clamp01(sec / 0.005f) * Mathf.Exp(-sec * 10.5f);
+                float sum = 0f;
+                for (int k = 0; k < notes.Length; k++)
+                {
+                    float w = 2f * Mathf.PI * MidiToHz(notes[k]) * sec;
+                    sum += Mathf.Sin(w) * 0.72f + Mathf.Sin(w * 2f) * 0.28f;
+                }
+                lp += alpha * (sum * inv - lp);
+                float sig = lp * env * gain;
+                int idx = (start + n) % total;
+                L[idx] += sig * gl;
+                R[idx] += sig * gr;
+            }
+        }
+
+        private static void AddRawSquareLeadNote(float[] L, float[] R, int total, int start, float freq, float dur, float gain, float pan, bool pitchScoop)
+        {
+            int len = Mathf.RoundToInt(dur * SampleRate);
+            PanGains(pan, out float gl, out float gr);
+            float phase = 0f, lp = 0f;
+            float alpha = Mathf.Clamp01(2f * Mathf.PI * 1800f / SampleRate);
+            for (int n = 0; n < len; n++)
+            {
+                float sec = (float)n / SampleRate;
+                float scoop = pitchScoop ? (1f - 0.055f * Mathf.Exp(-sec * 95f)) : 1f;
+                phase += (freq * scoop) / SampleRate;
+                float frac = phase - Mathf.Floor(phase);
+                float sq = frac < 0.42f ? 0.9f : -0.9f;
+                lp += alpha * (sq - lp);
+                float env = Mathf.Clamp01(sec / 0.005f) * Mathf.Exp(-sec * 8.2f);
+                float sig = lp * env * gain;
+                int idx = (start + n) % total;
+                L[idx] += sig * gl;
+                R[idx] += sig * gr;
+            }
+        }
+
+        private static void AddWoodblockNote(float[] L, float[] R, int total, int start, float hz, float gain, float pan)
+        {
+            int len = Mathf.RoundToInt(0.065f * SampleRate);
+            PanGains(pan, out float gl, out float gr);
+            for (int n = 0; n < len; n++)
+            {
+                float sec = (float)n / SampleRate;
+                float env = Mathf.Clamp01(sec / 0.001f) * Mathf.Exp(-sec * 78f);
+                float sig = (Mathf.Sin(2f * Mathf.PI * hz * sec) * 0.72f + Mathf.Sin(2f * Mathf.PI * hz * 1.48f * sec) * 0.28f) * env * gain;
+                int idx = (start + n) % total;
+                L[idx] += sig * gl;
+                R[idx] += sig * gr;
+            }
+        }
+
+        private static void AddDryShaker(float[] L, float[] R, int total, int start, float gain, float pan, System.Random rng)
+        {
+            int len = Mathf.RoundToInt(0.052f * SampleRate);
+            PanGains(pan, out float gl, out float gr);
+            float prev = 0f, lp = 0f;
+            for (int n = 0; n < len; n++)
+            {
+                float sec = (float)n / SampleRate;
+                float w = (float)rng.NextDouble() * 2f - 1f;
+                float hp = w - prev * 0.85f; prev = w;
+                lp = Mathf.Lerp(lp, hp, 0.42f);
+                float env = Mathf.Clamp01(sec / 0.008f) * Mathf.Exp(-sec * 58f);
+                float sig = lp * env * gain;
+                int idx = (start + n) % total;
+                L[idx] += sig * gl;
+                R[idx] += sig * gr;
+            }
+        }
+
+        private static void AddBongoTap(float[] L, float[] R, int total, int start, float hz, float gain, float pan)
+        {
+            int len = Mathf.RoundToInt(0.11f * SampleRate);
+            PanGains(pan, out float gl, out float gr);
+            float phase = 0f;
+            for (int n = 0; n < len; n++)
+            {
+                float sec = (float)n / SampleRate;
+                float f = hz * (1f + 0.28f * Mathf.Exp(-sec * 36f));
+                phase += (2f * Mathf.PI * f) / SampleRate;
+                float env = Mathf.Clamp01(sec / 0.002f) * Mathf.Exp(-sec * 26f);
+                float sig = Mathf.Sin(phase) * env * gain;
+                int idx = (start + n) % total;
+                L[idx] += sig * gl;
+                R[idx] += sig * gr;
+            }
+        }
+
+        private static void AddCleanGuitarNote(float[] L, float[] R, int total, int start, float freq, float dur, float gain, float pan, System.Random rng)
+        {
+            // Clean warm Karplus-Strong plucked string — zero harsh overdrive!
+            int delayLen = Mathf.Max(8, Mathf.RoundToInt(SampleRate / freq));
+            float[] buf = new float[delayLen];
+            for (int i = 0; i < delayLen; i++) buf[i] = (float)(rng.NextDouble() * 2.0 - 1.0);
+
+            int len = Mathf.RoundToInt(dur * SampleRate);
+            PanGains(pan, out float gl, out float gr);
+            int p = 0;
+            float lp = 0f;
+            for (int n = 0; n < len; n++)
+            {
+                float sec = (float)n / SampleRate;
+                int nextP = (p + 1) % delayLen;
+                float val = (buf[p] + buf[nextP]) * 0.493f;
+                buf[p] = val;
+                p = nextP;
+
+                float env = Mathf.Exp(-sec * 7.2f);
+                lp += 0.28f * (val - lp);
+                float sig = lp * env * gain;
+                int idx = (start + n) % total;
+                L[idx] += sig * gl;
+                R[idx] += sig * gr;
+            }
+        }
+
+        private static void AddCleanGuitarChord(float[] L, float[] R, int total, int start, int[] notes, float dur, float gain, System.Random rng)
+        {
+            for (int i = 0; i < notes.Length; i++)
+            {
+                int strumOffset = i * Mathf.RoundToInt(0.007f * SampleRate);
+                AddCleanGuitarNote(L, R, total, (start + strumOffset) % total, MidiToHz(notes[i]), dur, gain / notes.Length * 1.4f, (i % 2 == 0 ? -0.25f : 0.25f), rng);
+            }
+        }
+
         private static void AddFunkGuitarNote(float[] L, float[] R, int total, int start, float freq, float dur, float gain, float pan, System.Random rng)
         {
             // Karplus-Strong plucked string + light overdrive cab filter
@@ -1212,28 +1320,26 @@ namespace CatchTheFruit.EditorTools
                 ApplySeamlessBiquad(R, total, b0, b1, b2, a1, a2);
             }
 
-            // 3. RMS-Targeted Bus Glue Saturation (up to 2 passes so sharp drum peaks don't crush perceived loudness)
+            // 3. Single gentle soft-knee bus limiter (preserves natural indie dynamics, rests, and transients!)
             float targetRms = Mathf.Pow(10f, targetRmsDb / 20f);
-            for (int pass = 0; pass < 2; pass++)
+            double sumSq = 0.0;
+            for (int i = 0; i < total; i++)
             {
-                double sumSq = 0.0;
+                sumSq += (double)L[i] * L[i] + (double)R[i] * R[i];
+            }
+            float curRms = Mathf.Sqrt((float)(sumSq / (2.0 * total)));
+            if (curRms > 1e-6f)
+            {
+                float drive = Mathf.Clamp(targetRms / curRms, 0.5f, 4.2f);
+                float kneeNorm = 1f / (float)Math.Tanh(Mathf.Max(0.25f, targetPeak));
                 for (int i = 0; i < total; i++)
                 {
-                    sumSq += (double)L[i] * L[i] + (double)R[i] * R[i];
-                }
-                float curRms = Mathf.Sqrt((float)(sumSq / (2.0 * total)));
-                if (curRms < 1e-6f) break;
-
-                float drive = Mathf.Clamp(targetRms / curRms, 0.5f, 3.8f);
-                float tanhScale = 1f / (float)Math.Tanh(Mathf.Max(0.2f, targetPeak));
-                for (int i = 0; i < total; i++)
-                {
-                    L[i] = (float)Math.Tanh(L[i] * drive) * targetPeak * tanhScale * 0.98f;
-                    R[i] = (float)Math.Tanh(R[i] * drive) * targetPeak * tanhScale * 0.98f;
+                    L[i] = (float)Math.Tanh(L[i] * drive) * targetPeak * kneeNorm * 0.96f;
+                    R[i] = (float)Math.Tanh(R[i] * drive) * targetPeak * kneeNorm * 0.96f;
                 }
             }
 
-            // 4. Final Peak Cap (strictly <= targetPeak, zero digital clipping)
+            // 4. Final Peak Cap / Gentle Upward Makeup (strictly <= targetPeak, zero clipping)
             float peak = 0.0001f;
             for (int i = 0; i < total; i++)
             {

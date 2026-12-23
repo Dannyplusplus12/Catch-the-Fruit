@@ -485,6 +485,7 @@ namespace CatchTheFruit
         public void RegisterMarketFruitLost(FruitItem fruit, bool wasSpilled)
         {
             if (CurrentState != GameState.Playing) return;
+            if (fruit != null && fruit.IsFeastFruit) return;
             if (EventManager.Instance != null && EventManager.Instance.IsFeastNoPenaltyActive) return;
 
             DeductLife(wasSpilled);
