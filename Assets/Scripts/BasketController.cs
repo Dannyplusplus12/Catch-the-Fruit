@@ -10,7 +10,7 @@ namespace CatchTheFruit
         [Header("Movement Bounds")]
         [SerializeField] private float minX = -2.05f;
         [SerializeField] private float maxX = 2.05f;
-        [SerializeField] private float basketY = -3.25f;
+        [SerializeField] private float basketY = -3.3f;
         [SerializeField] private float baseBasketHalfWidth = 0.96f;
 
         [Header("SmoothDamp Feel")]

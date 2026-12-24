@@ -975,7 +975,7 @@ namespace CatchTheFruit.Editor
 
             // 4. Basket Instance (also serves as the tilted 2.5D cylindrical weave showcase in Main Menu!)
             GameObject basketInstance = (GameObject)PrefabUtility.InstantiatePrefab(basketPrefab);
-            basketInstance.transform.position = new Vector3(0f, -3.25f, 0f);
+            basketInstance.transform.position = new Vector3(0f, -3.3f, 0f);
             var basketController = basketInstance.GetComponent<BasketController>();
             SetField(basketController, "mainCamera", cam);
             var basketSellController = basketInstance.GetComponent<BasketSellController>();

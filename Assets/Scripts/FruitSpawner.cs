@@ -22,7 +22,7 @@ namespace CatchTheFruit
         [SerializeField] private float startSpawnInterval = 1.4f;
         [SerializeField] private float minSpawnInterval = 0.45f;
         [SerializeField] private float rampDurationSeconds = 120f;
-        [SerializeField] private float startFallSpeedMultiplier = 0.95f;
+        [SerializeField] private float startFallSpeedMultiplier = 0.90f;
         [SerializeField] private float maxFallSpeedMultiplier = 1.0f;
 
         [Header("Special Item Chances")]

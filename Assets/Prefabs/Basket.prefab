@@ -1306,7 +1306,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.BasketController
   minX: -2.05
   maxX: 2.05
-  basketY: -3.25
+  basketY: -3.3
   baseBasketHalfWidth: 0.96
   smoothTime: 0.055
   maxMoveSpeed: 28

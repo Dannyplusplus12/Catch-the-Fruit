@@ -1001,7 +1001,7 @@ MonoBehaviour:
   startSpawnInterval: 1.4
   minSpawnInterval: 0.45
   rampDurationSeconds: 120
-  startFallSpeedMultiplier: 0.95
+  startFallSpeedMultiplier: 0.9
   maxFallSpeedMultiplier: 1
   bombGracePeriod: 4.5
   startBombChance: 0.06
@@ -28659,7 +28659,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6988806277831256819, guid: 705e3d4550a0c4e4a8c609d3500392a3, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -3.25
+      value: -3.3
       objectReference: {fileID: 0}
     - target: {fileID: 6988806277831256819, guid: 705e3d4550a0c4e4a8c609d3500392a3, type: 3}
       propertyPath: m_LocalPosition.z
