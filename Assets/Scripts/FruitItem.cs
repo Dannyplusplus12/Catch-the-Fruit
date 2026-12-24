@@ -62,6 +62,7 @@ namespace CatchTheFruit
         private float _activeEventScaleMult = 1f;
         private float _activeEventGravityMult = 1f;
         private float _activeDDAGravityMult = 1f;
+        private float _activeProgressionGravityMult = 1f;
 
         private static readonly Color GoldTintA = new Color(1.00f, 0.90f, 0.26f, 1f);
         private static readonly Color GoldTintB = new Color(1.00f, 0.72f, 0.08f, 1f);
@@ -191,6 +192,7 @@ namespace CatchTheFruit
             _activeEventScaleMult = 1f;
             _activeEventGravityMult = 1f;
             _activeDDAGravityMult = 1f;
+            _activeProgressionGravityMult = 1f;
 
             transform.position = spawnPos;
             transform.rotation = Quaternion.Euler(0f, 0f, isHeartPickup ? Random.Range(-10f, 10f) : Random.Range(-25f, 25f));
@@ -251,25 +253,33 @@ namespace CatchTheFruit
             if (_rb != null && gravityMult > 0.1f)
             {
                 _activeEventGravityMult = gravityMult;
-                _rb.gravityScale = _defaultGravityScale * _activeEventGravityMult * _activeDDAGravityMult;
+                UpdateEffectiveGravity();
             }
+        }
+
+        public void ApplyProgressionGravityMultiplier(float progressionGravityMult)
+        {
+            _activeProgressionGravityMult = Mathf.Clamp(progressionGravityMult, 0.5f, 2.0f);
+            UpdateEffectiveGravity();
         }
 
         public void ApplyDDAGravityMultiplier(float ddaGravityMult)
         {
             _activeDDAGravityMult = Mathf.Clamp(ddaGravityMult, 0.75f, 1.35f);
-            if (_rb != null)
-            {
-                _rb.gravityScale = _defaultGravityScale * _activeEventGravityMult * _activeDDAGravityMult;
-            }
+            UpdateEffectiveGravity();
         }
 
         public void RestoreDefaultGravity()
         {
             _activeEventGravityMult = 1f;
+            UpdateEffectiveGravity();
+        }
+
+        private void UpdateEffectiveGravity()
+        {
             if (_rb != null)
             {
-                _rb.gravityScale = _defaultGravityScale * _activeDDAGravityMult;
+                _rb.gravityScale = _defaultGravityScale * _activeProgressionGravityMult * _activeEventGravityMult * _activeDDAGravityMult;
             }
         }
 

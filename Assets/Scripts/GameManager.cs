@@ -254,7 +254,7 @@ namespace CatchTheFruit
                 : new Vector2(1.30f, 0f);
             Vector2 targetPos = basketController != null
                 ? basketController.GameplayStartPosition
-                : new Vector2(0f, -3.55f);
+                : new Vector2(0f, -3.25f);
             BasketJuice juice = basketController != null ? basketController.Juice : null;
 
             float startTiltZ = juice != null ? Mathf.DeltaAngle(0f, juice.CurrentVisualAngleZ) : 20f;

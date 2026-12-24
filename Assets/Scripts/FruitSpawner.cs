@@ -22,6 +22,8 @@ namespace CatchTheFruit
         [SerializeField] private float startSpawnInterval = 1.4f;
         [SerializeField] private float minSpawnInterval = 0.45f;
         [SerializeField] private float rampDurationSeconds = 120f;
+        [SerializeField] private float startFallSpeedMultiplier = 0.95f;
+        [SerializeField] private float maxFallSpeedMultiplier = 1.0f;
 
         [Header("Special Item Chances")]
         [SerializeField] private float bombGracePeriod = 4.5f;
@@ -125,12 +127,10 @@ namespace CatchTheFruit
 
                 var em = EventManager.Instance;
                 var dda = DifficultyDirector.Instance;
-                float rampMult = dda != null ? dda.EffectiveRampRateMultiplier : 1f;
                 float ddaSpawnRateMult = dda != null ? dda.SpawnRateMultiplier : 1f;
 
-                float progress = Mathf.Clamp01((gm.ElapsedPlayTime * rampMult) / Mathf.Max(1f, rampDurationSeconds));
                 // Smooth ease-out difficulty tightening from 1.4s down to 0.45s
-                float curved = 1f - Mathf.Pow(1f - progress, 1.6f);
+                float curved = EvaluateDifficultyCurve(gm.ElapsedPlayTime);
                 float nextInterval = Mathf.Lerp(startSpawnInterval, minSpawnInterval, curved);
 
                 // Subtle DDA spawn pacing adjustment (higher mult = slightly faster cadence)
@@ -158,9 +158,18 @@ namespace CatchTheFruit
             }
         }
 
+        private float EvaluateDifficultyCurve(float elapsedTime)
+        {
+            var dda = DifficultyDirector.Instance;
+            float rampMult = dda != null ? dda.EffectiveRampRateMultiplier : 1f;
+            float progress = Mathf.Clamp01((elapsedTime * rampMult) / Mathf.Max(1f, rampDurationSeconds));
+            return 1f - Mathf.Pow(1f - progress, 1.6f);
+        }
+
         private void SpawnNextItem(float elapsedTime)
         {
             string primaryKey = PickSpawnKey(elapsedTime);
+            float fallSpeedMult = Mathf.Lerp(startFallSpeedMultiplier, maxFallSpeedMultiplier, EvaluateDifficultyCurve(elapsedTime));
             var em = EventManager.Instance;
             bool spawnMiniBurst = em != null
                 && em.ActiveEvent == EventType.MiniFruit
@@ -193,7 +202,7 @@ namespace CatchTheFruit
             if (spawnMiniBurst)
             {
                 float clusterDrift = UnityEngine.Random.Range(-miniBurstMaxDrift, miniBurstMaxDrift);
-                SpawnItemAt(primaryKey, anchorX, spawnY, clusterDrift);
+                SpawnItemAt(primaryKey, anchorX, spawnY, clusterDrift, fallSpeedMult);
 
                 float sideSign = UnityEngine.Random.value < 0.5f ? -1f : 1f;
                 float x1 = Mathf.Clamp(
@@ -202,7 +211,7 @@ namespace CatchTheFruit
                     effectiveMaxX);
                 float y1 = spawnY + UnityEngine.Random.Range(miniBurstVerticalStepMin, miniBurstVerticalStepMax);
                 float drift1 = clusterDrift + UnityEngine.Random.Range(-miniBurstDriftJitter, miniBurstDriftJitter);
-                SpawnItemAt(PickWeightedRegularFruit(), x1, y1, drift1);
+                SpawnItemAt(PickWeightedRegularFruit(), x1, y1, drift1, fallSpeedMult);
 
                 if (UnityEngine.Random.value < em.CurrentMiniDoubleBurstChance)
                 {
@@ -212,17 +221,17 @@ namespace CatchTheFruit
                         effectiveMaxX);
                     float y2 = spawnY + UnityEngine.Random.Range(miniBurstVerticalStepMin * 1.9f, miniBurstVerticalStepMax * 1.9f);
                     float drift2 = clusterDrift + UnityEngine.Random.Range(-miniBurstDriftJitter, miniBurstDriftJitter);
-                    SpawnItemAt(PickWeightedRegularFruit(), x2, y2, drift2);
+                    SpawnItemAt(PickWeightedRegularFruit(), x2, y2, drift2, fallSpeedMult);
                 }
             }
             else
             {
                 float drift = UnityEngine.Random.Range(-maxInitialHorizontalDrift, maxInitialHorizontalDrift);
-                SpawnItemAt(primaryKey, anchorX, spawnY, drift);
+                SpawnItemAt(primaryKey, anchorX, spawnY, drift, fallSpeedMult);
             }
         }
 
-        private void SpawnItemAt(string key, float spawnX, float yPos, float horizontalDrift)
+        private void SpawnItemAt(string key, float spawnX, float yPos, float horizontalDrift, float fallSpeedMult)
         {
             if (ObjectPooler.Instance == null || string.IsNullOrEmpty(key)) return;
 
@@ -237,6 +246,7 @@ namespace CatchTheFruit
                     ? UnityEngine.Random.Range(-22f, 22f)
                     : UnityEngine.Random.Range(-maxInitialSpin, maxInitialSpin);
                 fruit.ResetForSpawn(spawnPos, spin, horizontalDrift);
+                fruit.ApplyProgressionGravityMultiplier(fallSpeedMult);
 
                 if (fruit.IsHazard)
                 {
