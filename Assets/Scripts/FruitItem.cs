@@ -179,6 +179,7 @@ namespace CatchTheFruit
                 _spriteRenderer.sprite = _defaultSprite;
                 _spriteRenderer.color = _defaultSpriteColor;
             }
+            ApplyThemeSprite(ThemeManager.Instance != null ? ThemeManager.Instance.CurrentTheme : null);
 
             _hasImpactedBasket = false;
             _heartPulsePhase = Random.Range(0f, Mathf.PI * 2f);
@@ -213,6 +214,20 @@ namespace CatchTheFruit
                 if (_defaultTrailGradient != null) _trail.colorGradient = _defaultTrailGradient;
                 _trail.Clear();
                 _trail.emitting = true;
+            }
+        }
+
+        public void ApplyThemeSprite(ThemeDefinition theme)
+        {
+            if (_spriteRenderer == null) return;
+            Sprite themed = theme != null ? theme.GetFruitSprite(fruitType) : null;
+            if (themed != null)
+            {
+                _spriteRenderer.sprite = themed;
+            }
+            else if (_defaultSprite != null)
+            {
+                _spriteRenderer.sprite = _defaultSprite;
             }
         }
 

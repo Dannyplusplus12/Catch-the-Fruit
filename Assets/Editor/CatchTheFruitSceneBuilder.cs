@@ -450,8 +450,78 @@ namespace CatchTheFruit.Editor
             CatchTheFruit.EditorTools.AudioAssetGenerator.WireThemeDefinitionStems(manga, "BGM_MangaZine");
             EditorUtility.SetDirty(manga);
 
+            // 4. MATCHA BAKERY
+            var matcha = CreateOrLoadTheme($"{themesDir}/Theme_MatchaBakery.asset");
+            matcha.themeId = "matcha_bakery";
+            matcha.displayName = "MATCHA BAKERY";
+            matcha.shortTabLabel = "MATCHA";
+            matcha.primaryBgColor = Hex("#DCE8D6");
+            matcha.inkAndSecondaryColor = Hex("#4A3728");
+            matcha.secondaryStripColor = Hex("#6B8E67");
+            matcha.accentColor = Hex("#E84A5F");
+            matcha.secondaryAccentColor = Hex("#F8CC30");
+            matcha.shadowColor = Hex("#4A3728");
+            matcha.textOnPrimaryColor = Hex("#4A3728");
+            matcha.textOnInkColor = Hex("#FAF3E6");
+            matcha.textOnAccentColor = Color.white;
+            matcha.dimBackdropColor = new Color(0.290f, 0.216f, 0.157f, 0.62f);
+            matcha.cameraClearColor = Hex("#DCE8D6");
+            matcha.cloudTint = Color.white;
+            matcha.showClouds = false;
+            matcha.backgroundSprite = LoadSprite("Themes/Bg_MatchaBakery.png") ?? LoadSprite("BgGradient.png");
+            matcha.basketSprite = LoadSprite("Themes/Basket_MatchaBakery.png") ?? LoadSprite("Basket.png");
+            matcha.basketBackSprite = LoadSprite("BasketBack.png");
+            matcha.basketBackTint = new Color(0.84f, 0.72f, 0.56f, 1f);
+            matcha.spinFrames = null;
+            matcha.eventBasketTint = Color.white;
+            WireThemeFruitSprites(matcha, "MatchaBakery");
+            CatchTheFruit.EditorTools.AudioAssetGenerator.WireThemeDefinitionStems(matcha, "BGM_SunburstMarket");
+            EditorUtility.SetDirty(matcha);
+
+            // 5. PIXEL ARCADE
+            var pixel = CreateOrLoadTheme($"{themesDir}/Theme_PixelArcade.asset");
+            pixel.themeId = "pixel_arcade";
+            pixel.displayName = "PIXEL ARCADE";
+            pixel.shortTabLabel = "PIXEL";
+            pixel.primaryBgColor = Hex("#222034");
+            pixel.inkAndSecondaryColor = Hex("#FBF236");
+            pixel.secondaryStripColor = Hex("#3F3F74");
+            pixel.accentColor = Hex("#D95763");
+            pixel.secondaryAccentColor = Hex("#FBF236");
+            pixel.shadowColor = Hex("#100E1C");
+            pixel.textOnPrimaryColor = Hex("#F4F2FF");
+            pixel.textOnInkColor = Hex("#141224");
+            pixel.textOnAccentColor = Color.white;
+            pixel.dimBackdropColor = new Color(0.063f, 0.055f, 0.110f, 0.70f);
+            pixel.cameraClearColor = Hex("#222034");
+            pixel.cloudTint = Color.white;
+            pixel.showClouds = false;
+            pixel.backgroundSprite = LoadSprite("Themes/Bg_PixelArcade.png") ?? LoadSprite("BgGradient.png");
+            pixel.basketSprite = LoadSprite("Themes/Basket_PixelArcade.png") ?? LoadSprite("Basket.png");
+            pixel.basketBackSprite = LoadSprite("BasketBack.png");
+            pixel.basketBackTint = Hex("#3F3F74");
+            pixel.spinFrames = null;
+            pixel.eventBasketTint = Color.white;
+            WireThemeFruitSprites(pixel, "PixelArcade");
+            CatchTheFruit.EditorTools.AudioAssetGenerator.WireThemeDefinitionStems(pixel, "BGM_NeonArcade");
+            EditorUtility.SetDirty(pixel);
+
             AssetDatabase.SaveAssets();
-            return new[] { sunburst, neon, manga };
+            return new[] { sunburst, neon, manga, matcha, pixel };
+        }
+
+        private static void WireThemeFruitSprites(ThemeDefinition theme, string pascalName)
+        {
+            if (theme == null || string.IsNullOrEmpty(pascalName)) return;
+            string folder = $"Themes/Fruits_{pascalName}";
+            theme.appleSprite = LoadSprite($"{folder}/Apple.png");
+            theme.bananaSprite = LoadSprite($"{folder}/Banana.png");
+            theme.orangeSprite = LoadSprite($"{folder}/Orange.png");
+            theme.watermelonSprite = LoadSprite($"{folder}/Watermelon.png");
+            theme.strawberrySprite = LoadSprite($"{folder}/Strawberry.png");
+            theme.goldenStarfruitSprite = LoadSprite($"{folder}/GoldenStarfruit.png");
+            theme.bombSprite = LoadSprite($"{folder}/Bomb.png");
+            theme.heartPickupSprite = LoadSprite($"{folder}/HeartPickup.png");
         }
 
         private static ThemeDefinition CreateOrLoadTheme(string assetPath)
@@ -1013,7 +1083,9 @@ namespace CatchTheFruit.Editor
             {
                 "Assets/Resources/Themes/Theme_SunburstMarket.asset",
                 "Assets/Resources/Themes/Theme_NeonArcade.asset",
-                "Assets/Resources/Themes/Theme_MangaZine.asset"
+                "Assets/Resources/Themes/Theme_MangaZine.asset",
+                "Assets/Resources/Themes/Theme_MatchaBakery.asset",
+                "Assets/Resources/Themes/Theme_PixelArcade.asset"
             };
             for (int i = 0; i < themePaths.Length; i++)
             {
@@ -2130,36 +2202,67 @@ namespace CatchTheFruit.Editor
             clsRt.pivot = new Vector2(1f, 1f);
             clsRt.anchoredPosition = new Vector2(-286f, -18f);
 
-            // Theme Switcher Row (3 sharp tilted skin chips)
+            // Theme Switcher Row (scrollable horizontal layout supporting 5+ skin packs cleanly)
             GameObject themeRow = CreateUIObject("ThemeSwitcherRow", shopSafe.transform);
             RectTransform trRt = themeRow.GetComponent<RectTransform>();
             trRt.anchorMin = new Vector2(0.5f, 1f);
             trRt.anchorMax = new Vector2(0.5f, 1f);
             trRt.pivot = new Vector2(0.5f, 1f);
             trRt.anchoredPosition = new Vector2(0f, -162f);
-            trRt.sizeDelta = new Vector2(980f, 84f);
+            trRt.sizeDelta = new Vector2(980f, 88f);
+            themeRow.AddComponent<UnityEngine.UI.RectMask2D>();
+            var themeScroll = themeRow.AddComponent<UnityEngine.UI.ScrollRect>();
+            themeScroll.horizontal = true;
+            themeScroll.vertical = false;
+            themeScroll.movementType = UnityEngine.UI.ScrollRect.MovementType.Elastic;
+            themeScroll.inertia = true;
 
-            int themeCount = themes != null ? themes.Length : 3;
+            GameObject themeContent = CreateUIObject("Content", themeRow.transform);
+            RectTransform tcRt = themeContent.GetComponent<RectTransform>();
+            tcRt.anchorMin = new Vector2(0.5f, 0.5f);
+            tcRt.anchorMax = new Vector2(0.5f, 0.5f);
+            tcRt.pivot = new Vector2(0.5f, 0.5f);
+            tcRt.anchoredPosition = Vector2.zero;
+            tcRt.sizeDelta = new Vector2(980f, 88f);
+            var hlg = themeContent.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            hlg.spacing = 12f;
+            hlg.padding = new RectOffset(8, 8, 6, 6);
+            hlg.childAlignment = TextAnchor.MiddleCenter;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
+            var csf = themeContent.AddComponent<UnityEngine.UI.ContentSizeFitter>();
+            csf.horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+            csf.verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.Unconstrained;
+            themeScroll.content = tcRt;
+            themeScroll.viewport = trRt;
+
+            int themeCount = themes != null ? themes.Length : 5;
             var themeBindings = new ShopUI.ThemeButtonBinding[themeCount];
-            float[] themeX = { -320f, 0f, 320f };
-            float[] themeTilts = { -2.2f, 1.8f, -1.8f };
-            string[] fallbackNames = { "SUNBURST", "NEON", "MANGA" };
+            float[] themeTilts = { -1.6f, 1.4f, -1.2f, 1.5f, -1.4f };
+            string[] fallbackNames = { "SUNBURST", "NEON", "MANGA", "MATCHA", "PIXEL" };
             for (int t = 0; t < themeCount; t++)
             {
                 string label = (themes != null && themes[t] != null) ? themes[t].shortTabLabel : fallbackNames[t % fallbackNames.Length];
                 bool isFirst = (t == 0);
-                var tBtn = CreateNeoButton($"ThemeBtn_{label}", themeRow.transform, neoStickerSprite, neoFrameSprite,
-                    oswaldFont, label, 30f, isFirst ? accentCol : primaryBg, isFirst ? Color.white : textOnPrimary,
-                    inkCol, shadowCol, new Vector2(286f, 68f), new Vector2(6f, -6f), themeTilts[t % themeTilts.Length], cleanOswaldMat);
-                RectTransform tbRt = tBtn.GetComponent<RectTransform>();
-                tbRt.anchoredPosition = new Vector2(themeX[t % themeX.Length], 0f);
+                var tBtn = CreateNeoButton($"ThemeBtn_{label}", themeContent.transform, neoStickerSprite, neoFrameSprite,
+                    oswaldFont, label, 26f, isFirst ? accentCol : primaryBg, isFirst ? Color.white : textOnPrimary,
+                    inkCol, shadowCol, new Vector2(180f, 68f), new Vector2(5f, -5f), themeTilts[t % themeTilts.Length], cleanOswaldMat);
+                var tTmp = tBtn.GetComponentInChildren<TMP_Text>();
+                if (tTmp != null)
+                {
+                    tTmp.enableAutoSizing = true;
+                    tTmp.fontSizeMin = 18f;
+                    tTmp.fontSizeMax = 26f;
+                }
                 var frameChild = tBtn.transform.Find("InkFrame")?.GetComponent<UnityEngine.UI.Image>();
                 themeBindings[t] = new ShopUI.ThemeButtonBinding
                 {
                     themeIndex = t,
                     button = tBtn,
                     background = tBtn.GetComponent<UnityEngine.UI.Image>(),
-                    label = tBtn.GetComponentInChildren<TMP_Text>(),
+                    label = tTmp,
                     borderFrame = frameChild
                 };
             }

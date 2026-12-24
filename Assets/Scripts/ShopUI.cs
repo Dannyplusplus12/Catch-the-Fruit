@@ -115,6 +115,7 @@ namespace CatchTheFruit
         private void Start()
         {
             ApplyRealBasketSprites();
+            EnsureThemeButtonsSynced();
             TrySubscribe();
             RefreshAll();
         }
@@ -278,9 +279,71 @@ namespace CatchTheFruit
             }
         }
 
+        private void EnsureThemeButtonsSynced()
+        {
+            var tm = ThemeManager.Instance;
+            if (tm == null || tm.Themes == null || tm.Themes.Length == 0) return;
+            if (themeButtons == null || themeButtons.Length == 0) return;
+
+            int desiredCount = tm.Themes.Length;
+            if (themeButtons.Length >= desiredCount) return;
+
+            ThemeButtonBinding template = themeButtons[0];
+            if (template == null || template.button == null) return;
+            Transform parent = template.button.transform.parent;
+            if (parent == null) return;
+
+            var list = new System.Collections.Generic.List<ThemeButtonBinding>(themeButtons);
+            bool hasLayout = parent.GetComponent<HorizontalOrVerticalLayoutGroup>() != null;
+
+            for (int i = list.Count; i < desiredCount; i++)
+            {
+                string lbl = tm.Themes[i] != null ? tm.Themes[i].shortTabLabel : $"THEME_{i}";
+                GameObject clone = Instantiate(template.button.gameObject, parent);
+                clone.name = $"ThemeBtn_{lbl}";
+                var btn = clone.GetComponent<Button>();
+                var bg = clone.GetComponent<Image>();
+                var tmp = clone.GetComponentInChildren<TMP_Text>(true);
+                var frame = clone.transform.Find("InkFrame")?.GetComponent<Image>();
+                if (tmp != null) tmp.text = lbl;
+
+                list.Add(new ThemeButtonBinding
+                {
+                    themeIndex = i,
+                    button = btn,
+                    background = bg,
+                    label = tmp,
+                    borderFrame = frame
+                });
+            }
+
+            if (!hasLayout)
+            {
+                float containerWidth = 960f;
+                if (parent is RectTransform prt && prt.rect.width > 100f) containerWidth = prt.rect.width;
+                float gap = 12f;
+                float chipW = Mathf.Clamp((containerWidth - gap * (desiredCount - 1)) / desiredCount, 110f, 286f);
+                float totalW = chipW * desiredCount + gap * (desiredCount - 1);
+                float startX = -totalW * 0.5f + chipW * 0.5f;
+
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (list[i]?.button == null) continue;
+                    var rt = list[i].button.GetComponent<RectTransform>();
+                    if (rt == null) continue;
+                    rt.sizeDelta = new Vector2(chipW, rt.sizeDelta.y);
+                    rt.anchoredPosition = new Vector2(startX + i * (chipW + gap), rt.anchoredPosition.y);
+                }
+            }
+
+            themeButtons = list.ToArray();
+            WireThemeButtons();
+        }
+
         public void OpenUpgradeShop()
         {
             ApplyRealBasketSprites();
+            EnsureThemeButtonsSynced();
             if (AudioManager.Instance != null)
             {
                 AudioManager.Instance.PlayStickerTap();
@@ -576,6 +639,9 @@ namespace CatchTheFruit
                     tb.background.color = isActive ? accentCol : primaryCol;
                 if (tb.label != null)
                 {
+                    tb.label.enableAutoSizing = true;
+                    tb.label.fontSizeMin = 18f;
+                    tb.label.fontSizeMax = 28f;
                     tb.label.color = isActive ? textOnAccent : textOnPrimary;
                     if (tm != null && tm.Themes != null && tb.themeIndex >= 0 && tb.themeIndex < tm.Themes.Length && tm.Themes[tb.themeIndex] != null)
                     {

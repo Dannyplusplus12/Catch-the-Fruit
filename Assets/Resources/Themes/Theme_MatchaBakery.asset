@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc75a54d71b818c4099014ec1659fd6e, type: 3}
+  m_Name: Theme_MatchaBakery
+  m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.ThemeDefinition
+  themeId: matcha_bakery
+  displayName: MATCHA BAKERY
+  shortTabLabel: MATCHA
+  primaryBgColor: {r: 0.8627451, g: 0.9098039, b: 0.8392157, a: 1}
+  inkAndSecondaryColor: {r: 0.2901961, g: 0.21568628, b: 0.15686275, a: 1}
+  secondaryStripColor: {r: 0.41960785, g: 0.5568628, b: 0.40392157, a: 1}
+  accentColor: {r: 0.9098039, g: 0.2901961, b: 0.37254903, a: 1}
+  secondaryAccentColor: {r: 0.972549, g: 0.8, b: 0.1882353, a: 1}
+  shadowColor: {r: 0.2901961, g: 0.21568628, b: 0.15686275, a: 1}
+  textOnPrimaryColor: {r: 0.2901961, g: 0.21568628, b: 0.15686275, a: 1}
+  textOnInkColor: {r: 0.98039216, g: 0.9529412, b: 0.9019608, a: 1}
+  textOnAccentColor: {r: 1, g: 1, b: 1, a: 1}
+  dimBackdropColor: {r: 0.29, g: 0.216, b: 0.157, a: 0.62}
+  cameraClearColor: {r: 0.8627451, g: 0.9098039, b: 0.8392157, a: 1}
+  cloudTint: {r: 1, g: 1, b: 1, a: 1}
+  showClouds: 0
+  backgroundSprite: {fileID: 21300000, guid: e1b84831129d87b49bcc1eb65bb7b153, type: 3}
+  basketSprite: {fileID: 21300000, guid: a67ee66cc9bcaea43a0ad6d15a3e44fa, type: 3}
+  basketBackSprite: {fileID: 21300000, guid: e3d015f510e35b74bbc9601abaa83ebc, type: 3}
+  basketBackTint: {r: 0.84, g: 0.72, b: 0.56, a: 1}
+  spinFrames: []
+  eventBasketTint: {r: 1, g: 1, b: 1, a: 1}
+  appleSprite: {fileID: 21300000, guid: 8a262e447a45cc747a378c35d8cf7705, type: 3}
+  bananaSprite: {fileID: 21300000, guid: b55dc8691a94e8346897f25818f520cb, type: 3}
+  orangeSprite: {fileID: 21300000, guid: 7c416e0eeafe6ea46b8ee15355aa80e2, type: 3}
+  watermelonSprite: {fileID: 21300000, guid: 1fef318a6089ffa43a9c9c0066a72434, type: 3}
+  strawberrySprite: {fileID: 21300000, guid: c62d52a32d095f940a9d82ae7d4bc32f, type: 3}
+  goldenStarfruitSprite: {fileID: 21300000, guid: 31e2c8d2ef2615d4ba38f85d82cc6fd0, type: 3}
+  bombSprite: {fileID: 21300000, guid: cc58bbe5c418b8f479f6a7a5df2f08f6, type: 3}
+  heartPickupSprite: {fileID: 21300000, guid: f4f8ec6543d0cc2419d40b31fd69e44e, type: 3}
+  bgmBaseStem: {fileID: 8300000, guid: 36a536f1de6843548948e383e67d2fd5, type: 3}
+  bgmEnergyStem: {fileID: 8300000, guid: 9e5b5017d96db404d90bb678ee6a19fd, type: 3}
+  bgmRushPercStem: {fileID: 8300000, guid: 3138aefbc6e75df479570c28d3db41cb, type: 3}

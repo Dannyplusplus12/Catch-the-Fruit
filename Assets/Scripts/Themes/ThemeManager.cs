@@ -54,30 +54,55 @@ namespace CatchTheFruit
 
         private void EnsureThemesLoaded()
         {
-            bool needsLoad = (themes == null || themes.Length == 0);
-            if (!needsLoad)
+            var merged = new System.Collections.Generic.List<ThemeDefinition>();
+            if (themes != null)
             {
                 for (int i = 0; i < themes.Length; i++)
                 {
-                    if (themes[i] == null) { needsLoad = true; break; }
+                    if (themes[i] != null && !merged.Contains(themes[i]))
+                    {
+                        merged.Add(themes[i]);
+                    }
                 }
             }
-            if (!needsLoad) return;
 
             var loaded = Resources.LoadAll<ThemeDefinition>("Themes");
-            if (loaded != null && loaded.Length > 0)
+            if (loaded != null)
             {
-                // Keep deterministic order: Sunburst (0), Neon (1), Manga (2)
-                string[] order = { "sunburst_market", "neon_arcade", "manga_zine" };
-                System.Array.Sort(loaded, (a, b) =>
+                for (int i = 0; i < loaded.Length; i++)
                 {
-                    int ia = a != null ? System.Array.IndexOf(order, a.themeId) : 99;
-                    int ib = b != null ? System.Array.IndexOf(order, b.themeId) : 99;
-                    if (ia < 0) ia = 50;
-                    if (ib < 0) ib = 50;
-                    return ia.CompareTo(ib);
+                    if (loaded[i] != null && !merged.Contains(loaded[i]))
+                    {
+                        merged.Add(loaded[i]);
+                    }
+                }
+            }
+
+            if (merged.Count > 0)
+            {
+                string[] order =
+                {
+                    "sunburst_market",
+                    "neon_arcade",
+                    "manga_zine",
+                    "matcha_bakery",
+                    "paper_origami",
+                    "candy_glass",
+                    "sushi_pop",
+                    "pixel_arcade"
+                };
+                merged.Sort((a, b) =>
+                {
+                    string idA = a != null ? (a.themeId ?? string.Empty) : string.Empty;
+                    string idB = b != null ? (b.themeId ?? string.Empty) : string.Empty;
+                    int ia = System.Array.IndexOf(order, idA);
+                    int ib = System.Array.IndexOf(order, idB);
+                    if (ia < 0) ia = 100;
+                    if (ib < 0) ib = 100;
+                    int cmp = ia.CompareTo(ib);
+                    return cmp != 0 ? cmp : string.Compare(idA, idB, StringComparison.OrdinalIgnoreCase);
                 });
-                themes = loaded;
+                themes = merged.ToArray();
             }
         }
 
@@ -204,6 +229,10 @@ namespace CatchTheFruit
             if (eventTransitionController != null)
             {
                 eventTransitionController.SetNormalThemeSprites(theme.backgroundSprite, theme.basketSprite, theme.basketBackTint);
+                if (!eventActive && basketBackRenderer != null && theme.basketBackSprite != null)
+                {
+                    basketBackRenderer.sprite = theme.basketBackSprite;
+                }
             }
             else if (!eventActive)
             {
@@ -225,6 +254,14 @@ namespace CatchTheFruit
             if (basketJuice != null)
             {
                 basketJuice.ApplyThemeBasket(theme.basketSprite, theme.spinFrames, theme.basketBackTint);
+                basketJuice.ApplyThemeMenuFruits(theme);
+            }
+
+            // Refresh all currently active fruits so skin swaps apply immediately in Play Mode
+            for (int i = 0; i < FruitItem.ActiveFruits.Count; i++)
+            {
+                FruitItem fi = FruitItem.ActiveFruits[i];
+                if (fi != null) fi.ApplyThemeSprite(theme);
             }
         }
     }

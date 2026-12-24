@@ -43,6 +43,16 @@ namespace CatchTheFruit
         public Sprite[] spinFrames;
         public Color eventBasketTint = Color.white;
 
+        [Header("Fruit Skin Overrides (Optional — fallback to default if null)")]
+        public Sprite appleSprite;
+        public Sprite bananaSprite;
+        public Sprite orangeSprite;
+        public Sprite watermelonSprite;
+        public Sprite strawberrySprite;
+        public Sprite goldenStarfruitSprite;
+        public Sprite bombSprite;
+        public Sprite heartPickupSprite;
+
         [Header("Audio (Theme BGM Stems — 128 BPM Seamless Loops)")]
         [Tooltip("Chill / Main Menu + Gameplay groove foundation (60s, 32 bars @ 128 BPM).")]
         public AudioClip bgmBaseStem;
@@ -66,6 +76,22 @@ namespace CatchTheFruit
                 case ThemeColorRole.TextOnAccent: return textOnAccentColor;
                 case ThemeColorRole.DimBackdrop: return dimBackdropColor;
                 default: return primaryBgColor;
+            }
+        }
+
+        public Sprite GetFruitSprite(FruitType type)
+        {
+            switch (type)
+            {
+                case FruitType.Apple: return appleSprite;
+                case FruitType.Banana: return bananaSprite;
+                case FruitType.Orange: return orangeSprite;
+                case FruitType.Watermelon: return watermelonSprite;
+                case FruitType.Strawberry: return strawberrySprite;
+                case FruitType.GoldenStarfruit: return goldenStarfruitSprite;
+                case FruitType.Bomb: return bombSprite;
+                case FruitType.Heart: return heartPickupSprite;
+                default: return null;
             }
         }
     }

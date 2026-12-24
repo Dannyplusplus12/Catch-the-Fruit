@@ -73,6 +73,9 @@ namespace CatchTheFruit
         private Transform[] _menuFruitTransforms;
         private Vector3[] _menuFruitBaseLocalPos;
         private float[] _menuFruitBaseRotZ;
+        private SpriteRenderer[] _menuFruitRenderers;
+        private Sprite[] _menuFruitDefaultSprites;
+        private FruitType[] _menuFruitTypes;
 
         public bool IsMenuShowcaseActive => _menuShowcaseActive;
         public float MenuShowcaseScale => menuShowcaseScale;
@@ -117,12 +120,57 @@ namespace CatchTheFruit
             _menuFruitTransforms = new Transform[count];
             _menuFruitBaseLocalPos = new Vector3[count];
             _menuFruitBaseRotZ = new float[count];
+            _menuFruitRenderers = new SpriteRenderer[count];
+            _menuFruitDefaultSprites = new Sprite[count];
+            _menuFruitTypes = new FruitType[count];
+
+            FruitType[] fallbackOrder =
+            {
+                FruitType.Watermelon,
+                FruitType.Apple,
+                FruitType.Orange,
+                FruitType.Banana,
+                FruitType.Strawberry
+            };
+
             for (int i = 0; i < count; i++)
             {
                 Transform child = menuFruitsContainer.transform.GetChild(i);
                 _menuFruitTransforms[i] = child;
                 _menuFruitBaseLocalPos[i] = child.localPosition;
                 _menuFruitBaseRotZ[i] = child.localEulerAngles.z;
+
+                var sr = child.GetComponent<SpriteRenderer>();
+                _menuFruitRenderers[i] = sr;
+                _menuFruitDefaultSprites[i] = sr != null ? sr.sprite : null;
+                _menuFruitTypes[i] = InferMenuFruitType(sr != null ? sr.sprite : null, fallbackOrder[i % fallbackOrder.Length]);
+            }
+        }
+
+        private static FruitType InferMenuFruitType(Sprite sprite, FruitType fallback)
+        {
+            if (sprite == null || string.IsNullOrEmpty(sprite.name)) return fallback;
+            string n = sprite.name;
+            if (n.IndexOf("Watermelon", System.StringComparison.OrdinalIgnoreCase) >= 0) return FruitType.Watermelon;
+            if (n.IndexOf("Apple", System.StringComparison.OrdinalIgnoreCase) >= 0) return FruitType.Apple;
+            if (n.IndexOf("Orange", System.StringComparison.OrdinalIgnoreCase) >= 0) return FruitType.Orange;
+            if (n.IndexOf("Banana", System.StringComparison.OrdinalIgnoreCase) >= 0) return FruitType.Banana;
+            if (n.IndexOf("Strawberry", System.StringComparison.OrdinalIgnoreCase) >= 0) return FruitType.Strawberry;
+            if (n.IndexOf("Starfruit", System.StringComparison.OrdinalIgnoreCase) >= 0) return FruitType.GoldenStarfruit;
+            if (n.IndexOf("Bomb", System.StringComparison.OrdinalIgnoreCase) >= 0) return FruitType.Bomb;
+            if (n.IndexOf("Heart", System.StringComparison.OrdinalIgnoreCase) >= 0) return FruitType.Heart;
+            return fallback;
+        }
+
+        public void ApplyThemeMenuFruits(ThemeDefinition theme)
+        {
+            if (_menuFruitRenderers == null) return;
+            for (int i = 0; i < _menuFruitRenderers.Length; i++)
+            {
+                var sr = _menuFruitRenderers[i];
+                if (sr == null) continue;
+                Sprite themed = theme != null ? theme.GetFruitSprite(_menuFruitTypes[i]) : null;
+                sr.sprite = themed != null ? themed : _menuFruitDefaultSprites[i];
             }
         }
 

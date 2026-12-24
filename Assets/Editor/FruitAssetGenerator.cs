@@ -125,14 +125,21 @@ namespace CatchTheFruit.Editor
             {
                 "Assets/Sprites/Themes/Bg_SunburstMarket.png",
                 "Assets/Sprites/Themes/Bg_NeonArcade.png",
-                "Assets/Sprites/Themes/Bg_MangaZine.png"
+                "Assets/Sprites/Themes/Bg_MangaZine.png",
+                "Assets/Sprites/Themes/Bg_MatchaBakery.png"
             };
             foreach (string path in themeBgs)
             {
                 if (File.Exists(Path.Combine(Application.dataPath, path.Substring("Assets/".Length))))
                 {
-                    ConfigureSpriteImport(path, 187.5f);
+                    ConfigureSpriteImport(path, 187.5f, null, FilterMode.Bilinear);
                 }
+            }
+
+            string pixelBg = "Assets/Sprites/Themes/Bg_PixelArcade.png";
+            if (File.Exists(Path.Combine(Application.dataPath, pixelBg.Substring("Assets/".Length))))
+            {
+                ConfigureSpriteImport(pixelBg, 187.5f, null, FilterMode.Point);
             }
 
             string[] baskets =
@@ -140,6 +147,7 @@ namespace CatchTheFruit.Editor
                 "Assets/Sprites/Themes/Basket_SunburstMarket.png",
                 "Assets/Sprites/Themes/Basket_NeonArcade.png",
                 "Assets/Sprites/Themes/Basket_MangaZine.png",
+                "Assets/Sprites/Themes/Basket_MatchaBakery.png",
                 "Assets/Sprites/Events/Basket_Gold.png",
                 "Assets/Sprites/Events/Basket_Feast.png"
             };
@@ -147,7 +155,29 @@ namespace CatchTheFruit.Editor
             {
                 if (File.Exists(Path.Combine(Application.dataPath, path.Substring("Assets/".Length))))
                 {
-                    ConfigureSpriteImport(path, 200f);
+                    ConfigureSpriteImport(path, 200f, null, FilterMode.Bilinear);
+                }
+            }
+
+            string pixelBasket = "Assets/Sprites/Themes/Basket_PixelArcade.png";
+            if (File.Exists(Path.Combine(Application.dataPath, pixelBasket.Substring("Assets/".Length))))
+            {
+                ConfigureSpriteImport(pixelBasket, 200f, null, FilterMode.Point);
+            }
+
+            string[] fruitItems = { "Apple", "Banana", "Orange", "Watermelon", "Strawberry", "GoldenStarfruit", "Bomb", "HeartPickup" };
+            foreach (string item in fruitItems)
+            {
+                string matchaPath = $"Assets/Sprites/Themes/Fruits_MatchaBakery/{item}.png";
+                if (File.Exists(Path.Combine(Application.dataPath, matchaPath.Substring("Assets/".Length))))
+                {
+                    ConfigureSpriteImport(matchaPath, 100f, null, FilterMode.Bilinear);
+                }
+
+                string pixelPath = $"Assets/Sprites/Themes/Fruits_PixelArcade/{item}.png";
+                if (File.Exists(Path.Combine(Application.dataPath, pixelPath.Substring("Assets/".Length))))
+                {
+                    ConfigureSpriteImport(pixelPath, 100f, null, FilterMode.Point);
                 }
             }
         }
@@ -170,7 +200,7 @@ namespace CatchTheFruit.Editor
             Object.DestroyImmediate(tex);
         }
 
-        private static void ConfigureSpriteImport(string assetPath, float ppu, Vector4? border = null)
+        private static void ConfigureSpriteImport(string assetPath, float ppu, Vector4? border = null, FilterMode filterMode = FilterMode.Bilinear)
         {
             AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
             var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
@@ -179,7 +209,7 @@ namespace CatchTheFruit.Editor
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
             importer.spritePixelsPerUnit = ppu;
-            importer.filterMode = FilterMode.Bilinear;
+            importer.filterMode = filterMode;
             importer.mipmapEnabled = false;
             importer.alphaIsTransparency = true;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
