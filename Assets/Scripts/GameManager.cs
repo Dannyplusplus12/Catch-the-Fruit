@@ -25,6 +25,10 @@ namespace CatchTheFruit
         [Header("Core Rules")]
         [SerializeField] private int maxLives = 3;
 
+        [Header("Hardcore Mode")]
+        [SerializeField] private int hardcoreMaxLives = 1;
+        [SerializeField] private float hardcoreCoinMultiplier = 2.0f;
+
         [Header("Revive Rules")]
         [SerializeField] private int reviveLivesRestored = 2;
         [SerializeField] private float reviveInvulnerabilityDuration = 2.0f;
@@ -51,7 +55,9 @@ namespace CatchTheFruit
         public int Score { get; private set; }
         public int HighScore => GetBestScore(CurrentMode);
         public int Lives { get; private set; }
-        public int MaxLives => maxLives;
+        public int EffectiveMaxLives => CurrentMode == GameMode.Hardcore ? Mathf.Max(1, hardcoreMaxLives) : maxLives;
+        public int MaxLives => EffectiveMaxLives;
+        public float CurrentCoinMultiplier => CurrentMode == GameMode.Hardcore ? Mathf.Max(1f, hardcoreCoinMultiplier) : 1f;
         public bool IsNewBest { get; private set; }
         public float ElapsedPlayTime { get; private set; }
         public float TimeRemaining { get; private set; }
@@ -104,10 +110,20 @@ namespace CatchTheFruit
                 uiManager = FindFirstObjectByType<UIManager>();
             }
 
+            if (DailyOrderManager.Instance == null && GetComponent<DailyOrderManager>() == null)
+            {
+                gameObject.AddComponent<DailyOrderManager>();
+            }
+
+            if (CravingModeController.Instance == null && GetComponent<CravingModeController>() == null)
+            {
+                gameObject.AddComponent<CravingModeController>();
+            }
+
             Application.targetFrameRate = 60;
-            Lives = maxLives;
-            TimeRemaining = timedModeDuration;
             CurrentMode = GameMode.DoubleTapSell;
+            Lives = EffectiveMaxLives;
+            TimeRemaining = timedModeDuration;
         }
 
         private void Start()
@@ -117,7 +133,7 @@ namespace CatchTheFruit
             OnModeChanged?.Invoke(CurrentMode);
             OnHighScoreChanged?.Invoke(HighScore);
             OnScoreChanged?.Invoke(Score, 0, 0);
-            OnLivesChanged?.Invoke(Lives, maxLives);
+            OnLivesChanged?.Invoke(Lives, EffectiveMaxLives);
             OnTimerChanged?.Invoke(TimeRemaining);
             OnBasketCountChanged?.Invoke(BasketFruitCount);
         }
@@ -159,6 +175,11 @@ namespace CatchTheFruit
         public void SelectMode(GameMode mode)
         {
             CurrentMode = mode;
+            if (CurrentState == GameState.MainMenu)
+            {
+                Lives = EffectiveMaxLives;
+                OnLivesChanged?.Invoke(Lives, EffectiveMaxLives);
+            }
             OnModeChanged?.Invoke(CurrentMode);
             OnHighScoreChanged?.Invoke(HighScore);
         }
@@ -192,7 +213,7 @@ namespace CatchTheFruit
 
             Time.timeScale = 1f;
             Score = 0;
-            Lives = maxLives;
+            Lives = EffectiveMaxLives;
             IsNewBest = false;
             ElapsedPlayTime = 0f;
             TimeRemaining = timedModeDuration;
@@ -216,7 +237,7 @@ namespace CatchTheFruit
 
             OnScoreChanged?.Invoke(0, 0, 0);
             OnHighScoreChanged?.Invoke(HighScore);
-            OnLivesChanged?.Invoke(Lives, maxLives);
+            OnLivesChanged?.Invoke(Lives, EffectiveMaxLives);
             OnTimerChanged?.Invoke(TimeRemaining);
             OnBasketCountChanged?.Invoke(0);
 
@@ -233,7 +254,7 @@ namespace CatchTheFruit
 
             Time.timeScale = 1f;
             Score = 0;
-            Lives = maxLives;
+            Lives = EffectiveMaxLives;
             IsNewBest = false;
             ElapsedPlayTime = 0f;
             TimeRemaining = timedModeDuration;
@@ -335,7 +356,7 @@ namespace CatchTheFruit
 
             OnScoreChanged?.Invoke(0, 0, 0);
             OnHighScoreChanged?.Invoke(HighScore);
-            OnLivesChanged?.Invoke(Lives, maxLives);
+            OnLivesChanged?.Invoke(Lives, EffectiveMaxLives);
             OnTimerChanged?.Invoke(TimeRemaining);
             OnBasketCountChanged?.Invoke(0);
         }
@@ -442,11 +463,12 @@ namespace CatchTheFruit
         {
             if (CurrentState != GameState.Playing) return false;
 
-            if (GameModeInfo.UsesLives(CurrentMode) && Lives < maxLives)
+            int effMax = EffectiveMaxLives;
+            if (GameModeInfo.UsesLives(CurrentMode) && Lives < effMax)
             {
-                Lives = Mathf.Min(maxLives, Lives + 1);
-                int restoredHeartIndex = Mathf.Clamp(Lives - 1, 0, maxLives - 1);
-                OnLivesChanged?.Invoke(Lives, maxLives);
+                Lives = Mathf.Min(effMax, Lives + 1);
+                int restoredHeartIndex = Mathf.Clamp(Lives - 1, 0, effMax - 1);
+                OnLivesChanged?.Invoke(Lives, effMax);
                 OnHeartHealEffect?.Invoke(heartWorldPos, restoredHeartIndex);
 
                 if (vfxManager != null)
@@ -519,13 +541,19 @@ namespace CatchTheFruit
         // ------------------------------------------------------------------
         public void RegisterBombCaught(Vector3 bombPos)
         {
+            RegisterBombCaught(bombPos, false);
+        }
+
+        public void RegisterBombCaught(Vector3 bombPos, bool isWrongCravingFruit)
+        {
             if (CurrentState != GameState.Playing) return;
 
             if (vfxManager != null)
             {
                 vfxManager.SpawnBombExplosion(bombPos);
                 vfxManager.TriggerBombShockwave(bombPos);
-                vfxManager.SpawnFloatingText(bombPos + Vector3.up * 0.45f, "BOOM!", new Color(1f, 0.42f, 0.10f, 1f), 1.48f, true, new Color(1f, 0.90f, 0.22f, 1f));
+                string callout = isWrongCravingFruit ? "WRONG!\nBOOM!" : "BOOM!";
+                vfxManager.SpawnFloatingText(bombPos + Vector3.up * 0.45f, callout, new Color(1f, 0.42f, 0.10f, 1f), 1.48f, true, new Color(1f, 0.90f, 0.22f, 1f));
                 vfxManager.TriggerFieryFlash();
             }
 
@@ -675,7 +703,7 @@ namespace CatchTheFruit
             if (IsReviveInvulnerable) return;
 
             Lives = Mathf.Max(0, Lives - 1);
-            OnLivesChanged?.Invoke(Lives, maxLives);
+            OnLivesChanged?.Invoke(Lives, EffectiveMaxLives);
             OnLifeLost?.Invoke(wasSpilled);
 
             if (Lives <= 0)
@@ -735,8 +763,9 @@ namespace CatchTheFruit
         private void ExecuteReviveReward()
         {
             HasUsedReviveThisRun = true;
-            Lives = Mathf.Clamp(reviveLivesRestored, 1, maxLives);
-            OnLivesChanged?.Invoke(Lives, maxLives);
+            int effMax = EffectiveMaxLives;
+            Lives = Mathf.Clamp(reviveLivesRestored, 1, effMax);
+            OnLivesChanged?.Invoke(Lives, effMax);
             OnReviveAccepted?.Invoke();
 
             if (EventManager.Instance != null)
@@ -757,11 +786,15 @@ namespace CatchTheFruit
 
         private void ClearActiveBombsWithSafePop()
         {
+            bool isCraving = CurrentMode == GameMode.Craving && CravingModeController.Instance != null;
             var snapshot = new List<FruitItem>(FruitItem.ActiveFruits);
             for (int i = 0; i < snapshot.Count; i++)
             {
                 FruitItem item = snapshot[i];
-                if (item == null || item.HasBeenHandled || !item.IsHazard) continue;
+                if (item == null || item.HasBeenHandled) continue;
+
+                bool isCravingWrong = isCraving && CravingModeController.Instance.ShouldExplodeOnBasketEnter(item);
+                if (!item.IsHazard && !isCravingWrong) continue;
 
                 Vector3 pos = item.transform.position;
                 if (vfxManager != null)
@@ -851,7 +884,7 @@ namespace CatchTheFruit
             }
 
             LastRunCoinsEarned = EconomyManager.Instance != null
-                ? EconomyManager.Instance.AwardRunCoins(Score)
+                ? EconomyManager.Instance.AwardRunCoins(Score, CurrentCoinMultiplier)
                 : 0;
             OnRunCoinsAwarded?.Invoke(LastRunCoinsEarned);
 

@@ -149,9 +149,21 @@ namespace CatchTheFruit
             return Mathf.Max(1, Mathf.FloorToInt(raw));
         }
 
+        public int CalculateRunCoins(int score, float coinMultiplier)
+        {
+            int baseCoins = CalculateRunCoins(score);
+            if (baseCoins <= 0) return 0;
+            return Mathf.Max(1, Mathf.RoundToInt(baseCoins * Mathf.Max(1f, coinMultiplier)));
+        }
+
         public int AwardRunCoins(int score)
         {
-            int earned = CalculateRunCoins(score);
+            return AwardRunCoins(score, 1f);
+        }
+
+        public int AwardRunCoins(int score, float coinMultiplier)
+        {
+            int earned = CalculateRunCoins(score, coinMultiplier);
             if (earned > 0)
             {
                 AddCoins(earned);

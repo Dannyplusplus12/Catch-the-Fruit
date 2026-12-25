@@ -126,7 +126,10 @@ namespace CatchTheFruit.Editor
                 "Assets/Sprites/Themes/Bg_SunburstMarket.png",
                 "Assets/Sprites/Themes/Bg_NeonArcade.png",
                 "Assets/Sprites/Themes/Bg_MangaZine.png",
-                "Assets/Sprites/Themes/Bg_MatchaBakery.png"
+                "Assets/Sprites/Themes/Bg_MatchaBakery.png",
+                "Assets/Sprites/Themes/Bg_ClayStudio.png",
+                "Assets/Sprites/Themes/Bg_StarlightJelly.png",
+                "Assets/Sprites/Themes/Bg_RibbonKawaii.png"
             };
             foreach (string path in themeBgs)
             {
@@ -136,10 +139,17 @@ namespace CatchTheFruit.Editor
                 }
             }
 
-            string pixelBg = "Assets/Sprites/Themes/Bg_PixelArcade.png";
-            if (File.Exists(Path.Combine(Application.dataPath, pixelBg.Substring("Assets/".Length))))
+            string[] pointThemeBgs =
             {
-                ConfigureSpriteImport(pixelBg, 187.5f, null, FilterMode.Point);
+                "Assets/Sprites/Themes/Bg_PixelArcade.png",
+                "Assets/Sprites/Themes/Bg_BlockyCraft.png"
+            };
+            foreach (string path in pointThemeBgs)
+            {
+                if (File.Exists(Path.Combine(Application.dataPath, path.Substring("Assets/".Length))))
+                {
+                    ConfigureSpriteImport(path, 187.5f, null, FilterMode.Point);
+                }
             }
 
             string[] baskets =
@@ -148,6 +158,9 @@ namespace CatchTheFruit.Editor
                 "Assets/Sprites/Themes/Basket_NeonArcade.png",
                 "Assets/Sprites/Themes/Basket_MangaZine.png",
                 "Assets/Sprites/Themes/Basket_MatchaBakery.png",
+                "Assets/Sprites/Themes/Basket_ClayStudio.png",
+                "Assets/Sprites/Themes/Basket_StarlightJelly.png",
+                "Assets/Sprites/Themes/Basket_RibbonKawaii.png",
                 "Assets/Sprites/Events/Basket_Gold.png",
                 "Assets/Sprites/Events/Basket_Feast.png"
             };
@@ -159,25 +172,41 @@ namespace CatchTheFruit.Editor
                 }
             }
 
-            string pixelBasket = "Assets/Sprites/Themes/Basket_PixelArcade.png";
-            if (File.Exists(Path.Combine(Application.dataPath, pixelBasket.Substring("Assets/".Length))))
+            string[] pointBaskets =
             {
-                ConfigureSpriteImport(pixelBasket, 200f, null, FilterMode.Point);
+                "Assets/Sprites/Themes/Basket_PixelArcade.png",
+                "Assets/Sprites/Themes/Basket_BlockyCraft.png",
+                "Assets/Sprites/Themes/BasketBack_BlockyCraft.png"
+            };
+            foreach (string path in pointBaskets)
+            {
+                if (File.Exists(Path.Combine(Application.dataPath, path.Substring("Assets/".Length))))
+                {
+                    ConfigureSpriteImport(path, 200f, null, FilterMode.Point);
+                }
             }
 
+            string[] bilinearFruitPacks = { "MatchaBakery", "ClayStudio", "StarlightJelly", "RibbonKawaii" };
+            string[] pointFruitPacks = { "PixelArcade", "BlockyCraft" };
             string[] fruitItems = { "Apple", "Banana", "Orange", "Watermelon", "Strawberry", "GoldenStarfruit", "Bomb", "HeartPickup" };
             foreach (string item in fruitItems)
             {
-                string matchaPath = $"Assets/Sprites/Themes/Fruits_MatchaBakery/{item}.png";
-                if (File.Exists(Path.Combine(Application.dataPath, matchaPath.Substring("Assets/".Length))))
+                foreach (string pack in bilinearFruitPacks)
                 {
-                    ConfigureSpriteImport(matchaPath, 100f, null, FilterMode.Bilinear);
+                    string packItemPath = $"Assets/Sprites/Themes/Fruits_{pack}/{item}.png";
+                    if (File.Exists(Path.Combine(Application.dataPath, packItemPath.Substring("Assets/".Length))))
+                    {
+                        ConfigureSpriteImport(packItemPath, 100f, null, FilterMode.Bilinear);
+                    }
                 }
 
-                string pixelPath = $"Assets/Sprites/Themes/Fruits_PixelArcade/{item}.png";
-                if (File.Exists(Path.Combine(Application.dataPath, pixelPath.Substring("Assets/".Length))))
+                foreach (string pack in pointFruitPacks)
                 {
-                    ConfigureSpriteImport(pixelPath, 100f, null, FilterMode.Point);
+                    string packItemPath = $"Assets/Sprites/Themes/Fruits_{pack}/{item}.png";
+                    if (File.Exists(Path.Combine(Application.dataPath, packItemPath.Substring("Assets/".Length))))
+                    {
+                        ConfigureSpriteImport(packItemPath, 100f, null, FilterMode.Point);
+                    }
                 }
             }
         }

@@ -26,6 +26,8 @@ namespace CatchTheFruit
         public List<RunTelemetryRecord> recentRuns = new List<RunTelemetryRecord>();
         public int bestScoreDoubleTap;
         public int bestScoreTimed30s;
+        public int bestScoreHardcore;
+        public int bestScoreCraving;
         public int consecutiveShortOrFailedRuns;
 
         // Monetization & Ad Propensity
@@ -450,6 +452,8 @@ namespace CatchTheFruit
             {
                 _data.bestScoreDoubleTap = Mathf.Max(_data.bestScoreDoubleTap, GameManager.Instance.GetBestScore(GameMode.DoubleTapSell));
                 _data.bestScoreTimed30s = Mathf.Max(_data.bestScoreTimed30s, GameManager.Instance.GetBestScore(GameMode.Timed30s));
+                _data.bestScoreHardcore = Mathf.Max(_data.bestScoreHardcore, GameManager.Instance.GetBestScore(GameMode.Hardcore));
+                _data.bestScoreCraving = Mathf.Max(_data.bestScoreCraving, GameManager.Instance.GetBestScore(GameMode.Craving));
             }
 
             if (EconomyManager.Instance != null)

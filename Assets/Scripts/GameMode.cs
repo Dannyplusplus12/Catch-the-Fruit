@@ -5,7 +5,10 @@ namespace CatchTheFruit
     public enum GameMode
     {
         DoubleTapSell = 0, // Default
-        Timed30s = 1
+        Timed30s = 1,
+        Hardcore = 2,
+        DailyOrder = 3,
+        Craving = 4
     }
 
     public struct DopamineTierStyle
@@ -26,7 +29,22 @@ namespace CatchTheFruit
             switch (mode)
             {
                 case GameMode.Timed30s: return "30s HARVEST";
+                case GameMode.Hardcore: return "HARDCORE";
+                case GameMode.DailyOrder: return "DAILY ORDER";
+                case GameMode.Craving: return "CRAVING";
                 default: return "DOUBLE-TAP SELL";
+            }
+        }
+
+        public static string GetShortCardTitle(GameMode mode)
+        {
+            switch (mode)
+            {
+                case GameMode.Timed30s: return "30S HARVEST";
+                case GameMode.Hardcore: return "HARDCORE";
+                case GameMode.DailyOrder: return "DAILY ORDER";
+                case GameMode.Craving: return "CRAVING";
+                default: return "DOUBLE-TAP";
             }
         }
 
@@ -35,6 +53,9 @@ namespace CatchTheFruit
             switch (mode)
             {
                 case GameMode.Timed30s: return "30s timer! Only fruits inside at 0.0s score";
+                case GameMode.Hardcore: return "1 HP • Fast pace from 0s • 2x Meta Coins!";
+                case GameMode.DailyOrder: return "Complete today's market order for a big coin bonus!";
+                case GameMode.Craving: return "Catch ONLY the target fruit • Wrong fruit explodes!";
                 default: return "Stack fruits & double-tap anywhere for combo cash-out!";
             }
         }
@@ -44,13 +65,31 @@ namespace CatchTheFruit
             switch (mode)
             {
                 case GameMode.Timed30s: return "BestScore_Timed30s";
+                case GameMode.Hardcore: return "BestScore_Hardcore";
+                case GameMode.DailyOrder: return "BestScore_DailyOrder";
+                case GameMode.Craving: return "BestScore_Craving";
                 default: return "BestScore_DoubleTapSell";
             }
         }
 
         public static bool UsesLives(GameMode mode)
         {
-            return mode == GameMode.DoubleTapSell;
+            switch (mode)
+            {
+                case GameMode.Timed30s:
+                    return false;
+                case GameMode.DoubleTapSell:
+                case GameMode.Hardcore:
+                case GameMode.DailyOrder:
+                case GameMode.Craving:
+                default:
+                    return true;
+            }
+        }
+
+        public static bool UsesDoubleTapSell(GameMode mode)
+        {
+            return mode != GameMode.Timed30s;
         }
 
         public static DopamineTierStyle GetDopamineStyle(int points, float multiplier = 1f)

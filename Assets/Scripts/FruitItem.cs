@@ -117,6 +117,12 @@ namespace CatchTheFruit
         public int GoldBonusCoins { get; private set; }
         public bool IsFeastFruit { get; private set; }
 
+        // Per-fruit Craving fairness states
+        public FruitType CravingTargetAtSpawn { get; private set; }
+        public bool HasCravingSpawnTarget { get; private set; }
+        public bool IsCravingGraceSafe { get; private set; }
+        public bool IsCravingApprovedInBasket { get; set; }
+
         private void Awake()
         {
             _rb = GetComponent<Rigidbody2D>();
@@ -172,6 +178,7 @@ namespace CatchTheFruit
             WasScatteredByBomb = false;
             ClearGoldBuff();
             ClearFeastFruit();
+            ClearCravingFlags();
 
             _runtimeBasePoints = _defaultBasePoints;
             _runtimeJuiceColor = _defaultJuiceColor;
@@ -373,8 +380,32 @@ namespace CatchTheFruit
             }
         }
 
+        public void StampCravingSpawnTarget(FruitType activeTarget)
+        {
+            CravingTargetAtSpawn = activeTarget;
+            HasCravingSpawnTarget = true;
+        }
+
+        public void MarkCravingSwitchGraceSafe()
+        {
+            IsCravingGraceSafe = true;
+        }
+
+        private void ClearCravingFlags()
+        {
+            HasCravingSpawnTarget = false;
+            IsCravingGraceSafe = false;
+            IsCravingApprovedInBasket = false;
+        }
+
         public void LaunchExplosion(Vector2 velocityBurst)
         {
+            if (IsCravingApprovedInBasket)
+            {
+                // Keep previously earned basket fruit safe from exploding if re-caught after a target switch
+                IsCravingGraceSafe = true;
+                IsCravingApprovedInBasket = false;
+            }
             WasScatteredByBomb = true;
             IsCounted = false;
             IsInBasketZone = false;
@@ -541,9 +572,22 @@ namespace CatchTheFruit
                 {
                     // In 30s Harvest, dropped or spilled fruits are simply lost — no lives / no early Game Over
                 }
-                else // DoubleTapSell
+                else if (gm.CurrentMode == GameMode.Craving)
                 {
-                    // In Double-Tap Sell, missed or spilled regular fruits (including unrecovered bomb-scattered fruits) cost 1 life;
+                    // In Craving, wrong fruits MUST be dodged (0 HP loss); ONLY dropped/spilled target fruits cost 1 life!
+                    bool wasSpilled = IsCounted || WasScatteredByBomb;
+                    bool feastNoPenalty = IsFeastFruit || (EventManager.Instance != null && EventManager.Instance.IsFeastNoPenaltyActive);
+                    if (!feastNoPenalty
+                        && !gm.IsReviveInvulnerable
+                        && CravingModeController.Instance != null
+                        && CravingModeController.Instance.ShouldDeductLifeOnKillZone(this, wasSpilled))
+                    {
+                        gm.RegisterMarketFruitLost(this, wasSpilled);
+                    }
+                }
+                else // DoubleTapSell, Hardcore, DailyOrder
+                {
+                    // Missed or spilled regular fruits (including unrecovered bomb-scattered fruits) cost 1 life;
                     // bonus Heart pickups, post-revive invulnerability, and FEAST fruits (even after FEAST ends) never deduct a life.
                     bool wasSpilled = IsCounted || WasScatteredByBomb;
                     bool feastNoPenalty = IsFeastFruit || (EventManager.Instance != null && EventManager.Instance.IsFeastNoPenaltyActive);
@@ -561,6 +605,7 @@ namespace CatchTheFruit
         {
             ClearGoldBuff();
             ClearFeastFruit();
+            ClearCravingFlags();
 
             if (_rb != null)
             {

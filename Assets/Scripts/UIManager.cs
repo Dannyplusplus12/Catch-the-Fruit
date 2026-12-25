@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
@@ -8,6 +9,20 @@ namespace CatchTheFruit
 {
     public class UIManager : MonoBehaviour
     {
+        [Serializable]
+        public class ModeCardBinding
+        {
+            public GameMode mode;
+            public UnityEngine.UI.Button button;
+            public RectTransform cardRect;
+            public UnityEngine.UI.Image backgroundImage;
+            public UnityEngine.UI.Image frameImage;
+            public TMPro.TextMeshProUGUI titleText;
+            public TMPro.TextMeshProUGUI subText;
+            public GameObject badgeRoot;
+            public TMPro.TextMeshProUGUI badgeText;
+        }
+
         [Header("Panels")]
         [SerializeField] private GameObject topBarPanel;
         [SerializeField] private GameObject mainMenuPanel;
@@ -35,6 +50,33 @@ namespace CatchTheFruit
         [SerializeField] private Sprite soundOnSprite;
         [SerializeField] private Sprite soundOffSprite;
 
+        [Header("Hardcore HUD Settings")]
+        [SerializeField] private float normalHeartSize = 64f;
+        [SerializeField] private float hardcoreSingleHeartSize = 86f;
+
+        [Header("Daily Order HUD & Claim Popup")]
+        [SerializeField] private RectTransform dailyOrderHudRoot;
+        [SerializeField] private UnityEngine.UI.Image dailyOrderHudBg;
+        [SerializeField] private TMPro.TextMeshProUGUI dailyOrderHudText;
+        [SerializeField] private RectTransform dailyOrderHudFillRect;
+        [SerializeField] private GameObject dailyRewardPopupPanel;
+        [SerializeField] private TMPro.TextMeshProUGUI dailyPopupMissionText;
+        [SerializeField] private TMPro.TextMeshProUGUI dailyPopupCoinsText;
+        [SerializeField] private UnityEngine.UI.Button dailyClaimButton;
+        [SerializeField] private UnityEngine.UI.Button dailyClaim2xAdButton;
+        [SerializeField] private TMPro.TextMeshProUGUI dailyClaim2xLabel;
+        [SerializeField] private UnityEngine.UI.Button dailyPopupCloseButton;
+
+        [Header("Craving Target HUD")]
+        [SerializeField] private RectTransform cravingHudRoot;
+        [SerializeField] private UnityEngine.UI.Image cravingHudBg;
+        [SerializeField] private UnityEngine.UI.Image cravingHudGlowFrame;
+        [SerializeField] private UnityEngine.UI.Image cravingTargetIcon;
+        [SerializeField] private TMPro.TextMeshProUGUI cravingHeaderText;
+        [SerializeField] private TMPro.TextMeshProUGUI cravingFruitNameText;
+        [SerializeField] private RectTransform cravingTimerFillRect;
+        [SerializeField] private UnityEngine.UI.Image cravingTimerFillImage;
+
         [Header("Dopamine Score & HUD Particle FX")]
         [SerializeField] private RectTransform hudFxLayer;
         [SerializeField] private Sprite coinParticleSprite;
@@ -47,8 +89,14 @@ namespace CatchTheFruit
         [SerializeField] private RectTransform basketMenuAnchorRect;
         [SerializeField] private UnityEngine.UI.Button doubleTapSellModeButton;
         [SerializeField] private TMPro.TextMeshProUGUI doubleTapSellBestText;
+        [SerializeField] private TMPro.TextMeshProUGUI playButtonModeTagText;
+        [SerializeField] private GameObject playButton2xBadge;
         [SerializeField] private UnityEngine.UI.Button timed30sModeButton;
         [SerializeField] private TMPro.TextMeshProUGUI timed30sBestText;
+        [SerializeField] private RectTransform modeSelectorDeckRect;
+        [SerializeField] private ModeCardBinding[] modeCards;
+        [SerializeField] private TMPro.TextMeshProUGUI selectedModeInfoText;
+        [SerializeField] private UnityEngine.UI.Button menuClaimDailyButton;
         [SerializeField] private RectTransform menuHintRect;
         [SerializeField] private CanvasGroup topBarCanvasGroup;
 
@@ -65,6 +113,7 @@ namespace CatchTheFruit
         [SerializeField] private GameObject newBestBadge;
         [SerializeField] private GameObject gameOverCoinsRow;
         [SerializeField] private TMPro.TextMeshProUGUI gameOverCoinsEarnedText;
+        [SerializeField] private GameObject gameOverHardcore2xBadge;
         [SerializeField] private UnityEngine.UI.Button playAgainButton;
         [SerializeField] private UnityEngine.UI.Button gameOverShopButton;
         [SerializeField] private UnityEngine.UI.Button gameOverMenuButton;
@@ -88,6 +137,7 @@ namespace CatchTheFruit
         private Vector2 _playBtnBasePos;
         private Vector2 _timedBtnBasePos;
         private Vector2 _shopBtnBasePos;
+        private Vector2 _modeDeckBasePos;
         private Vector2 _hintBasePos;
         private Vector2 _topBarBasePos;
         private float _playBtnBaseTilt = -6f;
@@ -102,6 +152,7 @@ namespace CatchTheFruit
         private CanvasGroup _playBtnCG;
         private CanvasGroup _timedBtnCG;
         private CanvasGroup _shopBtnCG;
+        private CanvasGroup _modeDeckCG;
         private CanvasGroup _hintCG;
         private bool _isMenuExiting;
         private Coroutine _menuExitCoroutine;
@@ -131,13 +182,19 @@ namespace CatchTheFruit
         private Color _starburstColor = new Color(1.00f, 0.88f, 0.22f, 1f);
 
         private float _comboPunchTimer;
+        private float _dailyHudPunchTimer;
+        private float _cravingSwitchPunchTimer;
         private int _lastLives = 3;
+        private int _lastMaxLives = 3;
         private float _heartShakeTimer;
         private int _healedHeartPulseIndex = -1;
         private float _healedHeartPulseTimer;
         private bool _timerUrgent;
         private bool _subscribed;
         private bool _audioSubscribed;
+        private bool _dailySubscribed;
+        private bool _cravingSubscribed;
+        private bool _adsSubscribed;
 
         // Lightweight pooled UI particle images for flying coins/stars & hearts
         private readonly Queue<UnityEngine.UI.Image> _fxImagePool = new Queue<UnityEngine.UI.Image>();
@@ -193,6 +250,11 @@ namespace CatchTheFruit
                 scoreStarburstImage.color = c;
             }
 
+            if (dailyRewardPopupPanel != null)
+            {
+                dailyRewardPopupPanel.SetActive(false);
+            }
+
             WireButtons();
         }
 
@@ -236,6 +298,12 @@ namespace CatchTheFruit
                 _shopBtnCG = GetOrAddCanvasGroup(_shopBtnRect.gameObject);
             }
 
+            if (modeSelectorDeckRect != null)
+            {
+                _modeDeckBasePos = modeSelectorDeckRect.anchoredPosition;
+                _modeDeckCG = GetOrAddCanvasGroup(modeSelectorDeckRect.gameObject);
+            }
+
             if (menuHintRect != null)
             {
                 _hintBasePos = menuHintRect.anchoredPosition;
@@ -267,6 +335,7 @@ namespace CatchTheFruit
         {
             TrySubscribe();
             TrySubscribeAudio();
+            TrySubscribeModeSystems();
             ThemeManager.OnThemeChanged += HandleThemeChanged;
             RefreshThemeChipLabel();
         }
@@ -279,6 +348,8 @@ namespace CatchTheFruit
         private void HandleThemeChanged(ThemeDefinition theme)
         {
             RefreshThemeChipLabel();
+            RefreshModeCardsVisuals();
+            RefreshCravingHudVisuals();
         }
 
         private void RefreshThemeChipLabel()
@@ -295,6 +366,7 @@ namespace CatchTheFruit
         {
             TrySubscribe();
             TrySubscribeAudio();
+            TrySubscribeModeSystems();
             SyncInitialState();
         }
 
@@ -319,14 +391,76 @@ namespace CatchTheFruit
             {
                 AudioManager.Instance.OnMuteChanged -= HandleMuteChanged;
             }
+
+            if (DailyOrderManager.Instance != null && _dailySubscribed)
+            {
+                DailyOrderManager.Instance.OnDailyOrderStateChanged -= HandleDailyOrderStateChanged;
+                DailyOrderManager.Instance.OnDailyOrderCompletedJustNow -= HandleDailyOrderCompletedJustNow;
+            }
+
+            if (CravingModeController.Instance != null && _cravingSubscribed)
+            {
+                CravingModeController.Instance.OnTargetFruitChanged -= HandleCravingTargetChanged;
+            }
+
+            if (AdManager.Instance != null && _adsSubscribed)
+            {
+                AdManager.Instance.OnAdReadinessChanged -= RefreshDailyPopupAdButton;
+            }
         }
 
         private void WireButtons()
         {
+            bool hasModeDeck = modeCards != null && modeCards.Length > 0;
+
             if (doubleTapSellModeButton != null)
-                doubleTapSellModeButton.onClick.AddListener(() => GameManager.Instance?.StartGame(GameMode.DoubleTapSell));
-            if (timed30sModeButton != null)
+            {
+                doubleTapSellModeButton.onClick.AddListener(() =>
+                {
+                    if (GameManager.Instance == null) return;
+                    if (hasModeDeck)
+                        GameManager.Instance.StartGame(GameManager.Instance.CurrentMode);
+                    else
+                        GameManager.Instance.StartGame(GameMode.DoubleTapSell);
+                });
+            }
+
+            if (timed30sModeButton != null && !hasModeDeck)
+            {
                 timed30sModeButton.onClick.AddListener(() => GameManager.Instance?.StartGame(GameMode.Timed30s));
+            }
+
+            if (hasModeDeck)
+            {
+                for (int i = 0; i < modeCards.Length; i++)
+                {
+                    ModeCardBinding card = modeCards[i];
+                    if (card == null || card.button == null) continue;
+                    GameMode targetMode = card.mode;
+                    card.button.onClick.RemoveAllListeners();
+                    card.button.onClick.AddListener(() => OnModeCardClicked(targetMode));
+                }
+            }
+
+            if (menuClaimDailyButton != null)
+            {
+                menuClaimDailyButton.onClick.AddListener(OpenDailyRewardPopup);
+            }
+
+            if (dailyClaimButton != null)
+            {
+                dailyClaimButton.onClick.AddListener(() => ExecuteDailyClaim(false));
+            }
+
+            if (dailyClaim2xAdButton != null)
+            {
+                dailyClaim2xAdButton.onClick.AddListener(OnDailyClaim2xAdClicked);
+            }
+
+            if (dailyPopupCloseButton != null)
+            {
+                dailyPopupCloseButton.onClick.AddListener(CloseDailyRewardPopup);
+            }
 
             if (pauseButton != null)
                 pauseButton.onClick.AddListener(() => GameManager.Instance?.TogglePause());
@@ -359,6 +493,30 @@ namespace CatchTheFruit
                 reviveSkipButton.onClick.AddListener(() => GameManager.Instance?.DeclineRevive());
         }
 
+        private void OnModeCardClicked(GameMode targetMode)
+        {
+            var gm = GameManager.Instance;
+            if (gm == null) return;
+
+            if (gm.CurrentMode == targetMode)
+            {
+                // Second tap on the already-selected mode card launches immediately!
+                if (targetMode == GameMode.DailyOrder
+                    && DailyOrderManager.Instance != null
+                    && DailyOrderManager.Instance.CanClaimReward)
+                {
+                    OpenDailyRewardPopup();
+                    return;
+                }
+                gm.StartGame(targetMode);
+            }
+            else
+            {
+                AudioManager.Instance?.PlayStickerTap();
+                gm.SelectMode(targetMode);
+            }
+        }
+
         private void TrySubscribe()
         {
             if (_subscribed) return;
@@ -386,6 +544,28 @@ namespace CatchTheFruit
             HandleMuteChanged(AudioManager.Instance.IsMuted);
         }
 
+        private void TrySubscribeModeSystems()
+        {
+            if (!_dailySubscribed && DailyOrderManager.Instance != null)
+            {
+                DailyOrderManager.Instance.OnDailyOrderStateChanged += HandleDailyOrderStateChanged;
+                DailyOrderManager.Instance.OnDailyOrderCompletedJustNow += HandleDailyOrderCompletedJustNow;
+                _dailySubscribed = true;
+            }
+
+            if (!_cravingSubscribed && CravingModeController.Instance != null)
+            {
+                CravingModeController.Instance.OnTargetFruitChanged += HandleCravingTargetChanged;
+                _cravingSubscribed = true;
+            }
+
+            if (!_adsSubscribed && AdManager.Instance != null)
+            {
+                AdManager.Instance.OnAdReadinessChanged += RefreshDailyPopupAdButton;
+                _adsSubscribed = true;
+            }
+        }
+
         private void SyncInitialState()
         {
             var gm = GameManager.Instance;
@@ -404,6 +584,9 @@ namespace CatchTheFruit
             HandleBasketCountChanged(gm.BasketFruitCount);
             HandleGameStateChanged(gm.CurrentState);
             RefreshMenuBestScores();
+            RefreshModeCardsVisuals();
+            RefreshDailyOrderHud();
+            RefreshCravingHudVisuals();
 
             if (AudioManager.Instance != null)
             {
@@ -487,6 +670,13 @@ namespace CatchTheFruit
             }
             if (_shopBtnCG != null) _shopBtnCG.alpha = 1f;
 
+            if (modeSelectorDeckRect != null)
+            {
+                modeSelectorDeckRect.anchoredPosition = _modeDeckBasePos;
+                modeSelectorDeckRect.localScale = Vector3.one;
+            }
+            if (_modeDeckCG != null) _modeDeckCG.alpha = 1f;
+
             if (menuHintRect != null)
             {
                 menuHintRect.anchoredPosition = _hintBasePos;
@@ -525,7 +715,10 @@ namespace CatchTheFruit
             Vector3 playStartScale = _playBtnRect != null ? _playBtnRect.localScale : Vector3.one;
             Vector2 timedStart = _timedBtnRect != null ? _timedBtnRect.anchoredPosition : _timedBtnBasePos;
             Vector2 shopStart = _shopBtnRect != null ? _shopBtnRect.anchoredPosition : _shopBtnBasePos;
+            Vector2 deckStart = modeSelectorDeckRect != null ? modeSelectorDeckRect.anchoredPosition : _modeDeckBasePos;
             Vector2 hintStart = menuHintRect != null ? menuHintRect.anchoredPosition : _hintBasePos;
+            bool shopInsideDeck = _shopBtnRect != null && modeSelectorDeckRect != null && _shopBtnRect.IsChildOf(modeSelectorDeckRect);
+            bool timedInsideDeck = _timedBtnRect != null && modeSelectorDeckRect != null && _timedBtnRect.IsChildOf(modeSelectorDeckRect);
 
             float elapsed = 0f;
             while (elapsed < duration)
@@ -549,6 +742,13 @@ namespace CatchTheFruit
                 }
                 if (_sunburstCG != null) _sunburstCG.alpha = 1f - Mathf.Clamp01(u * 1.4f);
 
+                if (modeSelectorDeckRect != null)
+                {
+                    modeSelectorDeckRect.anchoredPosition = deckStart + new Vector2(-520f * easeOut, 30f * easeOut);
+                    modeSelectorDeckRect.localScale = Vector3.one * Mathf.Lerp(1f, 0.88f, easeOut);
+                }
+                if (_modeDeckCG != null) _modeDeckCG.alpha = fade;
+
                 if (_playBtnRect != null)
                 {
                     _playBtnRect.anchoredPosition = playStart + new Vector2(-560f * easeOut, 40f * easeOut);
@@ -557,21 +757,21 @@ namespace CatchTheFruit
                 }
                 if (_playBtnCG != null) _playBtnCG.alpha = fade;
 
-                if (_timedBtnRect != null)
+                if (_timedBtnRect != null && !timedInsideDeck)
                 {
                     _timedBtnRect.anchoredPosition = timedStart + new Vector2(-420f * easeOut, -300f * easeIn);
                     _timedBtnRect.localRotation = Quaternion.Euler(0f, 0f, _timedBtnBaseTilt - 10f * easeOut);
                     _timedBtnRect.localScale = Vector3.one * Mathf.Lerp(1f, 0.85f, easeOut);
                 }
-                if (_timedBtnCG != null) _timedBtnCG.alpha = fade;
+                if (_timedBtnCG != null && !timedInsideDeck) _timedBtnCG.alpha = fade;
 
-                if (_shopBtnRect != null)
+                if (_shopBtnRect != null && !shopInsideDeck)
                 {
                     _shopBtnRect.anchoredPosition = shopStart + new Vector2(420f * easeOut, -300f * easeIn);
                     _shopBtnRect.localRotation = Quaternion.Euler(0f, 0f, _shopBtnBaseTilt + 10f * easeOut);
                     _shopBtnRect.localScale = Vector3.one * Mathf.Lerp(1f, 0.85f, easeOut);
                 }
-                if (_shopBtnCG != null) _shopBtnCG.alpha = fade;
+                if (_shopBtnCG != null && !shopInsideDeck) _shopBtnCG.alpha = fade;
 
                 if (menuHintRect != null)
                 {
@@ -652,6 +852,8 @@ namespace CatchTheFruit
 
         private void Update()
         {
+            TrySubscribeModeSystems();
+
             float t = Time.unscaledTime;
             float udt = Time.unscaledDeltaTime;
 
@@ -663,8 +865,8 @@ namespace CatchTheFruit
             {
                 if (titleLogoRect != null)
                 {
-                    float bobY = Mathf.Sin(t * 2.5f) * 10f;
-                    float tilt = Mathf.Sin(t * 1.65f) * 2.0f;
+                    float bobY = Mathf.Sin(t * 2.5f) * 8f;
+                    float tilt = Mathf.Sin(t * 1.65f) * 1.8f;
                     titleLogoRect.anchoredPosition = _titleBaseAnchoredPos + new Vector2(0f, bobY);
                     titleLogoRect.localRotation = Quaternion.Euler(0f, 0f, tilt);
                 }
@@ -681,17 +883,8 @@ namespace CatchTheFruit
                     _playBtnRect.localRotation = Quaternion.Euler(0f, 0f, _playBtnBaseTilt + Mathf.Sin(t * 1.8f) * 0.8f);
                 }
 
-                if (_timedBtnRect != null)
-                {
-                    float sway = _timedBtnBaseTilt + Mathf.Sin(t * 2.0f + 0.6f) * 1.0f;
-                    _timedBtnRect.localRotation = Quaternion.Euler(0f, 0f, sway);
-                }
-
-                if (_shopBtnRect != null)
-                {
-                    float sway = _shopBtnBaseTilt + Mathf.Sin(t * 1.9f + 2.2f) * 1.0f;
-                    _shopBtnRect.localRotation = Quaternion.Euler(0f, 0f, sway);
-                }
+                // Gentle pulse on active mode card & Daily Order attention badge
+                AnimateModeCardsIdle(t);
 
                 // Keep basket locked beside PLAY button if viewport aspect changes in Editor/mobile
                 if (_lastMenuScreenSize.x != Screen.width || _lastMenuScreenSize.y != Screen.height)
@@ -701,12 +894,20 @@ namespace CatchTheFruit
                 }
 
                 var kb = Keyboard.current;
-                if (kb != null)
+                if (kb != null && GameManager.Instance != null)
                 {
-                    if (kb.digit1Key.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)
-                        GameManager.Instance?.StartGame(GameMode.DoubleTapSell);
+                    if (kb.enterKey.wasPressedThisFrame)
+                        GameManager.Instance.StartGame(GameManager.Instance.CurrentMode);
+                    else if (kb.digit1Key.wasPressedThisFrame)
+                        OnModeCardClicked(GameMode.DoubleTapSell);
                     else if (kb.digit2Key.wasPressedThisFrame)
-                        GameManager.Instance?.StartGame(GameMode.Timed30s);
+                        OnModeCardClicked(GameMode.Timed30s);
+                    else if (kb.digit3Key.wasPressedThisFrame)
+                        OnModeCardClicked(GameMode.Hardcore);
+                    else if (kb.digit4Key.wasPressedThisFrame)
+                        OnModeCardClicked(GameMode.DailyOrder);
+                    else if (kb.digit5Key.wasPressedThisFrame)
+                        OnModeCardClicked(GameMode.Craving);
                 }
             }
 
@@ -738,13 +939,16 @@ namespace CatchTheFruit
                 else
                 {
                     var gm = GameManager.Instance;
-                    float heat = (gm != null && gm.CurrentMode == GameMode.DoubleTapSell)
+                    float heat = (gm != null && GameModeInfo.UsesDoubleTapSell(gm.CurrentMode))
                         ? Mathf.Clamp01(gm.BasketFruitCount / 5f)
                         : 0.2f;
                     float pulse = 1f + Mathf.Sin(t * Mathf.Lerp(4.5f, 9.5f, heat)) * Mathf.Lerp(0.025f, 0.065f, heat);
                     comboBadgeRoot.transform.localScale = Vector3.one * pulse;
                 }
             }
+
+            // Live HUD updates for DailyOrder & Craving (auto-shifts below ActiveEventPill when an event is running)
+            UpdateModeSpecificGameplayHuds(t, udt);
 
             // New Best badge pulse
             if (newBestBadge != null && newBestBadge.activeSelf)
@@ -753,8 +957,8 @@ namespace CatchTheFruit
                 newBestBadge.transform.localScale = Vector3.one * s;
             }
 
-            // Heart loss wobble & Heart heal celebratory pop
-            UpdateHeartsAnimation(udt);
+            // Heart loss wobble, Hardcore 1-HP heartbeat & Heart heal celebratory pop
+            UpdateHeartsAnimation(t, udt);
 
             // Second Chance? 5-second radial countdown ring (pauses automatically while ad is playing)
             if (_revivePromptActive)
@@ -783,6 +987,157 @@ namespace CatchTheFruit
                     {
                         _revivePromptActive = false;
                         GameManager.Instance?.DeclineRevive();
+                    }
+                }
+            }
+        }
+
+        private void AnimateModeCardsIdle(float t)
+        {
+            if (modeCards == null) return;
+            GameMode selected = GameManager.Instance != null ? GameManager.Instance.CurrentMode : GameMode.DoubleTapSell;
+
+            for (int i = 0; i < modeCards.Length; i++)
+            {
+                ModeCardBinding card = modeCards[i];
+                if (card == null || card.cardRect == null) continue;
+
+                bool isSelected = card.mode == selected;
+                float targetScale = isSelected ? (1.055f + Mathf.Sin(t * 4.2f) * 0.02f) : 0.985f;
+                card.cardRect.localScale = Vector3.Lerp(card.cardRect.localScale, Vector3.one * targetScale, Time.unscaledDeltaTime * 14f);
+
+                if (card.badgeRoot != null && card.badgeRoot.activeSelf)
+                {
+                    float badgePulse = 1f + Mathf.Sin(t * 6.5f + i) * 0.075f;
+                    card.badgeRoot.transform.localScale = Vector3.one * badgePulse;
+                }
+            }
+        }
+
+        private void UpdateModeSpecificGameplayHuds(float t, float udt)
+        {
+            var gm = GameManager.Instance;
+            bool isGameplayHudVisible = gm != null
+                && (gm.CurrentState == GameState.Playing
+                    || gm.CurrentState == GameState.Paused
+                    || gm.CurrentState == GameState.RevivePrompt
+                    || gm.CurrentState == GameState.ReviveCountdown);
+
+            bool eventPillShowing = EventManager.Instance != null && EventManager.Instance.IsEventActive;
+            float baseHudY = eventPillShowing ? -328f : -252f;
+
+            // 1. DAILY ORDER HUD Pill
+            if (dailyOrderHudRoot != null)
+            {
+                bool showDailyHud = isGameplayHudVisible && gm.CurrentMode == GameMode.DailyOrder;
+                if (dailyOrderHudRoot.gameObject.activeSelf != showDailyHud)
+                {
+                    dailyOrderHudRoot.gameObject.SetActive(showDailyHud);
+                    if (showDailyHud) RefreshDailyOrderHud();
+                }
+
+                if (showDailyHud)
+                {
+                    Vector2 curPos = dailyOrderHudRoot.anchoredPosition;
+                    curPos.y = Mathf.Lerp(curPos.y, baseHudY, udt * 14f);
+                    dailyOrderHudRoot.anchoredPosition = curPos;
+
+                    if (_dailyHudPunchTimer > 0f)
+                    {
+                        _dailyHudPunchTimer = Mathf.Max(0f, _dailyHudPunchTimer - udt * 3.8f);
+                        float s = 1f + Mathf.Sin(_dailyHudPunchTimer * Mathf.PI) * 0.22f;
+                        dailyOrderHudRoot.localScale = Vector3.one * s;
+                    }
+                    else
+                    {
+                        dailyOrderHudRoot.localScale = Vector3.one;
+                    }
+                }
+            }
+
+            // 2. CRAVING Target Fruit HUD Card
+            if (cravingHudRoot != null)
+            {
+                bool showCravingHud = isGameplayHudVisible && gm.CurrentMode == GameMode.Craving;
+                if (cravingHudRoot.gameObject.activeSelf != showCravingHud)
+                {
+                    cravingHudRoot.gameObject.SetActive(showCravingHud);
+                    if (showCravingHud) RefreshCravingHudVisuals();
+                }
+
+                if (showCravingHud && CravingModeController.Instance != null)
+                {
+                    var craving = CravingModeController.Instance;
+                    Vector2 curPos = cravingHudRoot.anchoredPosition;
+                    curPos.y = Mathf.Lerp(curPos.y, baseHudY, udt * 14f);
+                    cravingHudRoot.anchoredPosition = curPos;
+
+                    if (cravingTimerFillRect != null)
+                    {
+                        cravingTimerFillRect.anchorMax = new Vector2(craving.NormalizedCycleRemaining, 1f);
+                    }
+
+                    Color fruitAccent = CravingModeController.GetFruitAccentColor(craving.CurrentTargetFruit);
+                    bool warning = craving.IsWarningBlinking;
+
+                    if (warning)
+                    {
+                        // Gentle warning blink in the final 2.0s before target switches
+                        float blink = 0.36f + 0.64f * (0.5f + 0.5f * Mathf.Sin(t * 18f));
+                        if (cravingTargetIcon != null)
+                        {
+                            Color ic = Color.white;
+                            ic.a = blink;
+                            cravingTargetIcon.color = ic;
+                            float iconWiggle = 1.06f + Mathf.Sin(t * 20f) * 0.08f;
+                            cravingTargetIcon.rectTransform.localScale = Vector3.one * iconWiggle;
+                        }
+                        if (cravingHudGlowFrame != null)
+                        {
+                            Color fc = Color.Lerp(fruitAccent, Color.white, 0.5f + 0.5f * Mathf.Sin(t * 18f));
+                            cravingHudGlowFrame.color = fc;
+                        }
+                        if (cravingHeaderText != null)
+                        {
+                            cravingHeaderText.text = "SWITCHING SOON!";
+                            cravingHeaderText.color = new Color(1.00f, 0.88f, 0.22f, 1f);
+                        }
+                    }
+                    else
+                    {
+                        if (cravingTargetIcon != null)
+                        {
+                            cravingTargetIcon.color = Color.white;
+                            float idleBob = 1.0f + Mathf.Sin(t * 5.2f) * 0.05f;
+                            cravingTargetIcon.rectTransform.localScale = Vector3.one * idleBob;
+                        }
+                        if (cravingHudGlowFrame != null)
+                        {
+                            cravingHudGlowFrame.color = Color.Lerp(fruitAccent, Color.white, 0.22f);
+                        }
+                        if (cravingHeaderText != null)
+                        {
+                            cravingHeaderText.text = craving.IsInGracePeriod ? "NEW TARGET!" : "ONLY CATCH";
+                            cravingHeaderText.color = new Color(1.00f, 0.94f, 0.68f, 1f);
+                        }
+                    }
+
+                    if (cravingTimerFillImage != null)
+                    {
+                        cravingTimerFillImage.color = warning
+                            ? new Color(1.00f, 0.42f, 0.16f, 1f)
+                            : Color.Lerp(fruitAccent, Color.white, 0.25f);
+                    }
+
+                    if (_cravingSwitchPunchTimer > 0f)
+                    {
+                        _cravingSwitchPunchTimer = Mathf.Max(0f, _cravingSwitchPunchTimer - udt * 3.5f);
+                        float s = 1f + Mathf.Sin(_cravingSwitchPunchTimer * Mathf.PI) * 0.34f;
+                        cravingHudRoot.localScale = Vector3.one * s;
+                    }
+                    else
+                    {
+                        cravingHudRoot.localScale = Vector3.one;
                     }
                 }
             }
@@ -879,9 +1234,16 @@ namespace CatchTheFruit
             }
         }
 
-        private void UpdateHeartsAnimation(float udt)
+        private void UpdateHeartsAnimation(float t, float udt)
         {
             if (heartImages == null) return;
+
+            var gm = GameManager.Instance;
+            bool isHardcoreSingleHeart = gm != null
+                && gm.CurrentMode == GameMode.Hardcore
+                && _lastMaxLives == 1
+                && gm.CurrentState == GameState.Playing
+                && _lastLives > 0;
 
             if (_heartShakeTimer > 0f)
             {
@@ -889,7 +1251,7 @@ namespace CatchTheFruit
                 float wobble = 1f + Mathf.Sin(_heartShakeTimer * Mathf.PI * 2f) * 0.14f;
                 for (int i = 0; i < heartImages.Length; i++)
                 {
-                    if (heartImages[i] != null)
+                    if (heartImages[i] != null && heartImages[i].gameObject.activeSelf)
                         heartImages[i].rectTransform.localScale = Vector3.one * wobble;
                 }
             }
@@ -899,11 +1261,19 @@ namespace CatchTheFruit
                 float pop = 1f + Mathf.Sin(_healedHeartPulseTimer * Mathf.PI) * 0.48f;
                 for (int i = 0; i < heartImages.Length; i++)
                 {
-                    if (heartImages[i] == null) continue;
+                    if (heartImages[i] == null || !heartImages[i].gameObject.activeSelf) continue;
                     heartImages[i].rectTransform.localScale = (i == _healedHeartPulseIndex)
                         ? Vector3.one * pop
                         : Vector3.one;
                 }
+            }
+            else if (isHardcoreSingleHeart && heartImages.Length > 0 && heartImages[0] != null)
+            {
+                // Distinct lub-dub life-or-death heartbeat pulse for Hardcore's 1 giant heart!
+                float phase = (t * 1.45f) % 1f;
+                float beat1 = Mathf.Exp(-Mathf.Pow((phase - 0.12f) / 0.055f, 2f)) * 0.20f;
+                float beat2 = Mathf.Exp(-Mathf.Pow((phase - 0.28f) / 0.065f, 2f)) * 0.12f;
+                heartImages[0].rectTransform.localScale = Vector3.one * (1f + beat1 + beat2);
             }
             else
             {
@@ -1013,14 +1383,14 @@ namespace CatchTheFruit
             rt.localScale = Vector3.one * 0.4f;
 
             // Curved Bezier control point for juicy outward fan -> homing arc into Score plaque
-            float spreadAngle = Mathf.Lerp(-1.35f, 1.35f, total > 1 ? (float)index / (total - 1) : 0.5f) + Random.Range(-0.25f, 0.25f);
-            float scatterRadius = Random.Range(110f, 220f);
+            float spreadAngle = Mathf.Lerp(-1.35f, 1.35f, total > 1 ? (float)index / (total - 1) : 0.5f) + UnityEngine.Random.Range(-0.25f, 0.25f);
+            float scatterRadius = UnityEngine.Random.Range(110f, 220f);
             Vector2 midControl = Vector2.Lerp(startLocal, targetLocal, 0.38f)
                 + new Vector2(Mathf.Sin(spreadAngle) * scatterRadius, Mathf.Cos(spreadAngle) * 120f + 90f);
 
-            float duration = Random.Range(0.36f, 0.50f);
+            float duration = UnityEngine.Random.Range(0.36f, 0.50f);
             float elapsed = 0f;
-            float spinSpeed = Random.Range(-420f, 420f);
+            float spinSpeed = UnityEngine.Random.Range(-420f, 420f);
 
             while (elapsed < duration)
             {
@@ -1063,7 +1433,7 @@ namespace CatchTheFruit
 
             Vector2 startLocal = WorldToFxLocalPos(worldOrigin);
             Vector2 targetLocal = RectToFxLocalPos(targetHeartRt);
-            Vector2 control = Vector2.Lerp(startLocal, targetLocal, 0.5f) + new Vector2(Random.Range(-140f, 140f), 190f);
+            Vector2 control = Vector2.Lerp(startLocal, targetLocal, 0.5f) + new Vector2(UnityEngine.Random.Range(-140f, 140f), 190f);
 
             rt.anchoredPosition = startLocal;
             rt.localScale = Vector3.one * 0.55f;
@@ -1150,17 +1520,317 @@ namespace CatchTheFruit
         }
 
         // ------------------------------------------------------------------
-        // Event Handlers
+        // Mode Cards, Daily Order & Craving Handlers
         // ------------------------------------------------------------------
+        private void HandleDailyOrderStateChanged()
+        {
+            _dailyHudPunchTimer = 1f;
+            RefreshDailyOrderHud();
+            RefreshMenuBestScores();
+            RefreshModeCardsVisuals();
+        }
+
+        private void HandleDailyOrderCompletedJustNow(DailyOrderSpec spec)
+        {
+            _dailyHudPunchTimer = 1f;
+            RefreshDailyOrderHud();
+            RefreshModeCardsVisuals();
+        }
+
+        private void HandleCravingTargetChanged(FruitType newTarget, bool isInitial)
+        {
+            _cravingSwitchPunchTimer = isInitial ? 0.5f : 1.0f;
+            RefreshCravingHudVisuals();
+        }
+
+        private void RefreshDailyOrderHud()
+        {
+            var dom = DailyOrderManager.Instance;
+            if (dom == null) return;
+
+            if (dailyOrderHudText != null)
+            {
+                dailyOrderHudText.text = dom.GetHudPillText();
+                dailyOrderHudText.color = dom.IsCompleted
+                    ? new Color(1.00f, 0.96f, 0.52f, 1f)
+                    : Color.white;
+            }
+
+            if (dailyOrderHudFillRect != null)
+            {
+                dailyOrderHudFillRect.anchorMax = new Vector2(dom.NormalizedProgress, 1f);
+            }
+
+            if (dailyOrderHudBg != null)
+            {
+                dailyOrderHudBg.color = dom.IsCompleted
+                    ? new Color(0.08f, 0.56f, 0.30f, 0.98f)
+                    : new Color(0.08f, 0.11f, 0.18f, 0.96f);
+            }
+        }
+
+        private void RefreshCravingHudVisuals()
+        {
+            var craving = CravingModeController.Instance;
+            if (craving == null) return;
+
+            FruitType target = craving.CurrentTargetFruit;
+            Color accent = CravingModeController.GetFruitAccentColor(target);
+
+            if (cravingTargetIcon != null)
+            {
+                Sprite sp = craving.GetFruitSprite(target);
+                if (sp != null) cravingTargetIcon.sprite = sp;
+            }
+
+            if (cravingFruitNameText != null)
+            {
+                cravingFruitNameText.text = CravingModeController.GetFruitShortName(target);
+                cravingFruitNameText.color = Color.Lerp(accent, Color.white, 0.28f);
+            }
+
+            if (cravingHudGlowFrame != null)
+            {
+                cravingHudGlowFrame.color = Color.Lerp(accent, Color.white, 0.20f);
+            }
+
+            if (cravingHudBg != null)
+            {
+                Color deepSurface = new Color(0.07f, 0.08f, 0.14f, 0.96f);
+                cravingHudBg.color = Color.Lerp(deepSurface, accent, 0.16f);
+            }
+        }
+
+        public void OpenDailyRewardPopup()
+        {
+            var dom = DailyOrderManager.Instance;
+            if (dom == null || !dom.CanClaimReward || dailyRewardPopupPanel == null) return;
+
+            if (dailyPopupMissionText != null)
+            {
+                dailyPopupMissionText.text = dom.GetShortGoalLabel(dom.TargetValue);
+            }
+
+            if (dailyPopupCoinsText != null)
+            {
+                dailyPopupCoinsText.text = $"+{dom.RewardCoins:N0} COINS";
+            }
+
+            RefreshDailyPopupAdButton();
+            dailyRewardPopupPanel.SetActive(true);
+            dailyRewardPopupPanel.transform.SetAsLastSibling();
+        }
+
+        public void CloseDailyRewardPopup()
+        {
+            if (dailyRewardPopupPanel != null)
+            {
+                dailyRewardPopupPanel.SetActive(false);
+            }
+        }
+
+        private void RefreshDailyPopupAdButton()
+        {
+            if (dailyClaim2xAdButton == null) return;
+            var dom = DailyOrderManager.Instance;
+            bool adReady = AdManager.Instance != null && AdManager.Instance.IsRewardedAdReady();
+            dailyClaim2xAdButton.interactable = adReady;
+
+            if (dailyClaim2xLabel != null && dom != null)
+            {
+                dailyClaim2xLabel.text = $"2X (+{dom.RewardCoins * 2:N0})";
+            }
+        }
+
+        private void ExecuteDailyClaim(bool doubled)
+        {
+            var dom = DailyOrderManager.Instance;
+            if (dom == null || !dom.CanClaimReward)
+            {
+                CloseDailyRewardPopup();
+                return;
+            }
+
+            int awarded = dom.ClaimDailyReward(doubled);
+            CloseDailyRewardPopup();
+            RefreshMenuBestScores();
+            RefreshModeCardsVisuals();
+
+            if (awarded > 0 && hudFxLayer != null && gameObject.activeInHierarchy)
+            {
+                StartCoroutine(SpawnFlyingCoinsRoutine(Vector3.zero, doubled ? 16 : 10, doubled ? 3 : 2));
+            }
+        }
+
+        private void OnDailyClaim2xAdClicked()
+        {
+            var dom = DailyOrderManager.Instance;
+            if (dom == null || !dom.CanClaimReward)
+            {
+                CloseDailyRewardPopup();
+                return;
+            }
+
+            if (AdManager.Instance == null || !AdManager.Instance.IsRewardedAdReady())
+            {
+                RefreshDailyPopupAdButton();
+                return;
+            }
+
+            AdManager.Instance.ShowRewardedAd(
+                onRewardEarned: () => ExecuteDailyClaim(true),
+                onAdClosed: RefreshDailyPopupAdButton
+            );
+        }
+
         private void RefreshMenuBestScores()
         {
             var gm = GameManager.Instance;
             if (gm == null) return;
 
+            GameMode selected = gm.CurrentMode;
+            var dom = DailyOrderManager.Instance;
+
             if (doubleTapSellBestText != null)
-                doubleTapSellBestText.text = $"BEST {gm.GetBestScore(GameMode.DoubleTapSell)}";
+            {
+                if (modeCards != null && modeCards.Length > 0)
+                {
+                    if (selected == GameMode.DailyOrder && dom != null)
+                    {
+                        if (dom.IsClaimed)
+                            doubleTapSellBestText.text = "DONE ✓";
+                        else if (dom.IsCompleted)
+                            doubleTapSellBestText.text = $"CLAIM +{dom.RewardCoins}";
+                        else
+                            doubleTapSellBestText.text = $"+{dom.RewardCoins} COINS";
+                    }
+                    else
+                    {
+                        doubleTapSellBestText.text = $"BEST {gm.GetBestScore(selected)}";
+                    }
+                }
+                else
+                {
+                    doubleTapSellBestText.text = $"BEST {gm.GetBestScore(GameMode.DoubleTapSell)}";
+                }
+            }
+
+            if (playButtonModeTagText != null)
+            {
+                playButtonModeTagText.text = GameModeInfo.GetDisplayName(selected);
+            }
+
+            if (playButton2xBadge != null)
+            {
+                playButton2xBadge.SetActive(selected == GameMode.Hardcore);
+            }
+
             if (timed30sBestText != null)
+            {
                 timed30sBestText.text = $"BEST {gm.GetBestScore(GameMode.Timed30s)}";
+            }
+
+            RefreshModeCardsVisuals();
+        }
+
+        private void RefreshModeCardsVisuals()
+        {
+            var gm = GameManager.Instance;
+            GameMode selected = gm != null ? gm.CurrentMode : GameMode.DoubleTapSell;
+            var dom = DailyOrderManager.Instance;
+            var theme = ThemeManager.Instance != null ? ThemeManager.Instance.CurrentTheme : null;
+
+            Color primaryBg = theme != null ? theme.primaryBgColor : new Color(1.00f, 0.957f, 0.863f, 1f);
+            Color inkCol = theme != null ? theme.inkAndSecondaryColor : new Color(0.094f, 0.133f, 0.180f, 1f);
+            Color accentCol = theme != null ? theme.accentColor : new Color(1.00f, 0.231f, 0.306f, 1f);
+            Color popYellow = theme != null ? theme.secondaryAccentColor : new Color(1.00f, 0.843f, 0.125f, 1f);
+            Color textOnPrimary = theme != null ? theme.textOnPrimaryColor : inkCol;
+            Color textOnAccent = theme != null ? theme.textOnAccentColor : Color.white;
+
+            if (modeCards != null)
+            {
+                for (int i = 0; i < modeCards.Length; i++)
+                {
+                    ModeCardBinding card = modeCards[i];
+                    if (card == null) continue;
+
+                    bool isSelected = (card.mode == selected);
+                    if (card.backgroundImage != null)
+                    {
+                        card.backgroundImage.color = isSelected ? accentCol : primaryBg;
+                    }
+                    if (card.frameImage != null)
+                    {
+                        card.frameImage.color = isSelected ? popYellow : inkCol;
+                    }
+                    if (card.titleText != null)
+                    {
+                        card.titleText.text = GameModeInfo.GetShortCardTitle(card.mode);
+                        card.titleText.color = isSelected ? textOnAccent : textOnPrimary;
+                    }
+
+                    if (card.subText != null && gm != null)
+                    {
+                        if (card.mode == GameMode.DailyOrder && dom != null)
+                        {
+                            if (dom.IsClaimed)
+                                card.subText.text = "CLAIMED ✓";
+                            else if (dom.IsCompleted)
+                                card.subText.text = $"CLAIM +{dom.RewardCoins}!";
+                            else
+                                card.subText.text = $"{dom.DisplayedProgress}/{dom.TargetValue} • +{dom.RewardCoins}";
+                        }
+                        else
+                        {
+                            card.subText.text = $"BEST {gm.GetBestScore(card.mode)}";
+                        }
+
+                        Color subCol = isSelected ? textOnAccent : textOnPrimary;
+                        subCol.a = isSelected ? 0.95f : 0.78f;
+                        card.subText.color = subCol;
+                    }
+
+                    if (card.badgeRoot != null)
+                    {
+                        if (card.mode == GameMode.Hardcore)
+                        {
+                            card.badgeRoot.SetActive(true);
+                            if (card.badgeText != null) card.badgeText.text = "2x COINS";
+                        }
+                        else if (card.mode == GameMode.DailyOrder)
+                        {
+                            bool showAlert = dom != null && dom.HasAttentionBadge;
+                            card.badgeRoot.SetActive(showAlert);
+                            if (card.badgeText != null && dom != null)
+                            {
+                                card.badgeText.text = dom.CanClaimReward ? "CLAIM!" : "!";
+                            }
+                        }
+                        else
+                        {
+                            card.badgeRoot.SetActive(false);
+                        }
+                    }
+                }
+            }
+
+            if (selectedModeInfoText != null)
+            {
+                if (selected == GameMode.DailyOrder && dom != null)
+                {
+                    selectedModeInfoText.text = dom.GetMenuSummaryText();
+                }
+                else
+                {
+                    selectedModeInfoText.text = $"{GameModeInfo.GetDisplayName(selected)}  —  {GameModeInfo.GetSubtitle(selected)}";
+                }
+            }
+
+            if (menuClaimDailyButton != null)
+            {
+                bool showQuickClaim = dom != null && dom.CanClaimReward;
+                menuClaimDailyButton.gameObject.SetActive(showQuickClaim);
+            }
         }
 
         private void HandleModeChanged(GameMode mode)
@@ -1170,6 +1840,7 @@ namespace CatchTheFruit
             if (timerContainer != null) timerContainer.SetActive(mode == GameMode.Timed30s);
             if (pauseModeTitleText != null) pauseModeTitleText.text = GameModeInfo.GetDisplayName(mode);
 
+            RefreshMenuBestScores();
             UpdateModeStatusBadge();
         }
 
@@ -1254,12 +1925,16 @@ namespace CatchTheFruit
                 comboText.text = $"IN BASKET: {gm.BasketFruitCount}";
                 if (comboBadgeImage != null) comboBadgeImage.color = new Color(0.96f, 0.52f, 0.12f, 0.96f);
             }
-            else // DoubleTapSell
+            else // All Double-Tap Sell modes: DoubleTapSell, Hardcore, DailyOrder, Craving
             {
                 if (gm.BasketFruitCount > 0)
                 {
                     float mult = BasketSellController.CalculateBatchMultiplier(gm.BasketFruitCount);
                     comboText.text = $"STACK {gm.BasketFruitCount}  •  {mult:0.0}x SELL!";
+                }
+                else if (gm.CurrentMode == GameMode.Hardcore)
+                {
+                    comboText.text = "1 HP HARDCORE  •  2x COINS!";
                 }
                 else
                 {
@@ -1275,15 +1950,29 @@ namespace CatchTheFruit
         {
             if (heartImages == null) return;
 
-            if (lives < _lastLives)
+            if (lives < _lastLives && maxLives == _lastMaxLives)
             {
                 _heartShakeTimer = 1f;
             }
             _lastLives = lives;
+            _lastMaxLives = Mathf.Max(1, maxLives);
+
+            bool singleBigHeart = (_lastMaxLives == 1);
+            float size = singleBigHeart ? hardcoreSingleHeartSize : normalHeartSize;
 
             for (int i = 0; i < heartImages.Length; i++)
             {
                 if (heartImages[i] == null) continue;
+
+                bool slotVisible = i < _lastMaxLives;
+                if (heartImages[i].gameObject.activeSelf != slotVisible)
+                {
+                    heartImages[i].gameObject.SetActive(slotVisible);
+                }
+                if (!slotVisible) continue;
+
+                heartImages[i].rectTransform.sizeDelta = new Vector2(size, size);
+
                 bool active = i < lives;
                 if (heartFullSprite != null && heartEmptySprite != null)
                 {
@@ -1326,13 +2015,14 @@ namespace CatchTheFruit
             _countdownPopCoroutine = null;
         }
 
-        private IEnumerator AnimateGameOverCoinsRoutine(int targetCoins)
+        private IEnumerator AnimateGameOverCoinsRoutine(int targetCoins, bool isHardcore2x)
         {
             if (gameOverCoinsEarnedText == null) yield break;
 
+            string suffix = isHardcore2x ? " COINS (2X!)" : " COINS";
             if (targetCoins <= 0)
             {
-                gameOverCoinsEarnedText.text = "+0 COINS";
+                gameOverCoinsEarnedText.text = "+0" + suffix;
                 _coinsTallyCoroutine = null;
                 yield break;
             }
@@ -1345,13 +2035,13 @@ namespace CatchTheFruit
                 float u = Mathf.Clamp01(elapsed / dur);
                 float eased = 1f - Mathf.Pow(1f - u, 2.5f);
                 int current = Mathf.RoundToInt(Mathf.Lerp(0, targetCoins, eased));
-                gameOverCoinsEarnedText.text = $"+{current:N0} COINS";
+                gameOverCoinsEarnedText.text = $"+{current:N0}{suffix}";
                 float s = 1f + Mathf.Sin(u * Mathf.PI) * 0.18f;
                 gameOverCoinsEarnedText.rectTransform.localScale = Vector3.one * s;
                 yield return null;
             }
 
-            gameOverCoinsEarnedText.text = $"+{targetCoins:N0} COINS";
+            gameOverCoinsEarnedText.text = $"+{targetCoins:N0}{suffix}";
             gameOverCoinsEarnedText.rectTransform.localScale = Vector3.one;
             _coinsTallyCoroutine = null;
         }
@@ -1400,6 +2090,17 @@ namespace CatchTheFruit
                 }
             }
 
+            if (!IsGameplayHudState(state))
+            {
+                if (dailyOrderHudRoot != null) dailyOrderHudRoot.gameObject.SetActive(false);
+                if (cravingHudRoot != null) cravingHudRoot.gameObject.SetActive(false);
+            }
+
+            if (state == GameState.Starting || state == GameState.Playing)
+            {
+                CloseDailyRewardPopup();
+            }
+
             if (pausePanel != null) pausePanel.SetActive(state == GameState.Paused);
             if (revivePromptPanel != null) revivePromptPanel.SetActive(state == GameState.RevivePrompt);
             if (reviveCountdownPanel != null) reviveCountdownPanel.SetActive(state == GameState.ReviveCountdown);
@@ -1422,6 +2123,7 @@ namespace CatchTheFruit
                 var gm = GameManager.Instance;
                 if (gm != null)
                 {
+                    bool isHardcore = gm.CurrentMode == GameMode.Hardcore;
                     if (gameOverModeBadgeText != null)
                         gameOverModeBadgeText.text = GameModeInfo.GetDisplayName(gm.CurrentMode);
                     if (finalScoreText != null)
@@ -1430,19 +2132,37 @@ namespace CatchTheFruit
                         gameOverBestScoreText.text = $"BEST: {gm.HighScore}";
                     if (newBestBadge != null)
                         newBestBadge.SetActive(gm.IsNewBest && gm.Score > 0);
+                    if (gameOverHardcore2xBadge != null)
+                        gameOverHardcore2xBadge.SetActive(isHardcore);
 
                     if (gameOverCoinsRow != null)
                         gameOverCoinsRow.SetActive(true);
 
                     if (_coinsTallyCoroutine != null) StopCoroutine(_coinsTallyCoroutine);
                     if (gameObject.activeInHierarchy)
-                        _coinsTallyCoroutine = StartCoroutine(AnimateGameOverCoinsRoutine(gm.LastRunCoinsEarned));
+                        _coinsTallyCoroutine = StartCoroutine(AnimateGameOverCoinsRoutine(gm.LastRunCoinsEarned, isHardcore));
                     else if (gameOverCoinsEarnedText != null)
-                        gameOverCoinsEarnedText.text = $"+{gm.LastRunCoinsEarned:N0} COINS";
+                        gameOverCoinsEarnedText.text = $"+{gm.LastRunCoinsEarned:N0}" + (isHardcore ? " COINS (2X!)" : " COINS");
+
+                    // Automatically open celebratory Daily Order Claim Popup if completed and unclaimed!
+                    if (gm.CurrentMode == GameMode.DailyOrder
+                        && DailyOrderManager.Instance != null
+                        && DailyOrderManager.Instance.CanClaimReward)
+                    {
+                        OpenDailyRewardPopup();
+                    }
                 }
             }
 
             UpdateModeStatusBadge();
+        }
+
+        private static bool IsGameplayHudState(GameState state)
+        {
+            return state == GameState.Playing
+                || state == GameState.Paused
+                || state == GameState.RevivePrompt
+                || state == GameState.ReviveCountdown;
         }
     }
 }

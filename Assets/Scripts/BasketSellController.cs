@@ -27,6 +27,7 @@ namespace CatchTheFruit
         private Vector3 _pointerDownWorldPos;
         private float _lastTapTime = -10f;
         private Vector3 _promptBaseScale = Vector3.one;
+        private readonly int[] _soldCountsByType = new int[8];
 
         public static float CalculateBatchMultiplier(int count)
         {
@@ -60,7 +61,7 @@ namespace CatchTheFruit
             var gm = GameManager.Instance;
             bool isSellModePlaying = gm != null
                 && gm.CurrentState == GameState.Playing
-                && gm.CurrentMode == GameMode.DoubleTapSell;
+                && GameModeInfo.UsesDoubleTapSell(gm.CurrentMode);
 
             UpdateVisualAffordance(isSellModePlaying);
 
@@ -163,7 +164,7 @@ namespace CatchTheFruit
         public int TrySellBasketContents()
         {
             var gm = GameManager.Instance;
-            if (gm == null || gm.CurrentState != GameState.Playing || gm.CurrentMode != GameMode.DoubleTapSell)
+            if (gm == null || gm.CurrentState != GameState.Playing || !GameModeInfo.UsesDoubleTapSell(gm.CurrentMode))
                 return 0;
 
             List<FruitItem> fruits = scoringZone != null
@@ -192,6 +193,12 @@ namespace CatchTheFruit
                 ? em.ActiveEventSellBonusMultiplier
                 : 1f;
 
+            bool isCravingMode = gm.CurrentMode == GameMode.Craving && CravingModeController.Instance != null;
+            FruitType cravingTarget = isCravingMode ? CravingModeController.Instance.CurrentTargetFruit : FruitType.Apple;
+            float cravingTargetMult = isCravingMode ? CravingModeController.Instance.TargetScoreBonusMultiplier : 1f;
+
+            System.Array.Clear(_soldCountsByType, 0, _soldCountsByType.Length);
+
             for (int i = 0; i < count; i++)
             {
                 FruitItem f = fruits[i];
@@ -205,16 +212,24 @@ namespace CatchTheFruit
                 }
 
                 fruitCount++;
+                int typeIdx = (int)f.Type;
+                if (typeIdx >= 0 && typeIdx < _soldCountsByType.Length)
+                {
+                    _soldCountsByType[typeIdx]++;
+                }
+
+                float modeFruitBonus = (isCravingMode && f.Type == cravingTarget) ? cravingTargetMult : 1f;
+
                 // Per-fruit GOLD rule: gold-buffed fruits ALWAYS keep their multiplier even after GOLD ends!
                 if (f.IsGoldBuffed)
                 {
                     goldFruitCount++;
                     totalGoldBonusCoins += Mathf.Max(1, f.GoldBonusCoins);
-                    weightedBaseSum += f.BasePoints * f.GoldBuffMultiplier;
+                    weightedBaseSum += f.BasePoints * f.GoldBuffMultiplier * modeFruitBonus;
                 }
                 else
                 {
-                    weightedBaseSum += f.BasePoints * nonGoldEventBonusMult;
+                    weightedBaseSum += f.BasePoints * nonGoldEventBonusMult * modeFruitBonus;
                 }
 
                 if (vfx != null)
@@ -249,6 +264,7 @@ namespace CatchTheFruit
                 highestMult = Mathf.Max(highestMult, multiplier);
 
                 gm.RegisterMarketBatchSold(finalBatchScore, fruitCount, multiplier, style.TierIndex, sellOrigin);
+                DailyOrderManager.Instance?.NotifyBatchSold(finalBatchScore, fruitCount, style.TierIndex, _soldCountsByType);
 
                 if (AudioManager.Instance != null)
                 {

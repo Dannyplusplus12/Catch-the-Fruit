@@ -86,10 +86,18 @@ namespace CatchTheFruit
                     "neon_arcade",
                     "manga_zine",
                     "matcha_bakery",
+                    "pixel_arcade",
+                    "clay_studio",
+                    "starlight_jelly",
+                    "blocky_craft",
+                    "ribbon_kawaii",
+                    "pocket_berry",
+                    "classic_arcade",
+                    "stained_glass",
+                    "tiki_cove",
                     "paper_origami",
                     "candy_glass",
-                    "sushi_pop",
-                    "pixel_arcade"
+                    "sushi_pop"
                 };
                 merged.Sort((a, b) =>
                 {

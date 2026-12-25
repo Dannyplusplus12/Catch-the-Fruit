@@ -55,6 +55,15 @@ namespace CatchTheFruit
         [Header("Event Pacing")]
         [SerializeField] private float postFeastSpawnPauseSeconds = 0.6f;
 
+        [Header("Hardcore Mode Pacing")]
+        [SerializeField] private float hardcoreStartSpawnMult = 1.25f;
+        [SerializeField] private float hardcoreStartGravityMult = 1.08f;
+        [SerializeField] private float hardcoreRampOffsetSeconds = 16f;
+
+        [Header("Craving Mode Pacing")]
+        [Tooltip("Scales actual Bomb spawn chance in Craving mode since wrong fruits also act as bombs.")]
+        [SerializeField, Range(0f, 1.5f)] private float cravingBombChanceMultiplier = 0.55f;
+
         [SerializeField] private BasketController basketController;
 
         private float _spawnTimer;
@@ -130,8 +139,14 @@ namespace CatchTheFruit
                 float ddaSpawnRateMult = dda != null ? dda.SpawnRateMultiplier : 1f;
 
                 // Smooth ease-out difficulty tightening from 1.4s down to 0.45s
-                float curved = EvaluateDifficultyCurve(gm.ElapsedPlayTime);
+                bool isHardcore = gm.CurrentMode == GameMode.Hardcore;
+                float effectiveElapsed = isHardcore ? (gm.ElapsedPlayTime + Mathf.Max(0f, hardcoreRampOffsetSeconds)) : gm.ElapsedPlayTime;
+                float curved = EvaluateDifficultyCurve(effectiveElapsed);
                 float nextInterval = Mathf.Lerp(startSpawnInterval, minSpawnInterval, curved);
+                if (isHardcore)
+                {
+                    nextInterval /= Mathf.Max(1f, hardcoreStartSpawnMult);
+                }
 
                 // Subtle DDA spawn pacing adjustment (higher mult = slightly faster cadence)
                 nextInterval /= Mathf.Max(0.5f, ddaSpawnRateMult);
@@ -168,8 +183,17 @@ namespace CatchTheFruit
 
         private void SpawnNextItem(float elapsedTime)
         {
-            string primaryKey = PickSpawnKey(elapsedTime);
-            float fallSpeedMult = Mathf.Lerp(startFallSpeedMultiplier, maxFallSpeedMultiplier, EvaluateDifficultyCurve(elapsedTime));
+            var gm = GameManager.Instance;
+            bool isHardcore = gm != null && gm.CurrentMode == GameMode.Hardcore;
+            bool isCraving = gm != null && gm.CurrentMode == GameMode.Craving;
+            float effectiveElapsed = isHardcore ? (elapsedTime + Mathf.Max(0f, hardcoreRampOffsetSeconds)) : elapsedTime;
+
+            string primaryKey = PickSpawnKey(elapsedTime, effectiveElapsed);
+            float fallSpeedMult = Mathf.Lerp(startFallSpeedMultiplier, maxFallSpeedMultiplier, EvaluateDifficultyCurve(effectiveElapsed));
+            if (isHardcore)
+            {
+                fallSpeedMult *= Mathf.Max(1f, hardcoreStartGravityMult);
+            }
             var em = EventManager.Instance;
             bool spawnMiniBurst = em != null
                 && em.ActiveEvent == EventType.MiniFruit
@@ -211,7 +235,12 @@ namespace CatchTheFruit
                     effectiveMaxX);
                 float y1 = spawnY + UnityEngine.Random.Range(miniBurstVerticalStepMin, miniBurstVerticalStepMax);
                 float drift1 = clusterDrift + UnityEngine.Random.Range(-miniBurstDriftJitter, miniBurstDriftJitter);
-                SpawnItemAt(PickWeightedRegularFruit(), x1, y1, drift1, fallSpeedMult);
+                bool lockClusterToPrimary = isCraving
+                    && primaryKey != bombPoolKey
+                    && primaryKey != heartPoolKey
+                    && primaryKey != starfruitPoolKey;
+                string mateKey1 = lockClusterToPrimary ? primaryKey : PickWeightedRegularFruit();
+                SpawnItemAt(mateKey1, x1, y1, drift1, fallSpeedMult);
 
                 if (UnityEngine.Random.value < em.CurrentMiniDoubleBurstChance)
                 {
@@ -221,7 +250,8 @@ namespace CatchTheFruit
                         effectiveMaxX);
                     float y2 = spawnY + UnityEngine.Random.Range(miniBurstVerticalStepMin * 1.9f, miniBurstVerticalStepMax * 1.9f);
                     float drift2 = clusterDrift + UnityEngine.Random.Range(-miniBurstDriftJitter, miniBurstDriftJitter);
-                    SpawnItemAt(PickWeightedRegularFruit(), x2, y2, drift2, fallSpeedMult);
+                    string mateKey2 = lockClusterToPrimary ? primaryKey : PickWeightedRegularFruit();
+                    SpawnItemAt(mateKey2, x2, y2, drift2, fallSpeedMult);
                 }
             }
             else
@@ -248,6 +278,12 @@ namespace CatchTheFruit
                 fruit.ResetForSpawn(spawnPos, spin, horizontalDrift);
                 fruit.ApplyProgressionGravityMultiplier(fallSpeedMult);
 
+                var gm = GameManager.Instance;
+                if (gm != null && gm.CurrentMode == GameMode.Craving && CravingModeController.Instance != null)
+                {
+                    fruit.StampCravingSpawnTarget(CravingModeController.Instance.CurrentTargetFruit);
+                }
+
                 if (fruit.IsHazard)
                 {
                     AudioManager.Instance?.PlayBombWarning();
@@ -271,11 +307,12 @@ namespace CatchTheFruit
             }
         }
 
-        private string PickSpawnKey(float elapsedTime)
+        private string PickSpawnKey(float rawElapsedTime, float effectiveElapsedTime)
         {
             var dda = DifficultyDirector.Instance;
+            var gm = GameManager.Instance;
             float rampMult = dda != null ? dda.EffectiveRampRateMultiplier : 1f;
-            float progress = Mathf.Clamp01((elapsedTime * rampMult) / Mathf.Max(1f, rampDurationSeconds));
+            float progress = Mathf.Clamp01((effectiveElapsedTime * rampMult) / Mathf.Max(1f, rampDurationSeconds));
             float roll = UnityEngine.Random.value;
 
             var em = EventManager.Instance;
@@ -287,9 +324,18 @@ namespace CatchTheFruit
             }
             else
             {
-                bombChance = elapsedTime < bombGracePeriod
+                float effectiveGrace = (gm != null && gm.CurrentMode == GameMode.Hardcore)
+                    ? bombGracePeriod / Mathf.Max(1f, hardcoreStartSpawnMult)
+                    : bombGracePeriod;
+
+                bombChance = rawElapsedTime < effectiveGrace
                     ? 0f
                     : Mathf.Lerp(startBombChance, maxBombChance, progress);
+
+                if (gm != null && gm.CurrentMode == GameMode.Craving)
+                {
+                    bombChance *= Mathf.Clamp(cravingBombChanceMultiplier, 0f, 1.5f);
+                }
 
                 // Slightly reduce bomb density during active fever events so events feel super rewarding
                 if (em != null && em.IsEventActive)
@@ -304,7 +350,6 @@ namespace CatchTheFruit
             }
 
             float heartChance = baseHeartChance;
-            var gm = GameManager.Instance;
             if (gm != null && GameModeInfo.UsesLives(gm.CurrentMode) && gm.Lives < gm.MaxLives)
             {
                 int missingLives = Mathf.Max(0, gm.MaxLives - gm.Lives);
@@ -344,6 +389,49 @@ namespace CatchTheFruit
         private string PickWeightedRegularFruit()
         {
             if (regularFruits == null || regularFruits.Count == 0) return "Apple";
+
+            var gm = GameManager.Instance;
+            if (gm != null && gm.CurrentMode == GameMode.Craving && CravingModeController.Instance != null)
+            {
+                string targetKey = CravingModeController.GetPoolKeyForFruit(CravingModeController.Instance.CurrentTargetFruit);
+                bool hasTargetInPool = false;
+                float nonTargetWeight = 0f;
+                for (int i = 0; i < regularFruits.Count; i++)
+                {
+                    if (string.Equals(regularFruits[i].poolKey, targetKey, StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasTargetInPool = true;
+                        targetKey = regularFruits[i].poolKey;
+                    }
+                    else
+                    {
+                        nonTargetWeight += Mathf.Max(0f, regularFruits[i].weight);
+                    }
+                }
+
+                if (hasTargetInPool)
+                {
+                    // During FEAST in Craving mode, spawn ONLY target regular fruits so Jackpot rain never explodes!
+                    if (EventManager.Instance != null && EventManager.Instance.ActiveEvent == EventType.Feast)
+                    {
+                        return targetKey;
+                    }
+
+                    if (nonTargetWeight <= 0f || UnityEngine.Random.value < CravingModeController.Instance.TargetFruitSpawnChance)
+                    {
+                        return targetKey;
+                    }
+
+                    float rNon = UnityEngine.Random.Range(0f, nonTargetWeight);
+                    float accNon = 0f;
+                    for (int i = 0; i < regularFruits.Count; i++)
+                    {
+                        if (string.Equals(regularFruits[i].poolKey, targetKey, StringComparison.OrdinalIgnoreCase)) continue;
+                        accNon += Mathf.Max(0f, regularFruits[i].weight);
+                        if (rNon <= accNon) return regularFruits[i].poolKey;
+                    }
+                }
+            }
 
             float totalWeight = 0f;
             for (int i = 0; i < regularFruits.Count; i++)

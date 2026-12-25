@@ -34,6 +34,14 @@ MonoBehaviour:
   basketBackTint: {r: 0.75, g: 0.7, b: 0.6, a: 1}
   spinFrames: []
   eventBasketTint: {r: 1, g: 1, b: 1, a: 1}
+  appleSprite: {fileID: 0}
+  bananaSprite: {fileID: 0}
+  orangeSprite: {fileID: 0}
+  watermelonSprite: {fileID: 0}
+  strawberrySprite: {fileID: 0}
+  goldenStarfruitSprite: {fileID: 0}
+  bombSprite: {fileID: 0}
+  heartPickupSprite: {fileID: 0}
   bgmBaseStem: {fileID: 8300000, guid: e46f5650e8ec117458dd967ccc3d0245, type: 3}
   bgmEnergyStem: {fileID: 8300000, guid: 3926a11c0ec9751489422057890f003b, type: 3}
   bgmRushPercStem: {fileID: 8300000, guid: a1b899f1750d05c4ea71835ad4dea41d, type: 3}

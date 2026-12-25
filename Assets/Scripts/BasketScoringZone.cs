@@ -57,8 +57,21 @@ namespace CatchTheFruit
 
             if (fruit.IsHazard)
             {
-                HandleBombHit(fruit);
+                HandleBombHit(fruit, false);
                 return;
+            }
+
+            if (gm.CurrentMode == GameMode.Craving
+                && CravingModeController.Instance != null
+                && CravingModeController.Instance.ShouldExplodeOnBasketEnter(fruit))
+            {
+                HandleBombHit(fruit, true);
+                return;
+            }
+
+            if (gm.CurrentMode == GameMode.Craving)
+            {
+                fruit.IsCravingApprovedInBasket = true;
             }
 
             fruit.IsInBasketZone = true;
@@ -172,10 +185,10 @@ namespace CatchTheFruit
             if (bomb == null || bomb.HasBeenHandled || !bomb.IsHazard) return;
             var gm = GameManager.Instance;
             if (gm == null || gm.CurrentState != GameState.Playing) return;
-            HandleBombHit(bomb);
+            HandleBombHit(bomb, false);
         }
 
-        private void HandleBombHit(FruitItem bomb)
+        private void HandleBombHit(FruitItem bomb, bool isWrongCravingFruit = false)
         {
             if (bomb == null || bomb.HasBeenHandled) return;
             Vector3 bombPos = bomb.transform.position;
@@ -208,7 +221,7 @@ namespace CatchTheFruit
 
             if (GameManager.Instance != null)
             {
-                GameManager.Instance.RegisterBombCaught(bombPos);
+                GameManager.Instance.RegisterBombCaught(bombPos, isWrongCravingFruit);
             }
         }
 

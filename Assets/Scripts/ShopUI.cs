@@ -651,6 +651,21 @@ namespace CatchTheFruit
                 if (tb.borderFrame != null)
                     tb.borderFrame.color = inkCol;
             }
+
+            // Keep the active theme chip scrolled cleanly into view inside the horizontal ScrollRect
+            if (themeButtons.Length > 1 && themeButtons[0] != null && themeButtons[0].button != null)
+            {
+                var scroll = themeButtons[0].button.GetComponentInParent<ScrollRect>();
+                if (scroll != null && scroll.content != null && scroll.viewport != null)
+                {
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(scroll.content);
+                    if (scroll.content.rect.width > scroll.viewport.rect.width + 1f)
+                    {
+                        int clampedIdx = Mathf.Clamp(activeIdx, 0, themeButtons.Length - 1);
+                        scroll.horizontalNormalizedPosition = Mathf.Clamp01((float)clampedIdx / (themeButtons.Length - 1));
+                    }
+                }
+            }
         }
 
         private void RefreshUpgradeCards()

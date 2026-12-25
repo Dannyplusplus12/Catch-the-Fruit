@@ -477,11 +477,19 @@ namespace CatchTheFruit
             float maxAccel = CurrentMagnetSteerAccel;
             float swirlStrength = CurrentMagnetSwirlStrength;
 
+            bool isCravingMode = GameManager.Instance != null
+                && GameManager.Instance.CurrentMode == GameMode.Craving
+                && CravingModeController.Instance != null;
+
             List<FruitItem> activeFruits = FruitItem.ActiveFruits;
             for (int i = 0; i < activeFruits.Count; i++)
             {
                 FruitItem fruit = activeFruits[i];
                 if (fruit == null || fruit.HasBeenHandled || fruit.IsHazard || fruit.IsCounted || fruit.IsInBasketZone)
+                    continue;
+
+                // CRITICAL Craving rule: MAGNET ONLY pulls CurrentTargetFruit, Heart, and GoldenStarfruit!
+                if (isCravingMode && !CravingModeController.Instance.IsSafeForMagnet(fruit))
                     continue;
 
                 Rigidbody2D rb = fruit.Body;
@@ -534,14 +542,22 @@ namespace CatchTheFruit
                 {
                     fruit.ApplyGoldBuff(CurrentGoldFruitMultiplier, CurrentGoldBonusCoinsPerFruit);
                 }
-                else if (eventType == EventType.Feast && fruit.IsHazard)
+                else if (eventType == EventType.Feast)
                 {
-                    // Clear existing bombs safely when FEAST jackpot begins!
-                    if (JuiceVFXManager.Instance != null)
+                    if (fruit.IsHazard)
                     {
-                        JuiceVFXManager.Instance.SpawnCoinSparkle(fruit.transform.position, 10);
+                        // Clear existing bombs safely when FEAST jackpot begins!
+                        if (JuiceVFXManager.Instance != null)
+                        {
+                            JuiceVFXManager.Instance.SpawnCoinSparkle(fruit.transform.position, 10);
+                        }
+                        fruit.RecycleSilent();
                     }
-                    fruit.RecycleSilent();
+                    else
+                    {
+                        // Mark existing airborne fruits as FEAST-safe (essential in Craving mode so Jackpot rain never explodes!)
+                        fruit.MarkAsFeastFruit();
+                    }
                 }
             }
         }
