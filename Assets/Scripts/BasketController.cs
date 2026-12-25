@@ -32,7 +32,7 @@ namespace CatchTheFruit
 
         private Vector2 _baseBottomFloorSize = new Vector2(1.42f, 0.16f);
         private float _baseSideWallAbsX = 0.79f;
-        private Vector2 _baseScoringZoneSize = new Vector2(1.40f, 0.72f);
+        private Vector2 _baseScoringZoneSize = new Vector2(1.40f, 0.88f);
 
         private float _targetX;
         private float _smoothVel;

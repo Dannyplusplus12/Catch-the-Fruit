@@ -752,17 +752,17 @@ namespace CatchTheFruit.Editor
             GameObject walls = new GameObject("Walls");
             walls.transform.SetParent(root.transform, false);
 
-            CreateWallCollider(walls.transform, "BottomFloor", new Vector3(0f, -0.34f, 0f), 0f, new Vector2(1.42f, 0.16f), basketMat);
-            CreateWallCollider(walls.transform, "LeftWall", new Vector3(-0.79f, 0.04f, 0f), 14f, new Vector2(0.16f, 0.90f), basketMat);
-            CreateWallCollider(walls.transform, "RightWall", new Vector3(0.79f, 0.04f, 0f), -14f, new Vector2(0.16f, 0.90f), basketMat);
+            CreateWallCollider(walls.transform, "BottomFloor", new Vector3(0f, -0.51f, 0f), 0f, new Vector2(1.42f, 0.16f), basketMat);
+            CreateWallCollider(walls.transform, "LeftWall", new Vector3(-0.79f, -0.04f, 0f), 14f, new Vector2(0.16f, 1.06f), basketMat);
+            CreateWallCollider(walls.transform, "RightWall", new Vector3(0.79f, -0.04f, 0f), -14f, new Vector2(0.16f, 1.06f), basketMat);
 
             // Basket Cavity Scoring Trigger Zone
             GameObject scoringGo = new GameObject("ScoringZone");
             scoringGo.transform.SetParent(root.transform, false);
-            scoringGo.transform.localPosition = new Vector3(0f, 0.08f, 0f);
+            scoringGo.transform.localPosition = new Vector3(0f, 0f, 0f);
             var triggerBox = scoringGo.AddComponent<BoxCollider2D>();
             triggerBox.isTrigger = true;
-            triggerBox.size = new Vector2(1.40f, 0.72f);
+            triggerBox.size = new Vector2(1.40f, 0.88f);
             var scoringZone = scoringGo.AddComponent<BasketScoringZone>();
 
             // World-Space Flat Neo-Pop "2X TAP SELL" Tag below basket rim (matches top STACK bar!)
