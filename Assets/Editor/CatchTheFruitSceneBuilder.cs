@@ -532,8 +532,8 @@ namespace CatchTheFruit.Editor
             pixel.showClouds = false;
             pixel.backgroundSprite = LoadSprite("Themes/Bg_PixelArcade.png") ?? LoadSprite("BgGradient.png");
             pixel.basketSprite = LoadSprite("Themes/Basket_PixelArcade.png") ?? LoadSprite("Basket.png");
-            pixel.basketBackSprite = LoadSprite("BasketBack.png");
-            pixel.basketBackTint = Hex("#3F3F74");
+            pixel.basketBackSprite = LoadSprite("Themes/BasketBack_PixelArcade.png") ?? LoadSprite("BasketBack.png");
+            pixel.basketBackTint = Color.white;
             pixel.spinFrames = null;
             pixel.eventBasketTint = Color.white;
             WireThemeFruitSprites(pixel, "PixelArcade");
@@ -1210,6 +1210,9 @@ namespace CatchTheFruit.Editor
             SetField(eventTransition, "basketController", basketController);
             SetField(eventTransition, "basketJuice", basketJuiceComp);
             SetField(eventTransition, "basketFrontRenderer", basketFrontSr);
+            Sprite defaultBasketBackSp = (defaultTheme != null && defaultTheme.basketBackSprite != null)
+                ? defaultTheme.basketBackSprite
+                : LoadSprite("BasketBack.png");
             SetField(eventTransition, "basketBackRenderer", basketBackSr);
             SetField(eventTransition, "normalBasketSprite", defaultBasketSp);
             SetField(eventTransition, "magnetBasketSprite", LoadSprite("Events/Basket_Magnet.png"));
@@ -1217,6 +1220,12 @@ namespace CatchTheFruit.Editor
             SetField(eventTransition, "miniBasketSprite", LoadSprite("Events/Basket_Mini.png"));
             SetField(eventTransition, "goldBasketSprite", LoadSprite("Events/Basket_Gold.png"));
             SetField(eventTransition, "feastBasketSprite", LoadSprite("Events/Basket_Feast.png"));
+            SetField(eventTransition, "normalBasketBackSprite", defaultBasketBackSp);
+            SetField(eventTransition, "magnetBasketBackSprite", LoadSprite("Events/BasketBack_Magnet.png"));
+            SetField(eventTransition, "frenzyBasketBackSprite", LoadSprite("Events/BasketBack_Frenzy.png"));
+            SetField(eventTransition, "miniBasketBackSprite", LoadSprite("Events/BasketBack_Mini.png"));
+            SetField(eventTransition, "goldBasketBackSprite", LoadSprite("Events/BasketBack_Gold.png"));
+            SetField(eventTransition, "feastBasketBackSprite", LoadSprite("Events/BasketBack_Feast.png"));
             SetField(eventTransition, "mainCamera", cam);
             SetField(eventTransition, "shockwaveRingRenderer", shockwaveSr);
             SetField(eventTransition, "eventConfettiSystem", eventConfetti);

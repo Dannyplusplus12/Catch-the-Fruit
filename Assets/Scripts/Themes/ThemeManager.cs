@@ -236,11 +236,7 @@ namespace CatchTheFruit
 
             if (eventTransitionController != null)
             {
-                eventTransitionController.SetNormalThemeSprites(theme.backgroundSprite, theme.basketSprite, theme.basketBackTint);
-                if (!eventActive && basketBackRenderer != null && theme.basketBackSprite != null)
-                {
-                    basketBackRenderer.sprite = theme.basketBackSprite;
-                }
+                eventTransitionController.SetNormalThemeSprites(theme.backgroundSprite, theme.basketSprite, theme.basketBackTint, theme.basketBackSprite);
             }
             else if (!eventActive)
             {

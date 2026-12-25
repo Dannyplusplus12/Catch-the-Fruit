@@ -30,8 +30,8 @@ MonoBehaviour:
   showClouds: 0
   backgroundSprite: {fileID: 21300000, guid: 960bafb9fb9ca0346a912fc947e22745, type: 3}
   basketSprite: {fileID: 21300000, guid: 404cbc0dcfea0ec48ab3306f228b4bbe, type: 3}
-  basketBackSprite: {fileID: 21300000, guid: e3d015f510e35b74bbc9601abaa83ebc, type: 3}
-  basketBackTint: {r: 0.24705882, g: 0.24705882, b: 0.45490196, a: 1}
+  basketBackSprite: {fileID: 21300000, guid: 023fe32b5de9cf640a9af94591cfe688, type: 3}
+  basketBackTint: {r: 1, g: 1, b: 1, a: 1}
   spinFrames: []
   eventBasketTint: {r: 1, g: 1, b: 1, a: 1}
   appleSprite: {fileID: 21300000, guid: 1ae0ff081280df44db90b4b96ba7977e, type: 3}

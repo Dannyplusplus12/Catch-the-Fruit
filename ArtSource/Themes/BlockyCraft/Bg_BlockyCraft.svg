@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+  <title>BlockyCraft Background</title>
+  <defs>
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#58A9E6"/>
+      <stop offset="52%" stop-color="#89CDF5"/>
+      <stop offset="82%" stop-color="#C5EAFD"/>
+      <stop offset="100%" stop-color="#D9F3FF"/>
+    </linearGradient>
+    <linearGradient id="sunGlow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFBE0" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FFF6C4" stop-opacity="0.06"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Clean, silky-smooth daytime sky (NO noise, NO checkerboard) -->
+  <rect x="0" y="0" width="1080" height="1920" fill="url(#skyGrad)"/>
+
+  <!-- Soft blocky cream-yellow sun (upper right) -->
+  <g shape-rendering="crispEdges">
+    <rect x="768" y="216" width="192" height="192" fill="url(#sunGlow)"/>
+    <rect x="792" y="240" width="144" height="144" fill="#FFEFA8"/>
+    <rect x="816" y="264" width="96" height="96" fill="#FFF9D6"/>
+    <rect x="816" y="240" width="48" height="24" fill="#FFF6C4"/>
+  </g>
+
+  <!-- Layered soft blocky clouds (3 calm clusters) -->
+  <g shape-rendering="crispEdges">
+    <!-- Cloud 1: upper left (non-overlapping clean stepped layers) -->
+    <rect x="84" y="444" width="276" height="24" fill="#E3F2FC"/>
+    <rect x="108" y="408" width="228" height="36" fill="#FFFFFF"/>
+    <rect x="156" y="372" width="108" height="36" fill="#FFFFFF"/>
+
+    <!-- Cloud 2: mid right -->
+    <rect x="696" y="732" width="300" height="24" fill="#E3F2FC"/>
+    <rect x="732" y="696" width="228" height="36" fill="#FFFFFF"/>
+    <rect x="780" y="660" width="120" height="36" fill="#FFFFFF"/>
+
+    <!-- Cloud 3: lower left soft horizon cloud -->
+    <rect x="132" y="1098" width="252" height="24" fill="#E8F6FE" opacity="0.82"/>
+    <rect x="168" y="1062" width="168" height="36" fill="#FFFFFF" opacity="0.84"/>
+    <rect x="216" y="1032" width="84" height="30" fill="#FFFFFF" opacity="0.84"/>
+  </g>
+
+  <!-- Bottom 18% (y >= 1574): Distant blue-green hills + low-contrast blocky meadow & earth -->
+  <g shape-rendering="crispEdges">
+    <!-- Far soft hills -->
+    <path d="M0,1692 L96,1692 L96,1656 L192,1656 L192,1620 L312,1620 L312,1656 L408,1656 L408,1680 L552,1680 L552,1632 L648,1632 L648,1596 L816,1596 L816,1632 L912,1632 L912,1668 L1080,1668 L1080,1920 L0,1920 Z" fill="#81BCA7"/>
+    <path d="M0,1692 L96,1692 L96,1656 L192,1656 L192,1620 L312,1620 L312,1656 L408,1656 L408,1680 L552,1680 L552,1632 L648,1632 L648,1596 L816,1596 L816,1632 L912,1632 L912,1668 L1080,1668 L1080,1680 L912,1680 L912,1644 L816,1644 L816,1608 L648,1608 L648,1644 L552,1644 L552,1692 L408,1692 L408,1668 L312,1668 L312,1632 L192,1632 L192,1668 L96,1668 L96,1704 L0,1704 Z" fill="#92C9B5"/>
+
+    <!-- Mid meadow hills -->
+    <path d="M0,1716 L120,1716 L120,1692 L240,1692 L240,1716 L384,1716 L384,1740 L696,1740 L696,1716 L840,1716 L840,1680 L984,1680 L984,1704 L1080,1704 L1080,1920 L0,1920 Z" fill="#6FA662"/>
+    <path d="M0,1716 L120,1716 L120,1692 L240,1692 L240,1716 L384,1716 L384,1740 L696,1740 L696,1716 L840,1716 L840,1680 L984,1680 L984,1704 L1080,1704 L1080,1716 L984,1716 L984,1692 L840,1692 L840,1728 L696,1728 L696,1752 L384,1752 L384,1728 L240,1728 L240,1704 L120,1704 L120,1728 L0,1728 Z" fill="#82BA73"/>
+
+    <!-- Foreground clean blocky earth band (low-contrast calm strata, NO noisy speckle) -->
+    <rect x="0" y="1800" width="1080" height="120" fill="#78563C"/>
+    <rect x="0" y="1848" width="1080" height="72" fill="#694A33"/>
+    <rect x="0" y="1896" width="1080" height="24" fill="#5A3E2B"/>
+
+    <!-- Subtle wide terrain shading blocks -->
+    <rect x="144" y="1848" width="144" height="24" fill="#5F422E"/>
+    <rect x="576" y="1848" width="192" height="24" fill="#5F422E"/>
+    <rect x="888" y="1824" width="120" height="24" fill="#704F36"/>
+
+    <!-- Foreground blocky grass cap with clean stepped overhang -->
+    <rect x="0" y="1776" width="1080" height="24" fill="#68A84F"/>
+    <rect x="0" y="1776" width="1080" height="12" fill="#7EBD62"/>
+    <rect x="0" y="1800" width="120" height="12" fill="#568F40"/>
+    <rect x="192" y="1800" width="168" height="12" fill="#568F40"/>
+    <rect x="456" y="1800" width="144" height="12" fill="#568F40"/>
+    <rect x="696" y="1800" width="168" height="12" fill="#568F40"/>
+    <rect x="936" y="1800" width="144" height="12" fill="#568F40"/>
+    <rect x="72" y="1812" width="24" height="12" fill="#568F40"/>
+    <rect x="288" y="1812" width="24" height="12" fill="#568F40"/>
+    <rect x="528" y="1812" width="24" height="12" fill="#568F40"/>
+    <rect x="792" y="1812" width="24" height="12" fill="#568F40"/>
+    <rect x="984" y="1812" width="24" height="12" fill="#568F40"/>
+  </g>
+</svg>

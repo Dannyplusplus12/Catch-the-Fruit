@@ -38,6 +38,12 @@ namespace CatchTheFruit
         [SerializeField] private Sprite miniBasketSprite;
         [SerializeField] private Sprite goldBasketSprite;
         [SerializeField] private Sprite feastBasketSprite;
+        [SerializeField] private Sprite normalBasketBackSprite;
+        [SerializeField] private Sprite magnetBasketBackSprite;
+        [SerializeField] private Sprite frenzyBasketBackSprite;
+        [SerializeField] private Sprite miniBasketBackSprite;
+        [SerializeField] private Sprite goldBasketBackSprite;
+        [SerializeField] private Sprite feastBasketBackSprite;
 
         [Header("Shockwave, Confetti & Camera Punch")]
         [SerializeField] private Camera mainCamera;
@@ -67,6 +73,8 @@ namespace CatchTheFruit
         private float[] _cloudBaseAlphas;
         private Vector3 _overlayBaseScale = new Vector3(1.30f, 1.04f, 1f);
         private Color _normalBackTint = Color.white;
+        private Color _defaultBannerSubColor = new Color(1.00f, 0.87f, 0.25f, 1f);
+        private bool _hasDefaultBannerSubColor;
         private bool _isEventPillActive;
         private EventType _currentPillEventType = EventType.None;
         private Color _currentPillAccent = Color.white;
@@ -91,7 +99,14 @@ namespace CatchTheFruit
 
             if (basketBackRenderer != null)
             {
+                if (normalBasketBackSprite == null) normalBasketBackSprite = basketBackRenderer.sprite;
                 _normalBackTint = basketBackRenderer.color;
+            }
+
+            if (eventBannerSubText != null)
+            {
+                _defaultBannerSubColor = eventBannerSubText.color;
+                _hasDefaultBannerSubColor = true;
             }
 
             if (cloudsRoot != null)
@@ -199,10 +214,11 @@ namespace CatchTheFruit
             }
         }
 
-        public void SetNormalThemeSprites(Sprite bgSprite, Sprite basketSprite, Color backTint)
+        public void SetNormalThemeSprites(Sprite bgSprite, Sprite basketSprite, Color backTint, Sprite basketBackSprite = null)
         {
             if (bgSprite != null) normalBgSprite = bgSprite;
             if (basketSprite != null) normalBasketSprite = basketSprite;
+            if (basketBackSprite != null) normalBasketBackSprite = basketBackSprite;
             _normalBackTint = backTint;
 
             bool eventActive = EventManager.Instance != null && EventManager.Instance.IsEventActive;
@@ -218,6 +234,10 @@ namespace CatchTheFruit
                 }
                 if (basketBackRenderer != null)
                 {
+                    if (normalBasketBackSprite != null)
+                    {
+                        basketBackRenderer.sprite = normalBasketBackSprite;
+                    }
                     basketBackRenderer.color = _normalBackTint;
                 }
             }
@@ -228,7 +248,7 @@ namespace CatchTheFruit
             Color accent = EventManager.GetEventAccentColor(eventType);
 
             StartBgCrossfade(GetBgSprite(eventType), GetCloudTint(eventType));
-            StartBasketMorph(GetBasketSprite(eventType), GetBasketBackTint(eventType), targetBasketWidth, accent);
+            StartBasketMorph(GetBasketSprite(eventType), GetBasketBackSprite(eventType), GetBasketBackTint(eventType), targetBasketWidth, accent);
             TriggerShockwaveAndConfetti(accent, burstCount: 60);
             TriggerCameraZoomPunch();
             ShowEventBanner(eventType, accent);
@@ -244,7 +264,7 @@ namespace CatchTheFruit
         {
             Color calmGold = new Color(1.00f, 0.90f, 0.45f, 1f);
             StartBgCrossfade(normalBgSprite, Color.white);
-            StartBasketMorph(normalBasketSprite, _normalBackTint, 1f, calmGold);
+            StartBasketMorph(normalBasketSprite, normalBasketBackSprite, _normalBackTint, 1f, calmGold);
             TriggerShockwaveAndConfetti(calmGold, burstCount: 28);
             TriggerCameraZoomPunch(dipAmount: 0.14f);
             SetActiveEventPill(false, EventType.None, Color.white);
@@ -274,6 +294,10 @@ namespace CatchTheFruit
             }
             if (basketBackRenderer != null)
             {
+                if (normalBasketBackSprite != null)
+                {
+                    basketBackRenderer.sprite = normalBasketBackSprite;
+                }
                 basketBackRenderer.color = _normalBackTint;
             }
             if (basketController != null)
@@ -389,13 +413,13 @@ namespace CatchTheFruit
         // ------------------------------------------------------------------
         // 2. Basket Morph Transition (Squash -> Flash Swap -> Spring Pop)
         // ------------------------------------------------------------------
-        private void StartBasketMorph(Sprite targetSprite, Color targetBackTint, float targetWidth, Color flashColor)
+        private void StartBasketMorph(Sprite targetSprite, Sprite targetBackSprite, Color targetBackTint, float targetWidth, Color flashColor)
         {
             if (_basketMorphRoutine != null) StopCoroutine(_basketMorphRoutine);
-            _basketMorphRoutine = StartCoroutine(BasketMorphRoutine(targetSprite, targetBackTint, targetWidth, flashColor));
+            _basketMorphRoutine = StartCoroutine(BasketMorphRoutine(targetSprite, targetBackSprite, targetBackTint, targetWidth, flashColor));
         }
 
-        private IEnumerator BasketMorphRoutine(Sprite targetSprite, Color targetBackTint, float targetWidth, Color flashColor)
+        private IEnumerator BasketMorphRoutine(Sprite targetSprite, Sprite targetBackSprite, Color targetBackTint, float targetWidth, Color flashColor)
         {
             float startWidth = basketController != null ? basketController.CurrentWidthMultiplier : 1f;
 
@@ -418,13 +442,17 @@ namespace CatchTheFruit
                 yield return null;
             }
 
-            // Peak of flash: swap basket sprite, back interior tint & target width!
+            // Peak of flash: swap basket sprite, back interior sprite/tint & target width!
             if (basketFrontRenderer != null && targetSprite != null)
             {
                 basketFrontRenderer.sprite = targetSprite;
             }
             if (basketBackRenderer != null)
             {
+                if (targetBackSprite != null)
+                {
+                    basketBackRenderer.sprite = targetBackSprite;
+                }
                 basketBackRenderer.color = targetBackTint;
             }
 
@@ -591,7 +619,18 @@ namespace CatchTheFruit
         {
             eventBannerRoot.gameObject.SetActive(true);
             if (eventBannerTitleText != null) eventBannerTitleText.text = EventManager.GetEventTitle(eventType);
-            if (eventBannerSubText != null) eventBannerSubText.text = EventManager.GetEventSubtitle(eventType);
+            if (eventBannerSubText != null)
+            {
+                eventBannerSubText.text = EventManager.GetEventSubtitle(eventType);
+                if (!_hasDefaultBannerSubColor)
+                {
+                    _defaultBannerSubColor = eventBannerSubText.color;
+                    _hasDefaultBannerSubColor = true;
+                }
+                eventBannerSubText.color = eventType == EventType.Gold
+                    ? new Color(0.094f, 0.133f, 0.180f, 1f)
+                    : _defaultBannerSubColor;
+            }
             if (eventBannerBg != null)
             {
                 Color ink = ThemeManager.Instance != null && ThemeManager.Instance.CurrentTheme != null
@@ -710,6 +749,19 @@ namespace CatchTheFruit
                 case EventType.Gold: return goldBasketSprite != null ? goldBasketSprite : normalBasketSprite;
                 case EventType.Feast: return feastBasketSprite != null ? feastBasketSprite : normalBasketSprite;
                 default: return normalBasketSprite;
+            }
+        }
+
+        private Sprite GetBasketBackSprite(EventType type)
+        {
+            switch (type)
+            {
+                case EventType.Magnet: return magnetBasketBackSprite != null ? magnetBasketBackSprite : normalBasketBackSprite;
+                case EventType.MegaBasket: return frenzyBasketBackSprite != null ? frenzyBasketBackSprite : normalBasketBackSprite;
+                case EventType.MiniFruit: return miniBasketBackSprite != null ? miniBasketBackSprite : normalBasketBackSprite;
+                case EventType.Gold: return goldBasketBackSprite != null ? goldBasketBackSprite : normalBasketBackSprite;
+                case EventType.Feast: return feastBasketBackSprite != null ? feastBasketBackSprite : normalBasketBackSprite;
+                default: return normalBasketBackSprite;
             }
         }
 

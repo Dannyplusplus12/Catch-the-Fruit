@@ -912,6 +912,12 @@ MonoBehaviour:
   miniBasketSprite: {fileID: 21300000, guid: d6f3a49fdf072bd4fb913972603ea772, type: 3}
   goldBasketSprite: {fileID: 21300000, guid: 7d684e2fc260e36438a33a0efdbe8eb1, type: 3}
   feastBasketSprite: {fileID: 21300000, guid: 2df77b0ed1bc3b1409631f97dd2dd1c1, type: 3}
+  normalBasketBackSprite: {fileID: 21300000, guid: e3d015f510e35b74bbc9601abaa83ebc, type: 3}
+  magnetBasketBackSprite: {fileID: 21300000, guid: a9fea56095fe3eb4787b1690a6920571, type: 3}
+  frenzyBasketBackSprite: {fileID: 21300000, guid: d0f1e18f5e3da5c438b2c5d86c373254, type: 3}
+  miniBasketBackSprite: {fileID: 21300000, guid: 481632e87904ab9439b8a7ac8f91cb60, type: 3}
+  goldBasketBackSprite: {fileID: 21300000, guid: 4d52fb4bd694df04899afc0f813da510, type: 3}
+  feastBasketBackSprite: {fileID: 21300000, guid: 1a4072bb0d1791241b10df0bf6beb462, type: 3}
   mainCamera: {fileID: 1596601866}
   baseCameraOrthoSize: 5
   zoomPunchOrthoSize: 4.75
