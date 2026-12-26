@@ -19,13 +19,19 @@ namespace CatchTheFruit
     {
         public static AdManager Instance { get; private set; }
 
-        [Header("Unity Dashboard IDs")]
+        private const string PrivacyConsentPrefKey = "CatchTheFruit_PrivacyConsent_v1";
+
+        [Header("Centralized Config (Single Source of Truth)")]
+        [Tooltip("Auto-loads Assets/Resources/MonetizationConfig.asset if left empty.")]
+        [SerializeField] private MonetizationConfig config;
+
+        [Header("Fallback Unity Dashboard IDs (Used only if MonetizationConfig is missing)")]
         [SerializeField] private string androidGameId = "1234567";
         [SerializeField] private string iOSGameId = "1234568";
         [Tooltip("Keep true during development so Unity Test Ads show immediately without risking policy violations.")]
         [SerializeField] private bool testMode = true;
 
-        [Header("Ad Unit IDs")]
+        [Header("Fallback Ad Unit IDs")]
         [SerializeField] private string androidRewardedId = "Rewarded_Android";
         [SerializeField] private string iOSRewardedId = "Rewarded_iOS";
         [SerializeField] private string androidInterstitialId = "Interstitial_Android";
@@ -43,8 +49,8 @@ namespace CatchTheFruit
 #if UNITY_EDITOR
         [Header("Editor Offline Fallback")]
         [Tooltip("Optional Editor-only fallback used ONLY if Unity Ads fails to initialize (e.g., offline or placeholder Game IDs).")]
-        [SerializeField] private bool useOfflineMockFallback = false;
-        [SerializeField] private float editorMockAdDuration = 1.5f;
+        [SerializeField] private bool useOfflineMockFallback = true;
+        [SerializeField] private float editorMockAdDuration = 1.2f;
 #endif
 
         private string _gameId;
@@ -139,15 +145,77 @@ namespace CatchTheFruit
 
         private void ResolvePlatformAdIds()
         {
+            if (config == null)
+            {
+                config = MonetizationConfig.LoadOrDefault();
+            }
+
             bool useIOSIds =
 #if UNITY_IOS
                 true;
 #else
                 Application.platform == RuntimePlatform.IPhonePlayer;
 #endif
-            _gameId = useIOSIds ? iOSGameId : androidGameId;
-            _rewardedAdUnitId = useIOSIds ? iOSRewardedId : androidRewardedId;
-            _interstitialAdUnitId = useIOSIds ? iOSInterstitialId : androidInterstitialId;
+            if (config != null)
+            {
+                testMode = config.useTestAds;
+                _gameId = config.GetActiveGameId(useIOSIds);
+                _rewardedAdUnitId = config.GetActiveRewardedId(useIOSIds);
+                _interstitialAdUnitId = config.GetActiveInterstitialId(useIOSIds);
+                reloadRetryDelaySeconds = Mathf.Max(1f, config.reloadRetryDelaySeconds);
+                maxReloadRetryDelaySeconds = Mathf.Max(reloadRetryDelaySeconds, config.maxReloadRetryDelaySeconds);
+                fallbackMinRunsBeforeInterstitial = Mathf.Max(0, config.fallbackMinRunsBeforeInterstitial);
+                fallbackInterstitialCooldownSeconds = Mathf.Max(0f, config.fallbackInterstitialCooldownSeconds);
+#if UNITY_EDITOR
+                useOfflineMockFallback = config.useEditorOfflineAdFallback;
+                editorMockAdDuration = Mathf.Max(0.25f, config.editorMockAdDuration);
+#endif
+            }
+            else
+            {
+                _gameId = useIOSIds ? iOSGameId : androidGameId;
+                _rewardedAdUnitId = useIOSIds ? iOSRewardedId : androidRewardedId;
+                _interstitialAdUnitId = useIOSIds ? iOSInterstitialId : androidInterstitialId;
+            }
+        }
+
+        /// <summary>
+        /// Updates GDPR / CCPA privacy metadata for Unity Ads and persists the player's choice.
+        /// Call from your privacy/settings dialog before or after initialization.
+        /// </summary>
+        public void SetPrivacyConsent(bool gdprConsent, bool ccpaOptIn)
+        {
+            PlayerPrefs.SetInt(PrivacyConsentPrefKey, gdprConsent ? 1 : 0);
+            PlayerPrefs.Save();
+
+            try
+            {
+                var gdprMeta = new MetaData("gdpr");
+                gdprMeta.Set("consent", gdprConsent ? "true" : "false");
+                Advertisement.SetMetaData(gdprMeta);
+
+                var privacyMeta = new MetaData("privacy");
+                privacyMeta.Set("consent", ccpaOptIn ? "true" : "false");
+                Advertisement.SetMetaData(privacyMeta);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[AdManager] Failed to apply privacy metadata: {ex.Message}");
+            }
+        }
+
+        private void ApplySavedPrivacyConsent()
+        {
+            if (config == null) return;
+            if (PlayerPrefs.HasKey(PrivacyConsentPrefKey))
+            {
+                bool granted = PlayerPrefs.GetInt(PrivacyConsentPrefKey, 0) == 1;
+                SetPrivacyConsent(granted, granted);
+            }
+            else if (config.requireExplicitPrivacyConsent)
+            {
+                SetPrivacyConsent(false, false);
+            }
         }
 
         private void InitializeAds()
@@ -157,6 +225,8 @@ namespace CatchTheFruit
                 Debug.LogWarning("[AdManager] Unity Ads is not supported on this platform.");
                 return;
             }
+
+            ApplySavedPrivacyConsent();
 
             if (Advertisement.isInitialized)
             {
@@ -171,7 +241,7 @@ namespace CatchTheFruit
 
             if (string.IsNullOrWhiteSpace(_gameId))
             {
-                Debug.LogWarning("[AdManager] Unity Ads Game ID is empty. Assign Android/iOS Game IDs in the Inspector.");
+                Debug.LogWarning("[AdManager] Unity Ads Game ID is empty. Assign Android/iOS Game IDs in Assets/Resources/MonetizationConfig.asset.");
                 return;
             }
 

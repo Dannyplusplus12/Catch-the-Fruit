@@ -122,6 +122,30 @@ namespace CatchTheFruit
             }
         }
 
+        private void OnEnable()
+        {
+            if (SkinManager.Instance != null)
+            {
+                SkinManager.Instance.OnSkinsChanged += HandleSkinsChanged;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (SkinManager.Instance != null)
+            {
+                SkinManager.Instance.OnSkinsChanged -= HandleSkinsChanged;
+            }
+        }
+
+        private void HandleSkinsChanged()
+        {
+            if (!_isOpen) return;
+            RefreshTabVisuals();
+            RefreshAllCards();
+            RefreshActionBar();
+        }
+
         private void WireTabButton(Button btn, SkinSlot slot)
         {
             if (btn == null) return;

@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEngine.InputSystem;
+#endif
 
 namespace CatchTheFruit
 {
@@ -60,6 +63,14 @@ namespace CatchTheFruit
         private ThemePackDefinition _activeTrialPack;
         private int _savedThemeIndexBeforeTrial = -1;
         private bool _subscribedToGameManager;
+
+#if UNITY_EDITOR
+        private string _debugStatusMessage = string.Empty;
+        private float _debugStatusTimer;
+        private GUIStyle _debugBoxStyle;
+        private GUIStyle _debugTextStyle;
+        private GUIStyle _debugStatusStyle;
+#endif
 
         public bool HasPurchasedStarterPack => _starterPackPurchased;
         public bool HasRemovedForcedInterstitial => _removeForcedInterstitial;
@@ -536,6 +547,17 @@ namespace CatchTheFruit
         // Ownership & Equipping Mutations
         // ------------------------------------------------------------------
         /// <summary>
+        /// Permanently disables forced interstitial ads (used by standalone Remove Ads IAP & Restore).
+        /// </summary>
+        public void SetRemoveForcedInterstitial(bool removed)
+        {
+            if (_removeForcedInterstitial == removed) return;
+            _removeForcedInterstitial = removed;
+            PersistSave();
+            OnSkinsChanged?.Invoke();
+        }
+
+        /// <summary>
         /// Grants ownership of a single skin item. Returns true if newly added, false if already owned.
         /// </summary>
         public bool GrantItem(string itemId, bool autoEquipIfEmpty = false)
@@ -724,5 +746,162 @@ namespace CatchTheFruit
             OnSkinsChanged?.Invoke();
             OnEquippedSkinChanged?.Invoke();
         }
+
+#if UNITY_EDITOR
+        // ------------------------------------------------------------------
+        // Editor-only Debug Keys (F8: Clear Items, F9: Full Items)
+        // ------------------------------------------------------------------
+        private void Update()
+        {
+            if (_debugStatusTimer > 0f)
+            {
+                _debugStatusTimer = Mathf.Max(0f, _debugStatusTimer - Time.unscaledDeltaTime);
+            }
+
+            var kb = Keyboard.current;
+            if (kb == null) return;
+
+            if (kb.f8Key.wasPressedThisFrame)
+            {
+                DebugClearAllItems();
+                _debugStatusMessage = "Cleared all items (default only)";
+                _debugStatusTimer = 2.5f;
+            }
+            else if (kb.f9Key.wasPressedThisFrame)
+            {
+                DebugGrantAllItems();
+                _debugStatusMessage = $"Full items granted ({_ownedItemIds.Count} items, {_purchasedPackIds.Count} packs)";
+                _debugStatusTimer = 2.5f;
+            }
+        }
+
+        [ContextMenu("Debug/Clear All Items")]
+        public void DebugClearAllItems()
+        {
+            _ownedItemIds.Clear();
+            _purchasedPackIds.Clear();
+            _starterPackPurchased = false;
+            _removeForcedInterstitial = false;
+
+            _equippedBasketId = string.Empty;
+            _equippedFruitSetId = string.Empty;
+            _equippedBackgroundId = string.Empty;
+            _equippedFxId = string.Empty;
+
+            _activeTrialPack = null;
+            _savedThemeIndexBeforeTrial = -1;
+
+            EnsureDefaultFreeOwnership();
+            PersistSave();
+
+            if (ThemeManager.Instance != null)
+            {
+                int fallback = (defaultFreeThemeIndices != null && defaultFreeThemeIndices.Length > 0)
+                    ? defaultFreeThemeIndices[0]
+                    : 0;
+                ThemeManager.Instance.ApplyTheme(fallback, save: true);
+            }
+
+            Debug.Log("[SkinManager][DEBUG] Cleared all owned items & packs (kept default free items).");
+            OnSkinsChanged?.Invoke();
+            OnEquippedSkinChanged?.Invoke();
+        }
+
+        [ContextMenu("Debug/Grant All Items")]
+        public void DebugGrantAllItems()
+        {
+            for (int i = 0; i < _allItems.Count; i++)
+            {
+                var item = _allItems[i];
+                if (item == null || string.IsNullOrWhiteSpace(item.itemId)) continue;
+                _ownedItemIds.Add(item.itemId);
+                if (string.IsNullOrEmpty(GetEquippedItemId(item.itemType)))
+                {
+                    SetEquippedItemIdInternal(item.itemType, item.itemId);
+                }
+            }
+
+            for (int i = 0; i < _allPacks.Count; i++)
+            {
+                var pack = _allPacks[i];
+                if (pack == null || string.IsNullOrWhiteSpace(pack.packId)) continue;
+                _purchasedPackIds.Add(pack.packId);
+                if (pack.isStarterPack)
+                {
+                    _starterPackPurchased = true;
+                    if (pack.removeForcedInterstitial)
+                    {
+                        _removeForcedInterstitial = true;
+                    }
+                }
+            }
+
+            _activeTrialPack = null;
+            _savedThemeIndexBeforeTrial = -1;
+
+            PersistSave();
+
+            Debug.Log($"[SkinManager][DEBUG] Granted ALL items ({_ownedItemIds.Count}) & packs ({_purchasedPackIds.Count}).");
+            OnSkinsChanged?.Invoke();
+            OnEquippedSkinChanged?.Invoke();
+        }
+
+        private void OnGUI()
+        {
+            if (!Application.isPlaying) return;
+
+            int fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * 0.018f), 12, 22);
+            if (_debugBoxStyle == null)
+            {
+                _debugBoxStyle = new GUIStyle(GUI.skin.box);
+                var bgTex = new Texture2D(1, 1);
+                bgTex.SetPixel(0, 0, new Color(0.05f, 0.07f, 0.12f, 0.78f));
+                bgTex.Apply();
+                _debugBoxStyle.normal.background = bgTex;
+                _debugBoxStyle.padding = new RectOffset(10, 10, 6, 6);
+            }
+            if (_debugTextStyle == null)
+            {
+                _debugTextStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontStyle = FontStyle.Bold,
+                    richText = false
+                };
+                _debugTextStyle.normal.textColor = new Color(0.95f, 0.97f, 1.0f, 1f);
+            }
+            if (_debugStatusStyle == null)
+            {
+                _debugStatusStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontStyle = FontStyle.Bold
+                };
+                _debugStatusStyle.normal.textColor = new Color(0.35f, 1.0f, 0.55f, 1f);
+            }
+
+            _debugTextStyle.fontSize = fontSize;
+            _debugStatusStyle.fontSize = Mathf.Max(11, fontSize - 1);
+
+            string keysLabel = "[F8] Clear Items   |   [F9] Full Items";
+            Vector2 labelSize = _debugTextStyle.CalcSize(new GUIContent(keysLabel));
+
+            float padX = 12f;
+            float padY = 12f;
+            float boxW = labelSize.x + 20f;
+            float boxH = labelSize.y + 12f;
+            float boxX = padX;
+            float boxY = Screen.height - boxH - padY;
+
+            GUI.Box(new Rect(boxX, boxY, boxW, boxH), GUIContent.none, _debugBoxStyle);
+            GUI.Label(new Rect(boxX + 10f, boxY + 6f, labelSize.x, labelSize.y), keysLabel, _debugTextStyle);
+
+            if (_debugStatusTimer > 0f && !string.IsNullOrEmpty(_debugStatusMessage))
+            {
+                Vector2 statusSize = _debugStatusStyle.CalcSize(new GUIContent(_debugStatusMessage));
+                float statusX = boxX;
+                float statusY = boxY - statusSize.y - 4f;
+                GUI.Label(new Rect(statusX + 2f, statusY, statusSize.x, statusSize.y), _debugStatusMessage, _debugStatusStyle);
+            }
+        }
+#endif
     }
 }

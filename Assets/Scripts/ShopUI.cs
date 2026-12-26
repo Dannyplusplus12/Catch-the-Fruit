@@ -280,6 +280,8 @@ namespace CatchTheFruit
                 IAPManager.Instance.OnThemePackPurchased -= HandleThemePackPurchased;
                 IAPManager.Instance.OnSingleSkinPurchased -= HandleSingleSkinPurchased;
                 IAPManager.Instance.OnPackTrialStarted -= HandlePackTrialStarted;
+                IAPManager.Instance.OnPricesUpdated -= RefreshAll;
+                IAPManager.Instance.OnPurchaseStatusMessage -= ShowToast;
             }
         }
 
@@ -573,6 +575,8 @@ namespace CatchTheFruit
                 IAPManager.Instance.OnThemePackPurchased += HandleThemePackPurchased;
                 IAPManager.Instance.OnSingleSkinPurchased += HandleSingleSkinPurchased;
                 IAPManager.Instance.OnPackTrialStarted += HandlePackTrialStarted;
+                IAPManager.Instance.OnPricesUpdated += RefreshAll;
+                IAPManager.Instance.OnPurchaseStatusMessage += ShowToast;
             }
 
             _subscribed = true;
@@ -1096,7 +1100,10 @@ namespace CatchTheFruit
                 if (priceTf != null)
                 {
                     TMP_Text priceLabel = priceTf.GetComponent<TMP_Text>();
-                    if (priceLabel != null) priceLabel.text = offer.priceLabel;
+                    if (priceLabel != null)
+                    {
+                        priceLabel.text = IAPManager.Instance.GetLocalizedPrice(offer.productId, offer.priceLabel);
+                    }
                 }
             }
         }
@@ -1202,7 +1209,8 @@ namespace CatchTheFruit
                 string sub = pack.isStarterPack
                     ? $"+{pack.EffectiveBonusCoins:N0} COINS • NO ADS"
                     : $"{(pack.items != null ? pack.items.Length : 0)} ITEMS BUNDLE";
-                ShowPurchaseConfirmation(pack.displayName, sub, pack.priceLabel, thumb, () =>
+                string localizedPackPrice = IAPManager.Instance.GetLocalizedPrice(pack.productId, pack.priceLabel);
+                ShowPurchaseConfirmation(pack.displayName, sub, localizedPackPrice, thumb, () =>
                 {
                     IAPManager.Instance.PurchaseThemePack(pack);
                 });
@@ -1234,8 +1242,9 @@ namespace CatchTheFruit
             if (item == null || IAPManager.Instance == null) return;
             if (confirmModalPanel != null)
             {
+                string localizedItemPrice = IAPManager.Instance.GetLocalizedPrice(item.GetEffectiveProductId(), item.GetEffectiveSinglePriceLabel());
                 ShowPurchaseConfirmation(item.displayName, item.itemType.ToString().ToUpperInvariant(),
-                    item.GetEffectiveSinglePriceLabel(), item.previewIcon, () =>
+                    localizedItemPrice, item.previewIcon, () =>
                     {
                         IAPManager.Instance.PurchaseSingleSkinItem(item);
                     });
@@ -1419,7 +1428,13 @@ namespace CatchTheFruit
                 if (showStarter)
                 {
                     if (starterPackTitleText != null) starterPackTitleText.text = starter.displayName;
-                    if (starterPackPriceText != null) starterPackPriceText.text = starter.priceLabel;
+                    if (starterPackPriceText != null)
+                    {
+                        string starterPrice = IAPManager.Instance != null
+                            ? IAPManager.Instance.GetLocalizedPrice(starter.productId, starter.priceLabel)
+                            : starter.priceLabel;
+                        starterPackPriceText.text = starterPrice;
+                    }
                     if (starterPackBadgeText != null) starterPackBadgeText.text = starter.GetDisplayBadge();
                     if (starterPackBuyButton != null) starterPackBuyButton.interactable = true;
                 }
