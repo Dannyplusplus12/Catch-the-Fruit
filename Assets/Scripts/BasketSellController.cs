@@ -393,12 +393,13 @@ namespace CatchTheFruit
             var theme = ThemeManager.Instance != null ? ThemeManager.Instance.CurrentTheme : null;
             Color inkPlate = theme != null ? theme.inkAndSecondaryColor : new Color(0.094f, 0.133f, 0.180f, 1f);
             Color accentPlate = theme != null ? theme.accentColor : new Color(1.00f, 0.231f, 0.306f, 1f);
-            Color onInk = theme != null ? theme.textOnInkColor : Color.white;
+            Color plateColor = count >= 4 ? accentPlate : inkPlate;
             if (sellPromptPlate != null)
             {
-                sellPromptPlate.color = count >= 4 ? accentPlate : inkPlate;
+                sellPromptPlate.color = plateColor;
             }
-            sellPromptText.color = count >= 4 ? Color.white : onInk;
+            Color preferredText = count >= 4 ? Color.white : (theme != null ? theme.textOnInkColor : Color.white);
+            sellPromptText.color = ThemeManager.EnsureReadableTextColor(plateColor, preferredText, ThemeManager.DefaultDarkText, Color.white);
 
             float intensity = Mathf.Clamp01((count - 1) / 4f);
             float pulseSpeed = Mathf.Lerp(4.2f, 8.8f, intensity);

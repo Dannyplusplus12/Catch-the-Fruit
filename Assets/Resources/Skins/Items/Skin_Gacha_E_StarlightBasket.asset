@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 292d4488a4f1fef4886c00c73a2028c1, type: 3}
+  m_Name: Skin_Gacha_E_StarlightBasket
+  m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.SkinItemDefinition
+  itemId: gacha_starlight_basket
+  displayName: NOVA BASKET
+  itemType: 0
+  rarity: 2
+  previewIcon: {fileID: 21300000, guid: b90953690a3bebc4eadc4af46e49b216, type: 3}
+  source: 2
+  singlePriceLabel: $1.49
+  singleProductId: com.catchthefruit.skin.gacha_starlight_basket
+  themeIndex: -1
+  rarityAccentColor: {r: 0.78, g: 0.24, b: 1, a: 1}

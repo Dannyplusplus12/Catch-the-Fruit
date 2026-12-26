@@ -3,15 +3,64 @@ using UnityEngine;
 
 namespace CatchTheFruit
 {
+    public enum SkinSlot
+    {
+        All = 0,
+        Bg = 1,
+        Basket = 2,
+        Fruit = 3
+    }
+
     /// <summary>
-    /// Manages active ThemeDefinition / skin palette, persists selection, and updates world + UI layers cleanly.
+    /// Manages active ThemeDefinition / skin slots independently (BG, Basket, Fruit)
+    /// plus the UI palette preset (from the most recent ALL or BG selection), persists
+    /// all 4 IDs to PlayerPrefs, and updates world + UI layers immediately.
     /// </summary>
     public class ThemeManager : MonoBehaviour
     {
         public const string ActiveThemePrefKey = "CatchTheFruit_ActiveThemeId";
+        public const string ActiveBgThemePrefKey = "ActiveBgThemeId";
+        public const string ActiveBasketThemePrefKey = "ActiveBasketThemeId";
+        public const string ActiveFruitThemePrefKey = "ActiveFruitThemeId";
+        public const string ActivePresetThemePrefKey = "ActivePresetThemeId";
+
+        public static readonly Color DefaultDarkText = new Color(0.094f, 0.133f, 0.180f, 1f);
+        public static readonly Color DefaultLightText = Color.white;
+
+        public static Color GetReadableTextColor(Color bg, Color darkFallback, Color lightFallback)
+        {
+            float lum = 0.2126f * bg.r + 0.7152f * bg.g + 0.0722f * bg.b;
+            return lum > 0.50f ? darkFallback : lightFallback;
+        }
+
+        public static Color GetReadableTextColor(Color bg)
+        {
+            return GetReadableTextColor(bg, DefaultDarkText, DefaultLightText);
+        }
+
+        public static float GetLuminance(Color c)
+        {
+            return 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+        }
+
+        public static Color EnsureReadableTextColor(Color bg, Color preferred, Color darkFallback, Color lightFallback)
+        {
+            Color fallback = GetReadableTextColor(bg, darkFallback, lightFallback);
+            float bgLum = GetLuminance(bg);
+            float prefLum = GetLuminance(preferred);
+            bool bgIsLight = bgLum > 0.50f;
+            bool prefIsLight = prefLum > 0.50f;
+            // Keep theme's stylish color only when it sits on the opposite side of 0.50 with clear separation
+            if (bgIsLight != prefIsLight && Mathf.Abs(bgLum - prefLum) >= 0.30f)
+            {
+                return preferred;
+            }
+            return fallback;
+        }
 
         public static ThemeManager Instance { get; private set; }
         public static event Action<ThemeDefinition> OnThemeChanged;
+        public static event Action OnSkinMixChanged;
 
         [Header("Available Themes (ScriptableObjects)")]
         [SerializeField] private ThemeDefinition[] themes;
@@ -27,15 +76,43 @@ namespace CatchTheFruit
         [SerializeField] private GameObject cloudsRoot;
         [SerializeField] private Camera mainCamera;
 
-        private int _currentIndex;
+        private int _bgIndex;
+        private int _basketIndex;
+        private int _fruitIndex;
+        private int _presetIndex;
+
         private SpriteRenderer[] _cloudRenderers;
         private float[] _cloudBaseAlphas;
 
         public ThemeDefinition[] Themes => themes;
-        public int CurrentIndex => _currentIndex;
-        public ThemeDefinition CurrentTheme => (themes != null && _currentIndex >= 0 && _currentIndex < themes.Length)
-            ? themes[_currentIndex]
-            : null;
+
+        public int BgIndex => _bgIndex;
+        public int BasketIndex => _basketIndex;
+        public int FruitIndex => _fruitIndex;
+        public int PresetIndex => _presetIndex;
+
+        /// <summary>Backward-compatible alias for the UI palette preset index.</summary>
+        public int CurrentIndex => _presetIndex;
+
+        public ThemeDefinition BgTheme => GetThemeAt(_bgIndex);
+        public ThemeDefinition BasketTheme => GetThemeAt(_basketIndex);
+        public ThemeDefinition FruitTheme => GetThemeAt(_fruitIndex);
+        public ThemeDefinition PresetTheme => GetThemeAt(_presetIndex);
+
+        /// <summary>Backward-compatible alias for the active UI palette theme.</summary>
+        public ThemeDefinition CurrentTheme => PresetTheme;
+
+        public string ActiveBgThemeId => BgTheme != null ? BgTheme.themeId : string.Empty;
+        public string ActiveBasketThemeId => BasketTheme != null ? BasketTheme.themeId : string.Empty;
+        public string ActiveFruitThemeId => FruitTheme != null ? FruitTheme.themeId : string.Empty;
+        public string ActivePresetThemeId => PresetTheme != null ? PresetTheme.themeId : string.Empty;
+
+        public bool IsMixed => _bgIndex != _basketIndex || _bgIndex != _fruitIndex;
+
+        private ThemeDefinition GetThemeAt(int idx)
+        {
+            return (themes != null && idx >= 0 && idx < themes.Length) ? themes[idx] : null;
+        }
 
         private void Awake()
         {
@@ -49,7 +126,7 @@ namespace CatchTheFruit
             if (mainCamera == null) mainCamera = Camera.main;
             EnsureThemesLoaded();
             CacheClouds();
-            LoadSavedThemeIndex();
+            LoadSavedSlotIndices();
         }
 
         private void EnsureThemesLoaded()
@@ -116,7 +193,7 @@ namespace CatchTheFruit
 
         private void Start()
         {
-            ApplyTheme(_currentIndex, save: false);
+            ApplyMix(_bgIndex, _basketIndex, _fruitIndex, _presetIndex, save: false);
         }
 
         private void CacheClouds()
@@ -130,142 +207,256 @@ namespace CatchTheFruit
             }
         }
 
-        private void LoadSavedThemeIndex()
+        public int FindThemeIndexById(string themeId)
         {
-            if (themes == null || themes.Length == 0)
-            {
-                _currentIndex = 0;
-                return;
-            }
-
-            string savedId = PlayerPrefs.GetString(ActiveThemePrefKey, string.Empty);
-            if (!string.IsNullOrEmpty(savedId))
-            {
-                for (int i = 0; i < themes.Length; i++)
-                {
-                    if (themes[i] != null && string.Equals(themes[i].themeId, savedId, StringComparison.OrdinalIgnoreCase))
-                    {
-                        _currentIndex = i;
-                        return;
-                    }
-                }
-            }
-
-            _currentIndex = Mathf.Clamp(defaultThemeIndex, 0, themes.Length - 1);
-        }
-
-        public void ApplyThemeById(string themeId)
-        {
-            if (themes == null || string.IsNullOrEmpty(themeId)) return;
+            if (themes == null || string.IsNullOrEmpty(themeId)) return -1;
             for (int i = 0; i < themes.Length; i++)
             {
                 if (themes[i] != null && string.Equals(themes[i].themeId, themeId, StringComparison.OrdinalIgnoreCase))
                 {
-                    ApplyTheme(i, save: true);
-                    return;
+                    return i;
                 }
             }
+            return -1;
+        }
+
+        private void LoadSavedSlotIndices()
+        {
+            if (themes == null || themes.Length == 0)
+            {
+                _bgIndex = _basketIndex = _fruitIndex = _presetIndex = 0;
+                return;
+            }
+
+            int fallback = Mathf.Clamp(defaultThemeIndex, 0, themes.Length - 1);
+            int legacyIdx = FindThemeIndexById(PlayerPrefs.GetString(ActiveThemePrefKey, string.Empty));
+            if (legacyIdx >= 0) fallback = legacyIdx;
+
+            int bgIdx = FindThemeIndexById(PlayerPrefs.GetString(ActiveBgThemePrefKey, string.Empty));
+            int basketIdx = FindThemeIndexById(PlayerPrefs.GetString(ActiveBasketThemePrefKey, string.Empty));
+            int fruitIdx = FindThemeIndexById(PlayerPrefs.GetString(ActiveFruitThemePrefKey, string.Empty));
+            int presetIdx = FindThemeIndexById(PlayerPrefs.GetString(ActivePresetThemePrefKey, string.Empty));
+
+            _bgIndex = bgIdx >= 0 ? bgIdx : fallback;
+            _basketIndex = basketIdx >= 0 ? basketIdx : fallback;
+            _fruitIndex = fruitIdx >= 0 ? fruitIdx : fallback;
+            _presetIndex = presetIdx >= 0 ? presetIdx : _bgIndex;
+        }
+
+        private void SaveCurrentSlots()
+        {
+            PlayerPrefs.SetString(ActiveBgThemePrefKey, ActiveBgThemeId);
+            PlayerPrefs.SetString(ActiveBasketThemePrefKey, ActiveBasketThemeId);
+            PlayerPrefs.SetString(ActiveFruitThemePrefKey, ActiveFruitThemeId);
+            PlayerPrefs.SetString(ActivePresetThemePrefKey, ActivePresetThemeId);
+            // Keep legacy key synced to preset for backwards compatibility
+            PlayerPrefs.SetString(ActiveThemePrefKey, ActivePresetThemeId);
+            PlayerPrefs.Save();
+        }
+
+        public int GetSlotIndex(SkinSlot slot)
+        {
+            switch (slot)
+            {
+                case SkinSlot.Bg: return _bgIndex;
+                case SkinSlot.Basket: return _basketIndex;
+                case SkinSlot.Fruit: return _fruitIndex;
+                default: return _presetIndex;
+            }
+        }
+
+        public void ApplyThemeById(string themeId)
+        {
+            int idx = FindThemeIndexById(themeId);
+            if (idx >= 0) ApplyTheme(idx, save: true);
+        }
+
+        public void ApplyBgThemeById(string themeId, bool save = true)
+        {
+            int idx = FindThemeIndexById(themeId);
+            if (idx >= 0) ApplyBgTheme(idx, save);
+        }
+
+        public void ApplyBasketThemeById(string themeId, bool save = true)
+        {
+            int idx = FindThemeIndexById(themeId);
+            if (idx >= 0) ApplyBasketTheme(idx, save);
+        }
+
+        public void ApplyFruitThemeById(string themeId, bool save = true)
+        {
+            int idx = FindThemeIndexById(themeId);
+            if (idx >= 0) ApplyFruitTheme(idx, save);
         }
 
         public void CycleTheme()
         {
             if (themes == null || themes.Length == 0) return;
-            int next = (_currentIndex + 1) % themes.Length;
+            int next = (_presetIndex + 1) % themes.Length;
             ApplyTheme(next, save: true);
         }
 
+        /// <summary>1-tap ALL sync: sets BG, Basket, Fruit, and UI Preset to the same theme.</summary>
         public void ApplyTheme(int index, bool save = true)
         {
-            if (themes == null || themes.Length == 0) return;
-            index = Mathf.Clamp(index, 0, themes.Length - 1);
-            ThemeDefinition theme = themes[index];
-            if (theme == null) return;
+            ApplyMix(index, index, index, index, save);
+        }
 
-            _currentIndex = index;
+        /// <summary>Applies only the Background slot (plus camera clear color, clouds, and UI palette preset).</summary>
+        public void ApplyBgTheme(int index, bool save = true)
+        {
+            ApplyMix(index, _basketIndex, _fruitIndex, index, save);
+        }
+
+        /// <summary>Applies only the Basket slot (front sprite, back sprite, tint, spinFrames).</summary>
+        public void ApplyBasketTheme(int index, bool save = true)
+        {
+            ApplyMix(_bgIndex, index, _fruitIndex, _presetIndex, save);
+        }
+
+        /// <summary>Applies only the Fruit slot (8 falling fruit sprites + menu showcase fruits).</summary>
+        public void ApplyFruitTheme(int index, bool save = true)
+        {
+            ApplyMix(_bgIndex, _basketIndex, index, _presetIndex, save);
+        }
+
+        /// <summary>Applies a specific slot choice cleanly.</summary>
+        public void ApplySlot(SkinSlot slot, int index, bool save = true)
+        {
+            switch (slot)
+            {
+                case SkinSlot.Bg: ApplyBgTheme(index, save); break;
+                case SkinSlot.Basket: ApplyBasketTheme(index, save); break;
+                case SkinSlot.Fruit: ApplyFruitTheme(index, save); break;
+                default: ApplyTheme(index, save); break;
+            }
+        }
+
+        public void ApplyMix(int bgIndex, int basketIndex, int fruitIndex, int presetIndex, bool save = true)
+        {
+            if (themes == null || themes.Length == 0) return;
+
+            int max = themes.Length - 1;
+            int prevPreset = _presetIndex;
+
+            _bgIndex = Mathf.Clamp(bgIndex, 0, max);
+            _basketIndex = Mathf.Clamp(basketIndex, 0, max);
+            _fruitIndex = Mathf.Clamp(fruitIndex, 0, max);
+            _presetIndex = Mathf.Clamp(presetIndex, 0, max);
+
+            ThemeDefinition bgTheme = GetThemeAt(_bgIndex);
+            ThemeDefinition basketTheme = GetThemeAt(_basketIndex);
+            ThemeDefinition fruitTheme = GetThemeAt(_fruitIndex);
+            ThemeDefinition presetTheme = GetThemeAt(_presetIndex);
+
+            if (bgTheme == null || basketTheme == null || fruitTheme == null || presetTheme == null)
+                return;
+
             if (save)
             {
-                PlayerPrefs.SetString(ActiveThemePrefKey, theme.themeId);
-                PlayerPrefs.Save();
+                SaveCurrentSlots();
             }
 
-            ApplyWorldVisuals(theme);
+            ApplyWorldVisuals(bgTheme, basketTheme, fruitTheme);
 
-            // Push to all ThemeElements (including inactive panels so opening Shop/Pause/GameOver is always synced)
+            // Push UI palette preset to all ThemeElements (including inactive panels)
+            // Pass 1: surfaces/borders/shadows; Pass 2: text/icons so parent Graphic colors are fresh for auto-contrast
             var allElements = FindObjectsByType<ThemeElement>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             for (int i = 0; i < allElements.Length; i++)
             {
-                if (allElements[i] != null)
+                if (allElements[i] != null && !allElements[i].IsTextOrIconRole)
                 {
-                    allElements[i].Apply(theme);
+                    allElements[i].Apply(presetTheme);
+                }
+            }
+            for (int i = 0; i < allElements.Length; i++)
+            {
+                if (allElements[i] != null && allElements[i].IsTextOrIconRole)
+                {
+                    allElements[i].Apply(presetTheme);
                 }
             }
 
-            OnThemeChanged?.Invoke(theme);
+            if (prevPreset != _presetIndex || !save || true)
+            {
+                OnThemeChanged?.Invoke(presetTheme);
+            }
+            OnSkinMixChanged?.Invoke();
         }
 
-        private void ApplyWorldVisuals(ThemeDefinition theme)
+        private void ApplyWorldVisuals(ThemeDefinition bgTheme, ThemeDefinition basketTheme, ThemeDefinition fruitTheme)
         {
+            // 1. Background slot
             if (mainCamera == null) mainCamera = Camera.main;
-            if (mainCamera != null)
+            if (mainCamera != null && bgTheme != null)
             {
-                mainCamera.backgroundColor = theme.cameraClearColor;
+                mainCamera.backgroundColor = bgTheme.cameraClearColor;
             }
 
-            if (cloudsRoot != null)
+            if (cloudsRoot != null && bgTheme != null)
             {
-                cloudsRoot.SetActive(theme.showClouds);
-                if (theme.showClouds && _cloudRenderers != null)
+                cloudsRoot.SetActive(bgTheme.showClouds);
+                if (bgTheme.showClouds && _cloudRenderers != null)
                 {
                     for (int i = 0; i < _cloudRenderers.Length; i++)
                     {
                         if (_cloudRenderers[i] == null) continue;
-                        Color c = theme.cloudTint;
+                        Color c = bgTheme.cloudTint;
                         c.a = _cloudBaseAlphas[i];
                         _cloudRenderers[i].color = c;
                     }
                 }
             }
 
-            if (bgCenterSunburst != null)
+            if (bgCenterSunburst != null && bgTheme != null)
             {
-                bool isSunburst = string.Equals(theme.themeId, "sunburst_market", StringComparison.OrdinalIgnoreCase);
+                bool isSunburst = string.Equals(bgTheme.themeId, "sunburst_market", StringComparison.OrdinalIgnoreCase);
                 bgCenterSunburst.SetActive(isSunburst);
             }
 
+            // 2. BG + Basket sprites (preserving eventTransitionController BasketBack_* logic)
             bool eventActive = EventManager.Instance != null && EventManager.Instance.IsEventActive;
 
             if (eventTransitionController != null)
             {
-                eventTransitionController.SetNormalThemeSprites(theme.backgroundSprite, theme.basketSprite, theme.basketBackTint, theme.basketBackSprite);
+                eventTransitionController.SetNormalThemeSprites(
+                    bgTheme != null ? bgTheme.backgroundSprite : null,
+                    basketTheme != null ? basketTheme.basketSprite : null,
+                    basketTheme != null ? basketTheme.basketBackTint : Color.white,
+                    basketTheme != null ? basketTheme.basketBackSprite : null);
             }
             else if (!eventActive)
             {
-                if (baseBgRenderer != null && theme.backgroundSprite != null)
+                if (baseBgRenderer != null && bgTheme != null && bgTheme.backgroundSprite != null)
                 {
-                    baseBgRenderer.sprite = theme.backgroundSprite;
+                    baseBgRenderer.sprite = bgTheme.backgroundSprite;
                 }
-                if (basketFrontRenderer != null && theme.basketSprite != null)
+                if (basketFrontRenderer != null && basketTheme != null && basketTheme.basketSprite != null)
                 {
-                    basketFrontRenderer.sprite = theme.basketSprite;
+                    basketFrontRenderer.sprite = basketTheme.basketSprite;
                 }
-                if (basketBackRenderer != null)
+                if (basketBackRenderer != null && basketTheme != null)
                 {
-                    if (theme.basketBackSprite != null) basketBackRenderer.sprite = theme.basketBackSprite;
-                    basketBackRenderer.color = theme.basketBackTint;
+                    if (basketTheme.basketBackSprite != null) basketBackRenderer.sprite = basketTheme.basketBackSprite;
+                    basketBackRenderer.color = basketTheme.basketBackTint;
                 }
             }
 
+            // 3. Basket + Menu Fruit Showcase
             if (basketJuice != null)
             {
-                basketJuice.ApplyThemeBasket(theme.basketSprite, theme.spinFrames, theme.basketBackTint);
-                basketJuice.ApplyThemeMenuFruits(theme);
+                if (basketTheme != null)
+                {
+                    basketJuice.ApplyThemeBasket(basketTheme.basketSprite, basketTheme.spinFrames, basketTheme.basketBackTint);
+                }
+                basketJuice.ApplyThemeMenuFruits(fruitTheme);
             }
 
-            // Refresh all currently active fruits so skin swaps apply immediately in Play Mode
+            // 4. Active falling fruits
             for (int i = 0; i < FruitItem.ActiveFruits.Count; i++)
             {
                 FruitItem fi = FruitItem.ActiveFruits[i];
-                if (fi != null) fi.ApplyThemeSprite(theme);
+                if (fi != null) fi.ApplyThemeSprite(fruitTheme);
             }
         }
     }

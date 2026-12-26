@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14bb83179a2c2ed4c9e479d92bfddfe0, type: 3}
+  m_Name: Pack_BlockyCraft
+  m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.ThemePackDefinition
+  packId: pack_blocky_craft
+  productId: com.catchthefruit.pack_blocky_craft
+  displayName: BLOCKY CRAFT
+  priceLabel: $2.49
+  badgeTag: SAVE ~44%
+  isStarterPack: 0
+  bonusCoins: 0
+  removeForcedInterstitial: 0
+  items:
+  - {fileID: 11400000, guid: 67d572878308825478d9809e740768c8, type: 2}
+  - {fileID: 11400000, guid: 9f30b40d526d46246beb782f7cbc89a2, type: 2}
+  - {fileID: 11400000, guid: e7613bfe97d2b1a478d29b3dbff2de5b, type: 2}
+  - {fileID: 11400000, guid: acf67752632696642a091697d9908203, type: 2}
+  allowAdTrial: 1

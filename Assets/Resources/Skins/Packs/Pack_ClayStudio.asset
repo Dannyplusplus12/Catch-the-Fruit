@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14bb83179a2c2ed4c9e479d92bfddfe0, type: 3}
+  m_Name: Pack_ClayStudio
+  m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.ThemePackDefinition
+  packId: pack_clay_studio
+  productId: com.catchthefruit.pack_clay_studio
+  displayName: CLAY STUDIO
+  priceLabel: $2.49
+  badgeTag: SAVE ~44%
+  isStarterPack: 0
+  bonusCoins: 0
+  removeForcedInterstitial: 0
+  items:
+  - {fileID: 11400000, guid: 9484cd7333fb5a041a73fd4d6d4e999c, type: 2}
+  - {fileID: 11400000, guid: e5dddfaae4d5d1648902a911579ba77e, type: 2}
+  - {fileID: 11400000, guid: 2a963522792046e408387a061a33cd23, type: 2}
+  - {fileID: 11400000, guid: 8e0f8b0229006534ab52e53acb6414a8, type: 2}
+  allowAdTrial: 1

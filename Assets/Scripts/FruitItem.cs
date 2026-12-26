@@ -187,7 +187,7 @@ namespace CatchTheFruit
                 _spriteRenderer.sprite = _defaultSprite;
                 _spriteRenderer.color = _defaultSpriteColor;
             }
-            ApplyThemeSprite(ThemeManager.Instance != null ? ThemeManager.Instance.CurrentTheme : null);
+            ApplyThemeSprite(ThemeManager.Instance != null ? ThemeManager.Instance.FruitTheme : null);
 
             _hasImpactedBasket = false;
             _heartPulsePhase = Random.Range(0f, Mathf.PI * 2f);

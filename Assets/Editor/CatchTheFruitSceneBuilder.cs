@@ -52,8 +52,9 @@ namespace CatchTheFruit.Editor
             Material cleanOswaldTMPMat = CreateTMPCleanMaterial($"{MaterialsFolder}/NeoCleanOswaldMat.mat", oswaldFont);
             Material subOutlineTMPMat = cleanOswaldTMPMat != null ? cleanOswaldTMPMat : boldOutlineTMPMat;
 
-            // Step 3: Create / Update Multi-Theme ScriptableObject assets
+            // Step 3: Create / Update Multi-Theme ScriptableObject assets + Full Skin Catalog
             ThemeDefinition[] themeAssets = CreateOrUpdateThemeDefinitions();
+            CatchTheFruit.EditorTools.SkinCatalogGenerator.GenerateSampleCatalog();
 
             // Step 4: Build Prefabs
             GameObject basketPrefab = BuildBasketPrefab(basketMat, spriteDefaultMat, oswaldFont, cleanOswaldTMPMat, themeAssets[0]);
@@ -1142,6 +1143,8 @@ namespace CatchTheFruit.Editor
             systemsRoot.AddComponent<EconomyManager>();
             systemsRoot.AddComponent<IAPManager>();
             systemsRoot.AddComponent<AdManager>();
+            systemsRoot.AddComponent<SkinManager>();
+            systemsRoot.AddComponent<GachaManager>();
             var eventManager = systemsRoot.AddComponent<EventManager>();
             var eventTransition = systemsRoot.AddComponent<EventTransitionController>();
             var themeManager = systemsRoot.AddComponent<ThemeManager>();
@@ -2367,8 +2370,8 @@ namespace CatchTheFruit.Editor
             trRt.anchorMin = new Vector2(0.5f, 1f);
             trRt.anchorMax = new Vector2(0.5f, 1f);
             trRt.pivot = new Vector2(0.5f, 1f);
-            trRt.anchoredPosition = new Vector2(0f, -162f);
-            trRt.sizeDelta = new Vector2(980f, 88f);
+            trRt.anchoredPosition = new Vector2(0f, -238f);
+            trRt.sizeDelta = new Vector2(980f, 80f);
             themeRow.AddComponent<UnityEngine.UI.RectMask2D>();
             var themeScroll = themeRow.AddComponent<UnityEngine.UI.ScrollRect>();
             themeScroll.horizontal = true;
@@ -2416,13 +2419,43 @@ namespace CatchTheFruit.Editor
                     tTmp.fontSizeMax = 26f;
                 }
                 var frameChild = tBtn.transform.Find("InkFrame")?.GetComponent<UnityEngine.UI.Image>();
+
+                // Optional Lock Indicator (top-right corner of theme chip)
+                GameObject lockGo = CreateUIObject("LockIndicator", tBtn.transform);
+                RectTransform lkRt = lockGo.GetComponent<RectTransform>();
+                lkRt.anchorMin = new Vector2(1f, 1f);
+                lkRt.anchorMax = new Vector2(1f, 1f);
+                lkRt.pivot = new Vector2(0.5f, 0.5f);
+                lkRt.anchoredPosition = new Vector2(-10f, -10f);
+                lkRt.sizeDelta = new Vector2(28f, 28f);
+                var lkImg = lockGo.AddComponent<UnityEngine.UI.Image>();
+                lkImg.sprite = LoadSprite("UI/LockIcon.png");
+                lkImg.preserveAspect = true;
+                lkImg.raycastTarget = false;
+                lockGo.SetActive(false);
+
+                // Optional Trial Badge (top-left pill on theme chip)
+                GameObject trialGo = CreateNeoStickerPanel("TrialBadge", tBtn.transform, neoStickerSprite, neoFrameSprite,
+                    Hex("#FFD422"), inkCol, shadowCol, Vector2.zero, -4f);
+                RectTransform trbRt = trialGo.GetComponent<RectTransform>();
+                trbRt.anchorMin = new Vector2(0.5f, 1f);
+                trbRt.anchorMax = new Vector2(0.5f, 1f);
+                trbRt.pivot = new Vector2(0.5f, 0.5f);
+                trbRt.anchoredPosition = new Vector2(0f, 8f);
+                trbRt.sizeDelta = new Vector2(90f, 26f);
+                var trbTmp = CreateCleanTMP("Label", trialGo.transform, oswaldFont, "TRIAL", 16f, inkCol, TextAlignmentOptions.Center, cleanOswaldMat, 1.0f);
+                StretchFull(trbTmp.rectTransform);
+                trialGo.SetActive(false);
+
                 themeBindings[t] = new ShopUI.ThemeButtonBinding
                 {
                     themeIndex = t,
                     button = tBtn,
                     background = tBtn.GetComponent<UnityEngine.UI.Image>(),
                     label = tTmp,
-                    borderFrame = frameChild
+                    borderFrame = frameChild,
+                    lockIndicator = lockGo,
+                    trialBadge = trialGo
                 };
             }
 
@@ -2450,8 +2483,8 @@ namespace CatchTheFruit.Editor
             scContRt.anchorMin = new Vector2(0.5f, 0.5f);
             scContRt.anchorMax = new Vector2(0.5f, 0.5f);
             scContRt.pivot = new Vector2(0.5f, 0.5f);
-            scContRt.anchoredPosition = new Vector2(0f, -124f);
-            scContRt.sizeDelta = new Vector2(1080f, 1340f);
+            scContRt.anchoredPosition = new Vector2(0f, -172f);
+            scContRt.sizeDelta = new Vector2(1080f, 1280f);
 
             // Dedicated dark ink dim layer directly behind the 5 diagonal strips (alpha 0.50)
             // so strips separate cleanly from CATCH THE FRUIT! logo behind Shop
@@ -2722,6 +2755,8 @@ namespace CatchTheFruit.Editor
                 elem.FindPropertyRelative("background").objectReferenceValue = themeBindings[i].background;
                 elem.FindPropertyRelative("label").objectReferenceValue = themeBindings[i].label;
                 elem.FindPropertyRelative("borderFrame").objectReferenceValue = themeBindings[i].borderFrame;
+                elem.FindPropertyRelative("lockIndicator").objectReferenceValue = themeBindings[i].lockIndicator;
+                elem.FindPropertyRelative("trialBadge").objectReferenceValue = themeBindings[i].trialBadge;
             }
 
             SerializedProperty cardsProp = shopSo.FindProperty("upgradeCards");
@@ -2768,6 +2803,33 @@ namespace CatchTheFruit.Editor
             shopSo.FindProperty("pack5000Button").objectReferenceValue = pack5000Btn;
             shopSo.FindProperty("freeAdCoinsButton").objectReferenceValue = freeAdBtn;
             shopSo.FindProperty("iapToastText").objectReferenceValue = iapToast;
+
+            // Build & wire Shop Tabs, Packs (All 9 Themes), Gacha Crate + Reveal, Confirm & No-Coins Popups
+            ShopSkinsUIBuilder.BuildAndWire(
+                shopSo,
+                shopSafe.transform,
+                canvasParent,
+                stripsContainer,
+                neoStickerSprite,
+                neoFrameSprite,
+                slantedTickSprite,
+                coinIconSprite,
+                adPlayIconSprite,
+                LoadSprite("UI_Starburst.png"),
+                LoadSprite("UI/UI_GachaCrate.png"),
+                LoadSprite("UI/UI_GachaLid.png"),
+                antonFont,
+                oswaldFont,
+                cleanArcadeMat,
+                cleanOswaldMat,
+                primaryBg,
+                inkCol,
+                accentCol,
+                shadowCol,
+                textOnPrimary,
+                dimCol
+            );
+
             shopSo.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -4066,10 +4128,10 @@ namespace CatchTheFruit.Editor
             }
 
             // ------------------------------------------------------------------
-            // 3. MAIN MENU 5-Mode Neo-Pop Sticker Deck (Portrait Mobile Layout)
+            // 3. CASUAL 5-ITEM NEO-POP MAIN MENU + OTHER MODES + LIVE SKIN PICKER
             // ------------------------------------------------------------------
             RectTransform modeDeckRt = null;
-            var modeBindings = new List<UIManager.ModeCardBinding>(5);
+            var modeBindings = new List<UIManager.ModeCardBinding>(3);
             TMPro.TextMeshProUGUI selectedInfoTmp = null;
             UnityEngine.UI.Button menuClaimBtn = null;
             UnityEngine.UI.Button newShopBtn = null;
@@ -4078,64 +4140,46 @@ namespace CatchTheFruit.Editor
             TMPro.TextMeshProUGUI playModeSubTagTmp = null;
             GameObject play2xBadgeGo = null;
 
+            GameObject casualMainRoot = null;
+            GameObject casualOtherRoot = null;
+            UnityEngine.UI.Button quickPlayBtn = null;
+            TMPro.TextMeshProUGUI quickPlayBestTmp = null;
+            UnityEngine.UI.Button dailyMenuBtn = null;
+            TMPro.TextMeshProUGUI dailyMenuSubTmp = null;
+            GameObject dailyMenuBadgeGo = null;
+            TMPro.TextMeshProUGUI dailyMenuBadgeTmp = null;
+            UnityEngine.UI.Button anotherModeBtn = null;
+            UnityEngine.UI.Button backFromModesBtn = null;
+            UnityEngine.UI.Button upgradeMenuBtn = null;
+            UnityEngine.UI.Button changeSkinMenuBtn = null;
+            TMPro.TextMeshProUGUI changeSkinSubTmp = null;
+            SkinPickerUI skinPickerComp = null;
+
             if (menuSafe != null)
             {
-                // Adjust TitleLogo, PlayButton & BasketMenuAnchor for crisp non-overlapping 5-mode portrait composition
                 Transform titleTr = menuSafe.Find("TitleLogo");
                 if (titleTr is RectTransform tRt)
                 {
-                    tRt.anchorMin = new Vector2(0.5f, 0.825f);
-                    tRt.anchorMax = new Vector2(0.5f, 0.825f);
+                    tRt.anchorMin = new Vector2(0.5f, 0.815f);
+                    tRt.anchorMax = new Vector2(0.5f, 0.815f);
                     tRt.anchoredPosition = Vector2.zero;
+                    tRt.localScale = Vector3.one * 0.96f;
                 }
 
+                // Live Hero Basket showcase anchored right alongside the action stack
                 Transform basketAnchorTr = menuSafe.Find("BasketMenuAnchor");
                 if (basketAnchorTr is RectTransform baRt)
                 {
-                    baRt.anchorMin = new Vector2(0.68f, 0.145f);
-                    baRt.anchorMax = new Vector2(0.68f, 0.145f);
+                    baRt.anchorMin = new Vector2(0.75f, 0.23f);
+                    baRt.anchorMax = new Vector2(0.75f, 0.23f);
                     baRt.anchoredPosition = Vector2.zero;
                 }
 
-                Transform playBtnTr = menuSafe.Find("PlayButton");
-                if (playBtnTr is RectTransform pbRt)
-                {
-                    pbRt.anchorMin = new Vector2(0.35f, 0.255f);
-                    pbRt.anchorMax = new Vector2(0.35f, 0.255f);
-                    pbRt.anchoredPosition = Vector2.zero;
-                    pbRt.sizeDelta = new Vector2(452f, 194f);
-
-                    DestroyExistingChildIfPresent(pbRt, "PlayModeSubTag");
-                    GameObject modeSubGo = CreateNeoStickerPanel("PlayModeSubTag", pbRt, neoStickerSprite, neoFrameSprite,
-                        inkCol, inkCol, shadowCol, new Vector2(5f, -5f), 2.5f,
-                        ThemeColorRole.InkSecondary, ThemeColorRole.InkSecondary, ThemeColorRole.Shadow);
-                    RectTransform msRt = modeSubGo.GetComponent<RectTransform>();
-                    msRt.anchorMin = new Vector2(0.5f, 0f);
-                    msRt.anchorMax = new Vector2(0.5f, 0f);
-                    msRt.pivot = new Vector2(0.5f, 0.5f);
-                    msRt.anchoredPosition = new Vector2(0f, -4f);
-                    msRt.sizeDelta = new Vector2(310f, 44f);
-                    playModeSubTagTmp = CreateCleanTMP("ModeSubText", modeSubGo.transform, oswaldFont, "DOUBLE-TAP SELL", 23f,
-                        textOnInk, TextAlignmentOptions.Center, cleanOswaldMat, 1.8f);
-                    AddThemeElement(playModeSubTagTmp.gameObject, true, ThemeColorRole.TextOnInk);
-                    StretchFull(playModeSubTagTmp.rectTransform);
-
-                    DestroyExistingChildIfPresent(pbRt, "Play2xCoinsBadge");
-                    play2xBadgeGo = CreateNeoStickerPanel("Play2xCoinsBadge", pbRt, neoStickerSprite, neoFrameSprite,
-                        popYellow, inkCol, shadowCol, new Vector2(5f, -5f), -8f);
-                    RectTransform p2Rt = play2xBadgeGo.GetComponent<RectTransform>();
-                    p2Rt.anchorMin = new Vector2(0f, 1f);
-                    p2Rt.anchorMax = new Vector2(0f, 1f);
-                    p2Rt.pivot = new Vector2(0.25f, 0.5f);
-                    p2Rt.anchoredPosition = new Vector2(12f, 4f);
-                    p2Rt.sizeDelta = new Vector2(166f, 48f);
-                    var p2Txt = CreateCleanTMP("BadgeText", play2xBadgeGo.transform, antonFont, "2x COINS", 26f,
-                        inkCol, TextAlignmentOptions.Center, cleanArcadeMat, 1.2f);
-                    StretchFull(p2Txt.rectTransform);
-                    play2xBadgeGo.SetActive(false);
-                }
-
-                // Hide legacy 2-mode left-edge tabs so there are no duplicate 30S / SHOP buttons
+                // Hide legacy floating PlayButton & ambiguous QuickThemeButton ("BLOCKY")
+                Transform legacyPlayBtn = menuSafe.Find("PlayButton");
+                if (legacyPlayBtn != null) legacyPlayBtn.gameObject.SetActive(false);
+                Transform legacyQuickTheme = menuSafe.Find("QuickThemeButton");
+                if (legacyQuickTheme != null) legacyQuickTheme.gameObject.SetActive(false);
                 Transform oldTimed = menuSafe.Find("ModeBtn_Timed30s");
                 if (oldTimed != null) oldTimed.gameObject.SetActive(false);
                 Transform oldShop = menuSafe.Find("MainMenuShopButton");
@@ -4145,65 +4189,243 @@ namespace CatchTheFruit.Editor
                 GameObject deckGo = CreateUIObject("ModeSelectorDeck", menuSafe);
                 deckGo.AddComponent<CanvasGroup>();
                 modeDeckRt = deckGo.GetComponent<RectTransform>();
-                modeDeckRt.anchorMin = new Vector2(0.5f, 0.545f);
-                modeDeckRt.anchorMax = new Vector2(0.5f, 0.545f);
+                modeDeckRt.anchorMin = new Vector2(0.36f, 0.42f);
+                modeDeckRt.anchorMax = new Vector2(0.36f, 0.42f);
                 modeDeckRt.pivot = new Vector2(0.5f, 0.5f);
                 modeDeckRt.anchoredPosition = Vector2.zero;
-                modeDeckRt.sizeDelta = new Vector2(1020f, 380f);
+                modeDeckRt.sizeDelta = new Vector2(640f, 680f);
 
-                var cardSpecs = new (GameMode mode, string name, Vector2 pos, float tilt, bool hasBadge, string badgeLabel, Color badgeFill, Color badgeTextCol)[]
+                // ---- A. PRIMARY 5-ITEM CASUAL LIST ----
+                casualMainRoot = CreateUIObject("CasualMainActionList", modeDeckRt);
+                StretchFull(casualMainRoot.GetComponent<RectTransform>());
+
+                // 1. QUICK PLAY (Hero Accent Card — launches Double-Tap Sell immediately)
+                GameObject qpGo = CreateNeoStickerPanel("Btn_QuickPlay", casualMainRoot.transform, neoStickerSprite, neoFrameSprite,
+                    accentCol, inkCol, shadowCol, new Vector2(10f, -10f), -2.0f,
+                    ThemeColorRole.Accent, ThemeColorRole.InkSecondary, ThemeColorRole.Shadow);
+                RectTransform qpRt = qpGo.GetComponent<RectTransform>();
+                qpRt.anchoredPosition = new Vector2(0f, 250f);
+                qpRt.sizeDelta = new Vector2(560f, 134f);
+                var qpBg = qpGo.GetComponent<UnityEngine.UI.Image>();
+                qpBg.raycastTarget = true;
+                quickPlayBtn = qpGo.AddComponent<UnityEngine.UI.Button>();
+                quickPlayBtn.targetGraphic = qpBg;
+
+                var qpTitle = CreateCleanTMP("Title", qpGo.transform, antonFont, "QUICK PLAY", 66f,
+                    Color.white, TextAlignmentOptions.MidlineLeft, cleanArcadeMat, 1.5f);
+                AddThemeElement(qpTitle.gameObject, true, ThemeColorRole.TextOnAccent);
+                qpTitle.rectTransform.anchorMin = new Vector2(0.07f, 0.30f);
+                qpTitle.rectTransform.anchorMax = new Vector2(0.92f, 0.94f);
+                qpTitle.rectTransform.offsetMin = Vector2.zero;
+                qpTitle.rectTransform.offsetMax = Vector2.zero;
+
+                quickPlayBestTmp = CreateCleanTMP("BestText", qpGo.transform, oswaldFont, "BEST 0", 28f,
+                    popYellow, TextAlignmentOptions.MidlineLeft, cleanOswaldMat, 1.6f);
+                quickPlayBestTmp.rectTransform.anchorMin = new Vector2(0.07f, 0.06f);
+                quickPlayBestTmp.rectTransform.anchorMax = new Vector2(0.88f, 0.38f);
+                quickPlayBestTmp.rectTransform.offsetMin = Vector2.zero;
+                quickPlayBestTmp.rectTransform.offsetMax = Vector2.zero;
+
+                var qpArrow = CreateCleanTMP("Arrow", qpGo.transform, antonFont, "▶", 56f,
+                    Color.white, TextAlignmentOptions.Center, cleanArcadeMat, 1.0f);
+                AddThemeElement(qpArrow.gameObject, true, ThemeColorRole.TextOnAccent);
+                qpArrow.rectTransform.anchorMin = new Vector2(0.80f, 0.14f);
+                qpArrow.rectTransform.anchorMax = new Vector2(0.96f, 0.86f);
+                qpArrow.rectTransform.offsetMin = Vector2.zero;
+                qpArrow.rectTransform.offsetMax = Vector2.zero;
+
+                // 2. DAILY ORDER (Progress + non-overlapping red badge tucked inside right)
+                GameObject dailyGo = CreateNeoStickerPanel("Btn_DailyOrder", casualMainRoot.transform, neoStickerSprite, neoFrameSprite,
+                    popYellow, inkCol, shadowCol, new Vector2(8f, -8f), 1.4f);
+                RectTransform dRt = dailyGo.GetComponent<RectTransform>();
+                dRt.anchoredPosition = new Vector2(10f, 112f);
+                dRt.sizeDelta = new Vector2(540f, 108f);
+                var dBg = dailyGo.GetComponent<UnityEngine.UI.Image>();
+                dBg.raycastTarget = true;
+                dailyMenuBtn = dailyGo.AddComponent<UnityEngine.UI.Button>();
+                dailyMenuBtn.targetGraphic = dBg;
+
+                var dTitle = CreateCleanTMP("Title", dailyGo.transform, antonFont, "DAILY ORDER", 46f,
+                    inkCol, TextAlignmentOptions.MidlineLeft, cleanArcadeMat, 1.3f);
+                dTitle.rectTransform.anchorMin = new Vector2(0.07f, 0.40f);
+                dTitle.rectTransform.anchorMax = new Vector2(0.76f, 0.94f);
+                dTitle.rectTransform.offsetMin = Vector2.zero;
+                dTitle.rectTransform.offsetMax = Vector2.zero;
+
+                dailyMenuSubTmp = CreateCleanTMP("SubText", dailyGo.transform, oswaldFont, "0/5 • +200", 26f,
+                    inkCol, TextAlignmentOptions.MidlineLeft, cleanOswaldMat, 1.4f);
+                dailyMenuSubTmp.rectTransform.anchorMin = new Vector2(0.07f, 0.06f);
+                dailyMenuSubTmp.rectTransform.anchorMax = new Vector2(0.76f, 0.42f);
+                dailyMenuSubTmp.rectTransform.offsetMin = Vector2.zero;
+                dailyMenuSubTmp.rectTransform.offsetMax = Vector2.zero;
+
+                dailyMenuBadgeGo = CreateNeoStickerPanel("DailyBadge", dailyGo.transform, neoStickerSprite, neoFrameSprite,
+                    Hex("#FF2038"), inkCol, shadowCol, new Vector2(4f, -4f), -5f);
+                RectTransform dbRt = dailyMenuBadgeGo.GetComponent<RectTransform>();
+                dbRt.anchorMin = new Vector2(1f, 0.5f);
+                dbRt.anchorMax = new Vector2(1f, 0.5f);
+                dbRt.pivot = new Vector2(1f, 0.5f);
+                dbRt.anchoredPosition = new Vector2(-18f, 0f);
+                dbRt.sizeDelta = new Vector2(110f, 54f);
+                dailyMenuBadgeTmp = CreateCleanTMP("BadgeText", dailyMenuBadgeGo.transform, antonFont, "!", 30f,
+                    Color.white, TextAlignmentOptions.Center, cleanArcadeMat, 1.0f);
+                dailyMenuBadgeTmp.enableAutoSizing = true;
+                dailyMenuBadgeTmp.fontSizeMin = 18f;
+                dailyMenuBadgeTmp.fontSizeMax = 30f;
+                StretchFull(dailyMenuBadgeTmp.rectTransform);
+
+                // 3. ANOTHER MODE (Opens OtherModesList)
+                GameObject amGo = CreateNeoStickerPanel("Btn_AnotherMode", casualMainRoot.transform, neoStickerSprite, neoFrameSprite,
+                    primaryBg, inkCol, shadowCol, new Vector2(8f, -8f), -1.3f,
+                    ThemeColorRole.PrimaryBg, ThemeColorRole.InkSecondary, ThemeColorRole.Shadow);
+                RectTransform amRt = amGo.GetComponent<RectTransform>();
+                amRt.anchoredPosition = new Vector2(-6f, -18f);
+                amRt.sizeDelta = new Vector2(540f, 104f);
+                var amBg = amGo.GetComponent<UnityEngine.UI.Image>();
+                amBg.raycastTarget = true;
+                anotherModeBtn = amGo.AddComponent<UnityEngine.UI.Button>();
+                anotherModeBtn.targetGraphic = amBg;
+
+                var amTitle = CreateCleanTMP("Title", amGo.transform, antonFont, "ANOTHER MODE", 46f,
+                    textOnPrimary, TextAlignmentOptions.MidlineLeft, cleanArcadeMat, 1.3f);
+                AddThemeElement(amTitle.gameObject, true, ThemeColorRole.TextOnPrimary);
+                amTitle.rectTransform.anchorMin = new Vector2(0.07f, 0.36f);
+                amTitle.rectTransform.anchorMax = new Vector2(0.84f, 0.92f);
+                amTitle.rectTransform.offsetMin = Vector2.zero;
+                amTitle.rectTransform.offsetMax = Vector2.zero;
+
+                var amSub = CreateCleanTMP("SubText", amGo.transform, oswaldFont, "30S • HARDCORE • CRAVING", 22f,
+                    textOnPrimary, TextAlignmentOptions.MidlineLeft, cleanOswaldMat, 1.3f);
+                AddThemeElement(amSub.gameObject, true, ThemeColorRole.TextOnPrimary);
+                amSub.rectTransform.anchorMin = new Vector2(0.07f, 0.08f);
+                amSub.rectTransform.anchorMax = new Vector2(0.84f, 0.40f);
+                amSub.rectTransform.offsetMin = Vector2.zero;
+                amSub.rectTransform.offsetMax = Vector2.zero;
+
+                var amArrow = CreateCleanTMP("Arrow", amGo.transform, antonFont, "▸", 48f,
+                    textOnPrimary, TextAlignmentOptions.Center, cleanArcadeMat, 1.0f);
+                AddThemeElement(amArrow.gameObject, true, ThemeColorRole.TextOnPrimary);
+                amArrow.rectTransform.anchorMin = new Vector2(0.83f, 0.14f);
+                amArrow.rectTransform.anchorMax = new Vector2(0.96f, 0.86f);
+                amArrow.rectTransform.offsetMin = Vector2.zero;
+                amArrow.rectTransform.offsetMax = Vector2.zero;
+
+                // 4. UPGRADE (Opens ShopUI -> Upgrades tab)
+                GameObject upGo = CreateNeoStickerPanel("Btn_Upgrade", casualMainRoot.transform, neoStickerSprite, neoFrameSprite,
+                    inkCol, inkCol, shadowCol, new Vector2(8f, -8f), 1.5f,
+                    ThemeColorRole.InkSecondary, ThemeColorRole.InkSecondary, ThemeColorRole.Shadow);
+                RectTransform upRt = upGo.GetComponent<RectTransform>();
+                upRt.anchoredPosition = new Vector2(6f, -142f);
+                upRt.sizeDelta = new Vector2(540f, 100f);
+                var upBg = upGo.GetComponent<UnityEngine.UI.Image>();
+                upBg.raycastTarget = true;
+                upgradeMenuBtn = upGo.AddComponent<UnityEngine.UI.Button>();
+                upgradeMenuBtn.targetGraphic = upBg;
+                newShopBtn = upgradeMenuBtn;
+
+                var upTitle = CreateCleanTMP("Title", upGo.transform, antonFont, "UPGRADE", 46f,
+                    textOnInk, TextAlignmentOptions.MidlineLeft, cleanArcadeMat, 1.3f);
+                AddThemeElement(upTitle.gameObject, true, ThemeColorRole.TextOnInk);
+                upTitle.rectTransform.anchorMin = new Vector2(0.07f, 0.28f);
+                upTitle.rectTransform.anchorMax = new Vector2(0.86f, 0.92f);
+                upTitle.rectTransform.offsetMin = Vector2.zero;
+                upTitle.rectTransform.offsetMax = Vector2.zero;
+
+                var upSub = CreateCleanTMP("SubText", upGo.transform, oswaldFont, "SKILLS & POWER-UPS", 22f,
+                    popYellow, TextAlignmentOptions.MidlineLeft, cleanOswaldMat, 1.4f);
+                upSub.rectTransform.anchorMin = new Vector2(0.07f, 0.06f);
+                upSub.rectTransform.anchorMax = new Vector2(0.86f, 0.36f);
+                upSub.rectTransform.offsetMin = Vector2.zero;
+                upSub.rectTransform.offsetMax = Vector2.zero;
+
+                // 5. CHANGE SKIN (Opens bottom-docked Live Preview SkinPickerDrawer)
+                GameObject skGo = CreateNeoStickerPanel("Btn_ChangeSkin", casualMainRoot.transform, neoStickerSprite, neoFrameSprite,
+                    Hex("#1CC962"), inkCol, shadowCol, new Vector2(8f, -8f), -1.6f);
+                RectTransform skRt = skGo.GetComponent<RectTransform>();
+                skRt.anchoredPosition = new Vector2(-4f, -264f);
+                skRt.sizeDelta = new Vector2(540f, 100f);
+                var skBg = skGo.GetComponent<UnityEngine.UI.Image>();
+                skBg.raycastTarget = true;
+                changeSkinMenuBtn = skGo.AddComponent<UnityEngine.UI.Button>();
+                changeSkinMenuBtn.targetGraphic = skBg;
+
+                var skTitle = CreateCleanTMP("Title", skGo.transform, antonFont, "CHANGE SKIN", 46f,
+                    Color.white, TextAlignmentOptions.MidlineLeft, cleanArcadeMat, 1.3f);
+                skTitle.rectTransform.anchorMin = new Vector2(0.07f, 0.30f);
+                skTitle.rectTransform.anchorMax = new Vector2(0.86f, 0.92f);
+                skTitle.rectTransform.offsetMin = Vector2.zero;
+                skTitle.rectTransform.offsetMax = Vector2.zero;
+
+                changeSkinSubTmp = CreateCleanTMP("CurrentSkinText", skGo.transform, oswaldFont,
+                    defaultTheme != null ? defaultTheme.shortTabLabel : "SUNBURST", 22f,
+                    inkCol, TextAlignmentOptions.MidlineLeft, cleanOswaldMat, 1.4f);
+                changeSkinSubTmp.rectTransform.anchorMin = new Vector2(0.07f, 0.06f);
+                changeSkinSubTmp.rectTransform.anchorMax = new Vector2(0.86f, 0.36f);
+                changeSkinSubTmp.rectTransform.offsetMin = Vector2.zero;
+                changeSkinSubTmp.rectTransform.offsetMax = Vector2.zero;
+
+                var skArrow = CreateCleanTMP("Arrow", skGo.transform, antonFont, "▸", 46f,
+                    Color.white, TextAlignmentOptions.Center, cleanArcadeMat, 1.0f);
+                skArrow.rectTransform.anchorMin = new Vector2(0.83f, 0.14f);
+                skArrow.rectTransform.anchorMax = new Vector2(0.96f, 0.86f);
+                skArrow.rectTransform.offsetMin = Vector2.zero;
+                skArrow.rectTransform.offsetMax = Vector2.zero;
+
+                // ---- B. OTHER MODES SUB-LIST (Shown when tapping ANOTHER MODE) ----
+                casualOtherRoot = CreateUIObject("CasualOtherModesList", modeDeckRt);
+                StretchFull(casualOtherRoot.GetComponent<RectTransform>());
+                casualOtherRoot.SetActive(false);
+
+                // Back button at top
+                backFromModesBtn = CreateNeoButton("Btn_BackToMain", casualOtherRoot.transform, neoStickerSprite, neoFrameSprite,
+                    antonFont, "← BACK", 36f, inkCol, textOnInk, inkCol, shadowCol,
+                    new Vector2(230f, 82f), new Vector2(6f, -6f), -2.5f, cleanArcadeMat,
+                    ThemeColorRole.InkSecondary, ThemeColorRole.InkSecondary, ThemeColorRole.Shadow, ThemeColorRole.TextOnInk);
+                RectTransform bkRt = backFromModesBtn.GetComponent<RectTransform>();
+                bkRt.anchoredPosition = new Vector2(-155f, 260f);
+
+                var otherHeaderTmp = CreateCleanTMP("OtherModesHeader", casualOtherRoot.transform, antonFont, "OTHER MODES", 38f,
+                    inkCol, TextAlignmentOptions.MidlineLeft, cleanArcadeMat, 1.4f);
+                otherHeaderTmp.rectTransform.anchorMin = new Vector2(0.45f, 0.82f);
+                otherHeaderTmp.rectTransform.anchorMax = new Vector2(0.98f, 0.96f);
+                otherHeaderTmp.rectTransform.offsetMin = Vector2.zero;
+                otherHeaderTmp.rectTransform.offsetMax = Vector2.zero;
+
+                var otherSpecs = new (GameMode mode, string name, string desc, float y, float tilt, bool hasBadge, string badgeLabel)[]
                 {
-                    (GameMode.DoubleTapSell, "ModeCard_DoubleTap",  new Vector2(-334f, 126f), -1.6f, false, string.Empty, popYellow, inkCol),
-                    (GameMode.Timed30s,      "ModeCard_Timed30s",   new Vector2(   0f, 126f),  1.3f, false, string.Empty, popYellow, inkCol),
-                    (GameMode.Hardcore,      "ModeCard_Hardcore",   new Vector2( 334f, 126f), -1.5f, true,  "2x COINS",  popYellow, inkCol),
-                    (GameMode.DailyOrder,    "ModeCard_DailyOrder", new Vector2(-334f, -16f),  1.4f, true,  "!",         Hex("#FF2038"), Color.white),
-                    (GameMode.Craving,       "ModeCard_Craving",    new Vector2(   0f, -16f), -1.3f, false, string.Empty, popYellow, inkCol)
+                    (GameMode.Timed30s, "ModeCard_Timed30s", "30s rush! Fruits inside at 0s score", 118f, -1.6f, false, string.Empty),
+                    (GameMode.Hardcore, "ModeCard_Hardcore", "1 HP • Fast pace • Double coins",   -42f,  1.5f, true,  "2x COINS"),
+                    (GameMode.Craving,  "ModeCard_Craving",  "Catch target fruit only!",         -202f, -1.4f, false, string.Empty)
                 };
 
-                for (int i = 0; i < cardSpecs.Length; i++)
+                for (int i = 0; i < otherSpecs.Length; i++)
                 {
-                    var spec = cardSpecs[i];
-                    bool isDefault = spec.mode == GameMode.DoubleTapSell;
-                    GameObject cardGo = CreateNeoStickerPanel(spec.name, modeDeckRt, neoStickerSprite, neoFrameSprite,
-                        isDefault ? accentCol : primaryBg,
-                        isDefault ? popYellow : inkCol,
-                        shadowCol, new Vector2(8f, -8f), spec.tilt);
+                    var spec = otherSpecs[i];
+                    GameObject cardGo = CreateNeoStickerPanel(spec.name, casualOtherRoot.transform, neoStickerSprite, neoFrameSprite,
+                        spec.mode == GameMode.Hardcore ? accentCol : primaryBg,
+                        inkCol, shadowCol, new Vector2(9f, -9f), spec.tilt);
                     RectTransform cRt = cardGo.GetComponent<RectTransform>();
-                    cRt.anchorMin = new Vector2(0.5f, 0.5f);
-                    cRt.anchorMax = new Vector2(0.5f, 0.5f);
-                    cRt.pivot = new Vector2(0.5f, 0.5f);
-                    cRt.anchoredPosition = spec.pos;
-                    cRt.sizeDelta = new Vector2(314f, 112f);
+                    cRt.anchoredPosition = new Vector2(0f, spec.y);
+                    cRt.sizeDelta = new Vector2(560f, 134f);
 
                     var bgImg = cardGo.GetComponent<UnityEngine.UI.Image>();
                     bgImg.raycastTarget = true;
                     var frameImg = cardGo.transform.Find("InkFrame")?.GetComponent<UnityEngine.UI.Image>();
-
                     var btn = cardGo.AddComponent<UnityEngine.UI.Button>();
                     btn.targetGraphic = bgImg;
-                    var colors = btn.colors;
-                    colors.normalColor = Color.white;
-                    colors.highlightedColor = new Color(1.06f, 1.06f, 1.06f, 1f);
-                    colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
-                    btn.colors = colors;
 
-                    var titleTmp = CreateCleanTMP("Title", cardGo.transform, antonFont, GameModeInfo.GetShortCardTitle(spec.mode), 38f,
-                        isDefault ? Color.white : textOnPrimary, TextAlignmentOptions.Center, cleanArcadeMat, 1.2f);
-                    titleTmp.enableAutoSizing = true;
-                    titleTmp.fontSizeMin = 24f;
-                    titleTmp.fontSizeMax = 38f;
-                    titleTmp.rectTransform.anchorMin = new Vector2(0.06f, 0.40f);
-                    titleTmp.rectTransform.anchorMax = new Vector2(0.94f, 0.92f);
+                    Color tCol = spec.mode == GameMode.Hardcore ? Color.white : textOnPrimary;
+                    var titleTmp = CreateCleanTMP("Title", cardGo.transform, antonFont, GameModeInfo.GetShortCardTitle(spec.mode), 50f,
+                        tCol, TextAlignmentOptions.MidlineLeft, cleanArcadeMat, 1.3f);
+                    titleTmp.rectTransform.anchorMin = new Vector2(0.06f, 0.42f);
+                    titleTmp.rectTransform.anchorMax = new Vector2(0.72f, 0.92f);
                     titleTmp.rectTransform.offsetMin = Vector2.zero;
                     titleTmp.rectTransform.offsetMax = Vector2.zero;
 
-                    var subTmp = CreateCleanTMP("SubText", cardGo.transform, oswaldFont, "BEST 0", 22f,
-                        isDefault ? Color.white : textOnPrimary, TextAlignmentOptions.Center, cleanOswaldMat, 1.4f);
-                    subTmp.enableAutoSizing = true;
-                    subTmp.fontSizeMin = 16f;
-                    subTmp.fontSizeMax = 22f;
-                    subTmp.rectTransform.anchorMin = new Vector2(0.06f, 0.08f);
-                    subTmp.rectTransform.anchorMax = new Vector2(0.94f, 0.42f);
+                    var subTmp = CreateCleanTMP("SubText", cardGo.transform, oswaldFont, "BEST 0", 24f,
+                        tCol, TextAlignmentOptions.MidlineLeft, cleanOswaldMat, 1.3f);
+                    subTmp.rectTransform.anchorMin = new Vector2(0.06f, 0.10f);
+                    subTmp.rectTransform.anchorMax = new Vector2(0.86f, 0.44f);
                     subTmp.rectTransform.offsetMin = Vector2.zero;
                     subTmp.rectTransform.offsetMax = Vector2.zero;
 
@@ -4211,21 +4433,17 @@ namespace CatchTheFruit.Editor
                     TMPro.TextMeshProUGUI badgeTmp = null;
                     if (spec.hasBadge)
                     {
-                        bool isDailyDot = spec.mode == GameMode.DailyOrder;
                         badgeRoot = CreateNeoStickerPanel("ModeBadge", cardGo.transform, neoStickerSprite, neoFrameSprite,
-                            spec.badgeFill, inkCol, shadowCol, new Vector2(4f, -4f), isDailyDot ? -7f : 6f);
+                            popYellow, inkCol, shadowCol, new Vector2(4f, -4f), 4f);
                         RectTransform bRt = badgeRoot.GetComponent<RectTransform>();
-                        bRt.anchorMin = new Vector2(1f, 1f);
-                        bRt.anchorMax = new Vector2(1f, 1f);
-                        bRt.pivot = new Vector2(0.75f, 0.45f);
-                        bRt.anchoredPosition = new Vector2(-4f, 6f);
-                        bRt.sizeDelta = isDailyDot ? new Vector2(104f, 40f) : new Vector2(138f, 40f);
+                        bRt.anchorMin = new Vector2(1f, 0.5f);
+                        bRt.anchorMax = new Vector2(1f, 0.5f);
+                        bRt.pivot = new Vector2(1f, 0.5f);
+                        bRt.anchoredPosition = new Vector2(-18f, 16f);
+                        bRt.sizeDelta = new Vector2(150f, 44f);
 
-                        badgeTmp = CreateCleanTMP("BadgeText", badgeRoot.transform, antonFont, spec.badgeLabel, 22f,
-                            spec.badgeTextCol, TextAlignmentOptions.Center, cleanArcadeMat, 1.0f);
-                        badgeTmp.enableAutoSizing = true;
-                        badgeTmp.fontSizeMin = 16f;
-                        badgeTmp.fontSizeMax = 23f;
+                        badgeTmp = CreateCleanTMP("BadgeText", badgeRoot.transform, antonFont, spec.badgeLabel, 24f,
+                            inkCol, TextAlignmentOptions.Center, cleanArcadeMat, 1.0f);
                         StretchFull(badgeTmp.rectTransform);
                     }
 
@@ -4249,69 +4467,140 @@ namespace CatchTheFruit.Editor
                     });
                 }
 
-                // Slot 6 in Row 2: Crisp Neo-Pop SHOP Card right beside CRAVING
-                GameObject shopCardGo = CreateNeoStickerPanel("ModeDeckShopButton", modeDeckRt, neoStickerSprite, neoFrameSprite,
-                    inkCol, inkCol, shadowCol, new Vector2(8f, -8f), 1.6f,
-                    ThemeColorRole.InkSecondary, ThemeColorRole.InkSecondary, ThemeColorRole.Shadow);
-                RectTransform shopRt = shopCardGo.GetComponent<RectTransform>();
-                shopRt.anchorMin = new Vector2(0.5f, 0.5f);
-                shopRt.anchorMax = new Vector2(0.5f, 0.5f);
-                shopRt.pivot = new Vector2(0.5f, 0.5f);
-                shopRt.anchoredPosition = new Vector2(334f, -16f);
-                shopRt.sizeDelta = new Vector2(314f, 112f);
-                var shopBg = shopCardGo.GetComponent<UnityEngine.UI.Image>();
-                shopBg.raycastTarget = true;
-                newShopBtn = shopCardGo.AddComponent<UnityEngine.UI.Button>();
-                newShopBtn.targetGraphic = shopBg;
+                // ---- C. LIVE-PREVIEW SKIN PICKER DRAWER (Bottom-docked) ----
+                DestroyExistingChildIfPresent(menuSafe, "SkinPickerDrawer");
+                GameObject drawerGo = CreateNeoStickerPanel("SkinPickerDrawer", menuSafe, neoStickerSprite, neoFrameSprite,
+                    primaryBg, inkCol, shadowCol, new Vector2(0f, 8f), 0f,
+                    ThemeColorRole.PrimaryBg, ThemeColorRole.InkSecondary, ThemeColorRole.Shadow);
+                RectTransform drRt = drawerGo.GetComponent<RectTransform>();
+                drRt.anchorMin = new Vector2(0f, 0f);
+                drRt.anchorMax = new Vector2(1f, 0.44f);
+                drRt.offsetMin = new Vector2(18f, 18f);
+                drRt.offsetMax = new Vector2(-18f, 0f);
 
-                var shopTitle = CreateCleanTMP("ShopTitle", shopCardGo.transform, antonFont, "SHOP", 42f,
-                    textOnInk, TextAlignmentOptions.Center, cleanArcadeMat, 1.5f);
-                AddThemeElement(shopTitle.gameObject, true, ThemeColorRole.TextOnInk);
-                shopTitle.rectTransform.anchorMin = new Vector2(0.06f, 0.38f);
-                shopTitle.rectTransform.anchorMax = new Vector2(0.94f, 0.92f);
-                shopTitle.rectTransform.offsetMin = Vector2.zero;
-                shopTitle.rectTransform.offsetMax = Vector2.zero;
+                // Drawer Header
+                var drTitleTmp = CreateCleanTMP("DrawerTitle", drawerGo.transform, antonFont, "CHANGE SKIN", 42f,
+                    textOnPrimary, TextAlignmentOptions.MidlineLeft, cleanArcadeMat, 1.3f);
+                drTitleTmp.rectTransform.anchorMin = new Vector2(0.04f, 0.82f);
+                drTitleTmp.rectTransform.anchorMax = new Vector2(0.45f, 0.96f);
+                drTitleTmp.rectTransform.offsetMin = Vector2.zero;
+                drTitleTmp.rectTransform.offsetMax = Vector2.zero;
 
-                var shopSub = CreateCleanTMP("ShopSub", shopCardGo.transform, oswaldFont, "UPGRADES & SKINS", 20f,
-                    textOnInk, TextAlignmentOptions.Center, cleanOswaldMat, 1.5f);
-                AddThemeElement(shopSub.gameObject, true, ThemeColorRole.TextOnInk);
-                shopSub.rectTransform.anchorMin = new Vector2(0.06f, 0.08f);
-                shopSub.rectTransform.anchorMax = new Vector2(0.94f, 0.42f);
-                shopSub.rectTransform.offsetMin = Vector2.zero;
-                shopSub.rectTransform.offsetMax = Vector2.zero;
+                var previewNameTmp = CreateCleanTMP("PreviewThemeName", drawerGo.transform, oswaldFont, "SUNBURST MARKET", 26f,
+                    textOnPrimary, TextAlignmentOptions.Center, cleanOswaldMat, 1.2f);
+                previewNameTmp.rectTransform.anchorMin = new Vector2(0.36f, 0.82f);
+                previewNameTmp.rectTransform.anchorMax = new Vector2(0.76f, 0.96f);
+                previewNameTmp.rectTransform.offsetMin = Vector2.zero;
+                previewNameTmp.rectTransform.offsetMax = Vector2.zero;
 
-                // Selected Mode Info Strip below Row 2
-                GameObject infoStrip = CreateNeoStickerPanel("SelectedModeInfoStrip", modeDeckRt, neoStickerSprite, neoFrameSprite,
-                    inkCol, inkCol, shadowCol, new Vector2(6f, -6f), -0.6f,
-                    ThemeColorRole.InkSecondary, ThemeColorRole.InkSecondary, ThemeColorRole.Shadow);
-                RectTransform infoRt = infoStrip.GetComponent<RectTransform>();
-                infoRt.anchorMin = new Vector2(0.5f, 0.5f);
-                infoRt.anchorMax = new Vector2(0.5f, 0.5f);
-                infoRt.pivot = new Vector2(0.5f, 0.5f);
-                infoRt.anchoredPosition = new Vector2(0f, -142f);
-                infoRt.sizeDelta = new Vector2(982f, 76f);
+                GameObject statusBadgeGo = CreateNeoStickerPanel("PreviewStatusBadge", drawerGo.transform, neoStickerSprite, neoFrameSprite,
+                    popYellow, inkCol, shadowCol, new Vector2(3f, -3f), -2f);
+                RectTransform sbRt = statusBadgeGo.GetComponent<RectTransform>();
+                sbRt.anchorMin = new Vector2(0.04f, 0.69f);
+                sbRt.anchorMax = new Vector2(0.30f, 0.79f);
+                sbRt.offsetMin = Vector2.zero;
+                sbRt.offsetMax = Vector2.zero;
+                var previewStatusBg = statusBadgeGo.GetComponent<UnityEngine.UI.Image>();
+                var previewStatusTmp = CreateCleanTMP("StatusText", statusBadgeGo.transform, antonFont, "EQUIPPED", 22f,
+                    inkCol, TextAlignmentOptions.Center, cleanArcadeMat, 1.0f);
+                StretchFull(previewStatusTmp.rectTransform);
 
-                selectedInfoTmp = CreateCleanTMP("SelectedModeInfoText", infoStrip.transform, oswaldFont,
-                    "DOUBLE-TAP SELL — Stack fruits & double-tap anywhere for combo cash-out!", 24f,
-                    textOnInk, TextAlignmentOptions.Center, cleanOswaldMat, 1.2f);
-                AddThemeElement(selectedInfoTmp.gameObject, true, ThemeColorRole.TextOnInk);
-                selectedInfoTmp.enableAutoSizing = true;
-                selectedInfoTmp.fontSizeMin = 17f;
-                selectedInfoTmp.fontSizeMax = 25f;
-                selectedInfoTmp.rectTransform.anchorMin = new Vector2(0.03f, 0.08f);
-                selectedInfoTmp.rectTransform.anchorMax = new Vector2(0.97f, 0.92f);
-                selectedInfoTmp.rectTransform.offsetMin = Vector2.zero;
-                selectedInfoTmp.rectTransform.offsetMax = Vector2.zero;
+                var drCloseBtn = CreateNeoButton("CloseSkinPickerBtn", drawerGo.transform, neoStickerSprite, neoFrameSprite,
+                    antonFont, "✕", 36f, Hex("#FF2038"), Color.white, inkCol, shadowCol,
+                    new Vector2(82f, 70f), new Vector2(4f, -4f), 0f, cleanArcadeMat);
+                RectTransform dcRt = drCloseBtn.GetComponent<RectTransform>();
+                dcRt.anchorMin = new Vector2(1f, 1f);
+                dcRt.anchorMax = new Vector2(1f, 1f);
+                dcRt.pivot = new Vector2(1f, 1f);
+                dcRt.anchoredPosition = new Vector2(-18f, -16f);
 
-                menuClaimBtn = CreateNeoButton("MenuClaimDailyButton", infoStrip.transform, neoStickerSprite, neoFrameSprite,
-                    antonFont, "CLAIM!", 28f, Hex("#1CC962"), Color.white, inkCol, shadowCol, new Vector2(168f, 58f),
-                    new Vector2(4f, -4f), 2f, cleanArcadeMat);
-                RectTransform mcRt = menuClaimBtn.GetComponent<RectTransform>();
-                mcRt.anchorMin = new Vector2(1f, 0.5f);
-                mcRt.anchorMax = new Vector2(1f, 0.5f);
-                mcRt.pivot = new Vector2(1f, 0.5f);
-                mcRt.anchoredPosition = new Vector2(-10f, 0f);
-                menuClaimBtn.gameObject.SetActive(false);
+                // Horizontal ScrollRect for Theme Cards
+                GameObject scrollGo = CreateUIObject("ThemeScrollView", drawerGo.transform);
+                RectTransform srRt = scrollGo.GetComponent<RectTransform>();
+                srRt.anchorMin = new Vector2(0.03f, 0.22f);
+                srRt.anchorMax = new Vector2(0.97f, 0.68f);
+                srRt.offsetMin = Vector2.zero;
+                srRt.offsetMax = Vector2.zero;
+                var scrollImg = scrollGo.AddComponent<UnityEngine.UI.Image>();
+                scrollImg.color = new Color(0f, 0f, 0f, 0.06f);
+                var scrollComp = scrollGo.AddComponent<UnityEngine.UI.ScrollRect>();
+                scrollComp.horizontal = true;
+                scrollComp.vertical = false;
+                scrollComp.movementType = UnityEngine.UI.ScrollRect.MovementType.Elastic;
+
+                GameObject viewportGo = CreateUIObject("Viewport", scrollGo.transform);
+                StretchFull(viewportGo.GetComponent<RectTransform>());
+                viewportGo.AddComponent<UnityEngine.UI.RectMask2D>();
+                scrollComp.viewport = viewportGo.GetComponent<RectTransform>();
+
+                GameObject contentGo = CreateUIObject("Content", viewportGo.transform);
+                RectTransform contentRt = contentGo.GetComponent<RectTransform>();
+                contentRt.anchorMin = new Vector2(0f, 0f);
+                contentRt.anchorMax = new Vector2(0f, 1f);
+                contentRt.pivot = new Vector2(0f, 0.5f);
+                contentRt.anchoredPosition = Vector2.zero;
+                contentRt.sizeDelta = new Vector2(2000f, 0f);
+                var hlg = contentGo.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+                hlg.spacing = 22f;
+                hlg.padding = new RectOffset(18, 18, 10, 10);
+                hlg.childAlignment = TextAnchor.MiddleLeft;
+                hlg.childControlWidth = false;
+                hlg.childControlHeight = false;
+                var csf = contentGo.AddComponent<UnityEngine.UI.ContentSizeFitter>();
+                csf.horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+                csf.verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.Unconstrained;
+                scrollComp.content = contentRt;
+
+                // Bottom Action Bar
+                var drPrimaryBtn = CreateNeoButton("PrimarySkinActionBtn", drawerGo.transform, neoStickerSprite, neoFrameSprite,
+                    antonFont, "IN USE", 40f, popYellow, inkCol, inkCol, shadowCol,
+                    new Vector2(620f, 94f), new Vector2(6f, -6f), -1f, cleanArcadeMat);
+                RectTransform dpRt = drPrimaryBtn.GetComponent<RectTransform>();
+                dpRt.anchorMin = new Vector2(0.5f, 0.04f);
+                dpRt.anchorMax = new Vector2(0.5f, 0.04f);
+                dpRt.pivot = new Vector2(0.5f, 0f);
+                dpRt.anchoredPosition = new Vector2(0f, 10f);
+                var drPrimaryBg = drPrimaryBtn.GetComponent<UnityEngine.UI.Image>();
+                var drPrimaryLabel = drPrimaryBtn.GetComponentInChildren<TMPro.TextMeshProUGUI>();
+
+                var drShopBtn = CreateNeoButton("SecondaryShopBtn", drawerGo.transform, neoStickerSprite, neoFrameSprite,
+                    antonFont, "SHOP", 32f, Hex("#FF8F14"), Color.white, inkCol, shadowCol,
+                    new Vector2(200f, 94f), new Vector2(5f, -5f), 2f, cleanArcadeMat);
+                RectTransform dsRt = drShopBtn.GetComponent<RectTransform>();
+                dsRt.anchorMin = new Vector2(1f, 0.04f);
+                dsRt.anchorMax = new Vector2(1f, 0.04f);
+                dsRt.pivot = new Vector2(1f, 0f);
+                dsRt.anchoredPosition = new Vector2(-24f, 10f);
+                var drShopLabel = drShopBtn.GetComponentInChildren<TMPro.TextMeshProUGUI>();
+                drShopBtn.gameObject.SetActive(false);
+
+                skinPickerComp = menuSafe.GetComponent<SkinPickerUI>();
+                if (skinPickerComp == null) skinPickerComp = menuSafe.gameObject.AddComponent<SkinPickerUI>();
+                var spSo = new SerializedObject(skinPickerComp);
+                spSo.FindProperty("drawerRoot").objectReferenceValue = drawerGo;
+                spSo.FindProperty("cardContainer").objectReferenceValue = contentRt;
+                spSo.FindProperty("scrollRect").objectReferenceValue = scrollComp;
+                spSo.FindProperty("shopUI").objectReferenceValue = Object.FindAnyObjectByType<ShopUI>(FindObjectsInactive.Include);
+                spSo.FindProperty("titleText").objectReferenceValue = drTitleTmp;
+                spSo.FindProperty("previewNameText").objectReferenceValue = previewNameTmp;
+                spSo.FindProperty("previewStatusBadgeText").objectReferenceValue = previewStatusTmp;
+                spSo.FindProperty("previewStatusBadgeBg").objectReferenceValue = previewStatusBg;
+                spSo.FindProperty("closeButton").objectReferenceValue = drCloseBtn;
+                spSo.FindProperty("primaryActionButton").objectReferenceValue = drPrimaryBtn;
+                spSo.FindProperty("primaryActionBg").objectReferenceValue = drPrimaryBg;
+                spSo.FindProperty("primaryActionLabel").objectReferenceValue = drPrimaryLabel;
+                spSo.FindProperty("secondaryShopButton").objectReferenceValue = drShopBtn;
+                spSo.FindProperty("secondaryShopLabel").objectReferenceValue = drShopLabel;
+                spSo.FindProperty("stickerFillSprite").objectReferenceValue = neoStickerSprite;
+                spSo.FindProperty("stickerFrameSprite").objectReferenceValue = neoFrameSprite;
+                spSo.FindProperty("headingFont").objectReferenceValue = antonFont;
+                spSo.FindProperty("bodyFont").objectReferenceValue = oswaldFont;
+                spSo.FindProperty("headingMaterial").objectReferenceValue = cleanArcadeMat;
+                spSo.FindProperty("bodyMaterial").objectReferenceValue = cleanOswaldMat;
+                spSo.FindProperty("hideWhileOpenA").objectReferenceValue = deckGo;
+                spSo.ApplyModifiedPropertiesWithoutUndo();
+
+                drawerGo.SetActive(false);
             }
 
             // ------------------------------------------------------------------
@@ -4474,6 +4763,22 @@ namespace CatchTheFruit.Editor
             {
                 so.FindProperty("timed30sBestText").objectReferenceValue = timedCardSub;
             }
+
+            // Wire Casual 5-Item Main Menu & Live Skin Picker
+            so.FindProperty("casualMainListRoot").objectReferenceValue = casualMainRoot;
+            so.FindProperty("casualOtherModesRoot").objectReferenceValue = casualOtherRoot;
+            so.FindProperty("quickPlayButton").objectReferenceValue = quickPlayBtn;
+            so.FindProperty("quickPlayBestText").objectReferenceValue = quickPlayBestTmp;
+            so.FindProperty("dailyOrderMenuButton").objectReferenceValue = dailyMenuBtn;
+            so.FindProperty("dailyOrderMenuSubText").objectReferenceValue = dailyMenuSubTmp;
+            so.FindProperty("dailyOrderMenuBadge").objectReferenceValue = dailyMenuBadgeGo;
+            so.FindProperty("dailyOrderMenuBadgeText").objectReferenceValue = dailyMenuBadgeTmp;
+            so.FindProperty("anotherModeButton").objectReferenceValue = anotherModeBtn;
+            so.FindProperty("backFromModesButton").objectReferenceValue = backFromModesBtn;
+            so.FindProperty("upgradeMenuButton").objectReferenceValue = upgradeMenuBtn;
+            so.FindProperty("changeSkinMenuButton").objectReferenceValue = changeSkinMenuBtn;
+            so.FindProperty("changeSkinMenuSubText").objectReferenceValue = changeSkinSubTmp;
+            so.FindProperty("skinPickerUI").objectReferenceValue = skinPickerComp;
 
             SerializedProperty cardsProp = so.FindProperty("modeCards");
             cardsProp.ClearArray();

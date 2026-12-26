@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14bb83179a2c2ed4c9e479d92bfddfe0, type: 3}
+  m_Name: Pack_RibbonKawaii
+  m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.ThemePackDefinition
+  packId: pack_ribbon_kawaii
+  productId: com.catchthefruit.pack_ribbon_kawaii
+  displayName: RIBBON KAWAII
+  priceLabel: $2.49
+  badgeTag: "NEW \u2022 ~44%"
+  isStarterPack: 0
+  bonusCoins: 0
+  removeForcedInterstitial: 0
+  items:
+  - {fileID: 11400000, guid: f427ebc2db49c0b4fb3ffa635b9111a6, type: 2}
+  - {fileID: 11400000, guid: aa97163a41390794d874bbd124285e0b, type: 2}
+  - {fileID: 11400000, guid: 2483a0b43f8c79b488390c991a2619a8, type: 2}
+  - {fileID: 11400000, guid: e86866f3f901adb4abac7c2e932576f8, type: 2}
+  allowAdTrial: 1

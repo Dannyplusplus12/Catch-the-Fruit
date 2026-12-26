@@ -84,6 +84,11 @@ namespace CatchTheFruit
             Apply(theme);
         }
 
+        public bool IsTextOrIconRole =>
+            graphicRole == ThemeColorRole.TextOnPrimary
+            || graphicRole == ThemeColorRole.TextOnInk
+            || graphicRole == ThemeColorRole.TextOnAccent;
+
         public void Apply(ThemeDefinition theme)
         {
             if (theme == null) return;
@@ -92,6 +97,13 @@ namespace CatchTheFruit
             if (applyToGraphic && _graphic != null)
             {
                 Color c = theme.ResolveColor(graphicRole);
+                if (IsTextOrIconRole)
+                {
+                    Color bg = ResolveContrastBackground(theme);
+                    Color darkFallback = ThemeManager.DefaultDarkText;
+                    Color lightFallback = ThemeManager.DefaultLightText;
+                    c = ThemeManager.EnsureReadableTextColor(bg, c, darkFallback, lightFallback);
+                }
                 if (graphicAlphaOverride >= 0f) c.a = graphicAlphaOverride;
                 _graphic.color = c;
             }
@@ -108,6 +120,26 @@ namespace CatchTheFruit
                 Color oc = theme.ResolveColor(outlineRole);
                 oc.a = 1f;
                 _outline.effectColor = oc;
+            }
+        }
+
+        private Color ResolveContrastBackground(ThemeDefinition theme)
+        {
+            if (transform.parent != null)
+            {
+                var parentImg = transform.parent.GetComponent<Image>();
+                if (parentImg != null && parentImg.color.a > 0.25f)
+                {
+                    return parentImg.color;
+                }
+            }
+
+            switch (graphicRole)
+            {
+                case ThemeColorRole.TextOnPrimary: return theme.primaryBgColor;
+                case ThemeColorRole.TextOnInk: return theme.inkAndSecondaryColor;
+                case ThemeColorRole.TextOnAccent: return theme.accentColor;
+                default: return theme.primaryBgColor;
             }
         }
     }

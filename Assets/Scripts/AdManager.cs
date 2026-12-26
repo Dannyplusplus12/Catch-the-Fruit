@@ -328,6 +328,13 @@ namespace CatchTheFruit
         /// </summary>
         public bool TryShowSmartInterstitial(Action onAdClosed = null)
         {
+            if (SkinManager.Instance != null && SkinManager.Instance.HasRemovedForcedInterstitial)
+            {
+                Debug.Log("[AdManager] Smart Interstitial skipped: RemoveForcedInterstitial purchased.");
+                onAdClosed?.Invoke();
+                return false;
+            }
+
             if (!IsInterstitialAdReady())
             {
                 if (!_isShowingAd)

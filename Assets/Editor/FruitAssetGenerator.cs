@@ -112,6 +112,8 @@ namespace CatchTheFruit.Editor
             ConfigureSpriteImport($"{UISpritesFolder}/UI_NeoFrame.png", 100f, new Vector4(16f, 16f, 16f, 16f));
             ConfigureSpriteImport($"{UISpritesFolder}/UI_SlantedTick.png", 100f);
             ConfigureSpriteImport($"{UISpritesFolder}/UI_DiagonalTab.png", 100f);
+            ConfigureSpriteImport($"{UISpritesFolder}/UI_GachaCrate.png", 100f);
+            ConfigureSpriteImport($"{UISpritesFolder}/UI_GachaLid.png", 100f);
 
             ConfigureImportedArtSprites();
 
@@ -2955,6 +2957,123 @@ namespace CatchTheFruit.Editor
                 tex.SetPixels(pixels);
                 tex.Apply();
                 SaveTexture(tex, "UI/UI_DiagonalTab.png");
+            }
+
+            // 5. UI_GachaCrate (256x200 chunky wooden/sticker mystery crate with question/star emblem & bold ink outline)
+            {
+                const int w = 256, h = 200;
+                var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                var pixels = new Color[w * h];
+                Color ink = new Color(0.094f, 0.133f, 0.180f, 1f);
+                Color bodyGold = new Color(1.00f, 0.78f, 0.18f, 1f);
+                Color bodyShade = new Color(0.88f, 0.56f, 0.10f, 1f);
+                Color slatDark = new Color(0.68f, 0.36f, 0.08f, 1f);
+                Color strapCyan = new Color(1.00f, 0.24f, 0.42f, 1f);
+                Color starCream = new Color(1.00f, 0.96f, 0.86f, 1f);
+
+                for (int y = 0; y < h; y++)
+                {
+                    for (int x = 0; x < w; x++)
+                    {
+                        Vector2 p = new Vector2(x - w * 0.5f, y - h * 0.5f);
+                        Color col = Color.clear;
+
+                        // Tapered trapezoid crate body
+                        float sdBox = SdTrapezoid(p + new Vector2(0f, 4f), 92f, 108f, 76f) - 6f;
+                        float ny = Mathf.Clamp01((p.y + 84f) / 164f);
+                        Color wood = Color.Lerp(bodyShade, bodyGold, ny);
+
+                        // Horizontal wood plank grooves
+                        float plankBand = Mathf.Abs(Mathf.Repeat(p.y + 80f, 42f) - 21f);
+                        if (plankBand > 18.5f) wood = Color.Lerp(wood, slatDark, 0.55f);
+
+                        col = DrawOutlinedShape(col, sdBox, 9f, wood, ink, 1.5f);
+
+                        // Side vertical ribbon straps
+                        if (sdBox < 0f)
+                        {
+                            float leftStrap = Mathf.Abs(p.x + 56f) - 16f;
+                            float rightStrap = Mathf.Abs(p.x - 56f) - 16f;
+                            col = DrawFill(col, Mathf.Min(leftStrap, rightStrap), strapCyan, 1.2f);
+                            // Crisp ink edge lines for straps
+                            float strapEdgeL = Mathf.Abs(Mathf.Abs(p.x + 56f) - 16f) - 3.2f;
+                            float strapEdgeR = Mathf.Abs(Mathf.Abs(p.x - 56f) - 16f) - 3.2f;
+                            col = DrawFill(col, Mathf.Min(strapEdgeL, strapEdgeR), ink, 1.0f);
+
+                            // Top-right hard highlight stripe
+                            float gloss = SdRoundedBox(p - new Vector2(-28f, 48f), Vector2.zero, new Vector2(46f, 8f), 4f);
+                            col = DrawFill(col, gloss, new Color(1f, 1f, 1f, 0.35f), 1.5f);
+                        }
+
+                        // Center diamond sticker seal
+                        Vector2 dp = new Vector2(Mathf.Abs(p.x), Mathf.Abs(p.y + 2f));
+                        float sdDiamond = (dp.x + dp.y) * 0.707f - 34f;
+                        col = DrawOutlinedShape(col, sdDiamond, 7f, starCream, ink, 1.4f);
+
+                        // Bold inner star dot (4-point sparkle)
+                        Vector2 sp = new Vector2(Mathf.Abs(p.x), Mathf.Abs(p.y + 2f));
+                        float sdSpark = SmoothMin(
+                            SdEllipse(sp, Vector2.zero, 22f, 7f),
+                            SdEllipse(sp, Vector2.zero, 7f, 22f),
+                            4f
+                        );
+                        col = DrawFill(col, sdSpark, strapCyan, 1.2f);
+
+                        pixels[y * w + x] = col;
+                    }
+                }
+                tex.SetPixels(pixels);
+                tex.Apply();
+                SaveTexture(tex, "UI/UI_GachaCrate.png");
+            }
+
+            // 6. UI_GachaLid (280x88 chunky mystery crate lid with bow ribbon)
+            {
+                const int w = 280, h = 88;
+                var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                var pixels = new Color[w * h];
+                Color ink = new Color(0.094f, 0.133f, 0.180f, 1f);
+                Color lidTop = new Color(1.00f, 0.86f, 0.28f, 1f);
+                Color lidBot = new Color(0.92f, 0.62f, 0.12f, 1f);
+                Color ribbon = new Color(1.00f, 0.24f, 0.42f, 1f);
+
+                for (int y = 0; y < h; y++)
+                {
+                    for (int x = 0; x < w; x++)
+                    {
+                        Vector2 p = new Vector2(x - w * 0.5f, y - h * 0.5f);
+                        Color col = Color.clear;
+
+                        // Bow loops on top
+                        float loopL = SdEllipse(Rotate(p - new Vector2(-24f, 22f), 0.35f), Vector2.zero, 24f, 14f);
+                        float loopR = SdEllipse(Rotate(p - new Vector2(24f, 22f), -0.35f), Vector2.zero, 24f, 14f);
+                        col = DrawOutlinedShape(col, Mathf.Min(loopL, loopR), 7f, ribbon, ink, 1.4f);
+
+                        // Lid slab
+                        float sdLid = SdRoundedBox(p + new Vector2(0f, 12f), Vector2.zero, new Vector2(120f, 22f), 4f);
+                        float ny = Mathf.Clamp01((p.y + 34f) / 44f);
+                        col = DrawOutlinedShape(col, sdLid, 8f, Color.Lerp(lidBot, lidTop, ny), ink, 1.5f);
+
+                        if (sdLid < 0f)
+                        {
+                            float leftStrap = Mathf.Abs(p.x + 56f) - 16f;
+                            float rightStrap = Mathf.Abs(p.x - 56f) - 16f;
+                            col = DrawFill(col, Mathf.Min(leftStrap, rightStrap), ribbon, 1.2f);
+                            float strapEdgeL = Mathf.Abs(Mathf.Abs(p.x + 56f) - 16f) - 3.2f;
+                            float strapEdgeR = Mathf.Abs(Mathf.Abs(p.x - 56f) - 16f) - 3.2f;
+                            col = DrawFill(col, Mathf.Min(strapEdgeL, strapEdgeR), ink, 1.0f);
+                        }
+
+                        // Center knot
+                        float knot = SdCircle(p, new Vector2(0f, 16f), 11f);
+                        col = DrawOutlinedShape(col, knot, 6f, ribbon, ink, 1.3f);
+
+                        pixels[y * w + x] = col;
+                    }
+                }
+                tex.SetPixels(pixels);
+                tex.Apply();
+                SaveTexture(tex, "UI/UI_GachaLid.png");
             }
         }
     }

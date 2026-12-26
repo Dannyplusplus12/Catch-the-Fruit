@@ -118,6 +118,22 @@ namespace CatchTheFruit
         [SerializeField] private UnityEngine.UI.Button gameOverShopButton;
         [SerializeField] private UnityEngine.UI.Button gameOverMenuButton;
 
+        [Header("Casual 5-Item Main Menu (Replaces 3x2 Grid)")]
+        [SerializeField] private GameObject casualMainListRoot;
+        [SerializeField] private GameObject casualOtherModesRoot;
+        [SerializeField] private UnityEngine.UI.Button quickPlayButton;
+        [SerializeField] private TMPro.TextMeshProUGUI quickPlayBestText;
+        [SerializeField] private UnityEngine.UI.Button dailyOrderMenuButton;
+        [SerializeField] private TMPro.TextMeshProUGUI dailyOrderMenuSubText;
+        [SerializeField] private GameObject dailyOrderMenuBadge;
+        [SerializeField] private TMPro.TextMeshProUGUI dailyOrderMenuBadgeText;
+        [SerializeField] private UnityEngine.UI.Button anotherModeButton;
+        [SerializeField] private UnityEngine.UI.Button backFromModesButton;
+        [SerializeField] private UnityEngine.UI.Button upgradeMenuButton;
+        [SerializeField] private UnityEngine.UI.Button changeSkinMenuButton;
+        [SerializeField] private TMPro.TextMeshProUGUI changeSkinMenuSubText;
+        [SerializeField] private SkinPickerUI skinPickerUI;
+
         [Header("Meta Shop & Revive Elements")]
         [SerializeField] private ShopUI shopUI;
         [SerializeField] private UnityEngine.UI.Button mainMenuShopButton;
@@ -350,15 +366,110 @@ namespace CatchTheFruit
             RefreshThemeChipLabel();
             RefreshModeCardsVisuals();
             RefreshCravingHudVisuals();
+            ApplyMenuAutoContrast(theme);
+        }
+
+        private void ApplyMenuAutoContrast(ThemeDefinition theme)
+        {
+            ApplyAutoContrastToButton(quickPlayButton);
+            ApplyAutoContrastToButton(anotherModeButton);
+            ApplyAutoContrastToButton(upgradeMenuButton);
+            ApplyAutoContrastToButton(changeSkinMenuButton);
+            ApplyAutoContrastToButton(dailyOrderMenuButton);
+            ApplyAutoContrastToButton(backFromModesButton);
+            ApplyAutoContrastToButton(doubleTapSellModeButton);
+            ApplyAutoContrastToButton(timed30sModeButton);
+            ApplyAutoContrastToButton(mainMenuShopButton);
+            ApplyAutoContrastToButton(quickThemeCycleButton);
+
+            // Sub-tags & badges inside Main Menu buttons
+            if (quickPlayButton != null)
+            {
+                var bestTag = quickPlayButton.transform.Find("BestScoreTag");
+                if (bestTag != null) ApplyAutoContrastToSurface(bestTag.gameObject);
+            }
+            if (dailyOrderMenuBadge != null)
+            {
+                ApplyAutoContrastToSurface(dailyOrderMenuBadge);
+            }
+            if (casualOtherModesRoot != null && theme != null)
+            {
+                var header = casualOtherModesRoot.transform.Find("OtherModesHeader")?.GetComponent<TMP_Text>();
+                if (header != null)
+                {
+                    header.color = ThemeManager.GetReadableTextColor(theme.cameraClearColor, ThemeManager.DefaultDarkText, Color.white);
+                }
+            }
+            if (changeSkinMenuSubText != null && changeSkinMenuButton != null)
+            {
+                var bg = changeSkinMenuButton.GetComponent<UnityEngine.UI.Image>();
+                if (bg != null)
+                {
+                    changeSkinMenuSubText.color = ThemeManager.GetReadableTextColor(bg.color, ThemeManager.DefaultDarkText, Color.white);
+                }
+            }
+            if (dailyOrderMenuSubText != null && dailyOrderMenuButton != null)
+            {
+                var bg = dailyOrderMenuButton.GetComponent<UnityEngine.UI.Image>();
+                if (bg != null)
+                {
+                    dailyOrderMenuSubText.color = ThemeManager.GetReadableTextColor(bg.color, ThemeManager.DefaultDarkText, Color.white);
+                }
+            }
+            UpdateModeStatusBadge();
+            RefreshDailyOrderHud();
+        }
+
+        private static void ApplyAutoContrastToButton(UnityEngine.UI.Button btn)
+        {
+            if (btn == null) return;
+            ApplyAutoContrastToSurface(btn.gameObject);
+        }
+
+        private static void ApplyAutoContrastToSurface(GameObject root)
+        {
+            if (root == null) return;
+            var bgImg = root.GetComponent<UnityEngine.UI.Image>();
+            if (bgImg == null || bgImg.color.a < 0.25f) return;
+
+            Color bg = bgImg.color;
+            Color readable = ThemeManager.GetReadableTextColor(bg, ThemeManager.DefaultDarkText, Color.white);
+
+            foreach (Transform child in root.transform)
+            {
+                if (child == null) continue;
+                string n = child.name;
+                if (n == "InkFrame" || n == "BestScoreTag" || n == "BestTag" || n == "DailyBadge" || n == "ModeBadge" || n == "PlayModeSubTag" || n == "Play2xCoinsBadge")
+                    continue;
+
+                var tmp = child.GetComponent<TMP_Text>();
+                if (tmp != null)
+                {
+                    tmp.color = ThemeManager.EnsureReadableTextColor(bg, tmp.color, ThemeManager.DefaultDarkText, Color.white);
+                    continue;
+                }
+
+                var img = child.GetComponent<UnityEngine.UI.Image>();
+                if (img != null && img.sprite != null)
+                {
+                    img.color = readable;
+                }
+            }
         }
 
         private void RefreshThemeChipLabel()
         {
-            if (quickThemeLabel == null) return;
             var tm = ThemeManager.Instance;
-            if (tm != null && tm.CurrentTheme != null)
+            if (tm == null || tm.CurrentTheme == null) return;
+            if (quickThemeLabel != null)
             {
                 quickThemeLabel.text = tm.CurrentTheme.shortTabLabel;
+            }
+            if (changeSkinMenuSubText != null)
+            {
+                changeSkinMenuSubText.text = tm.IsMixed
+                    ? "MIX"
+                    : tm.CurrentTheme.shortTabLabel;
             }
         }
 
@@ -482,9 +593,69 @@ namespace CatchTheFruit
             if (quickThemeCycleButton != null)
                 quickThemeCycleButton.onClick.AddListener(() =>
                 {
-                    ThemeManager.Instance?.CycleTheme();
-                    AudioManager.Instance?.PlayStickerTap();
+                    if (skinPickerUI != null)
+                    {
+                        skinPickerUI.Open();
+                    }
+                    else
+                    {
+                        ThemeManager.Instance?.CycleTheme();
+                        AudioManager.Instance?.PlayStickerTap();
+                    }
                 });
+
+            // Casual 5-Item Main Menu buttons
+            if (quickPlayButton != null)
+            {
+                quickPlayButton.onClick.RemoveAllListeners();
+                quickPlayButton.onClick.AddListener(() => GameManager.Instance?.StartGame(GameMode.DoubleTapSell));
+            }
+            if (dailyOrderMenuButton != null)
+            {
+                dailyOrderMenuButton.onClick.RemoveAllListeners();
+                dailyOrderMenuButton.onClick.AddListener(() =>
+                {
+                    var dom = DailyOrderManager.Instance;
+                    if (dom != null && dom.CanClaimReward)
+                        OpenDailyRewardPopup();
+                    else
+                        GameManager.Instance?.StartGame(GameMode.DailyOrder);
+                });
+            }
+            if (anotherModeButton != null)
+            {
+                anotherModeButton.onClick.RemoveAllListeners();
+                anotherModeButton.onClick.AddListener(() =>
+                {
+                    AudioManager.Instance?.PlayStickerTap();
+                    SetOtherModesMenuOpen(true);
+                });
+            }
+            if (backFromModesButton != null)
+            {
+                backFromModesButton.onClick.RemoveAllListeners();
+                backFromModesButton.onClick.AddListener(() =>
+                {
+                    AudioManager.Instance?.PlayButtonClick();
+                    SetOtherModesMenuOpen(false);
+                });
+            }
+            if (upgradeMenuButton != null)
+            {
+                upgradeMenuButton.onClick.RemoveAllListeners();
+                upgradeMenuButton.onClick.AddListener(() => shopUI?.OpenShopTab(ShopUI.ShopSectionTab.Upgrades));
+            }
+            if (changeSkinMenuButton != null)
+            {
+                changeSkinMenuButton.onClick.RemoveAllListeners();
+                changeSkinMenuButton.onClick.AddListener(() =>
+                {
+                    if (skinPickerUI != null)
+                        skinPickerUI.Open();
+                    else
+                        shopUI?.OpenShopTab(ShopUI.ShopSectionTab.Packs);
+                });
+            }
             if (gameOverShopButton != null)
                 gameOverShopButton.onClick.AddListener(() => shopUI?.OpenUpgradeShop());
             if (reviveWatchAdButton != null)
@@ -493,10 +664,23 @@ namespace CatchTheFruit
                 reviveSkipButton.onClick.AddListener(() => GameManager.Instance?.DeclineRevive());
         }
 
+        public void SetOtherModesMenuOpen(bool open)
+        {
+            if (casualMainListRoot != null) casualMainListRoot.SetActive(!open);
+            if (casualOtherModesRoot != null) casualOtherModesRoot.SetActive(open);
+        }
+
         private void OnModeCardClicked(GameMode targetMode)
         {
             var gm = GameManager.Instance;
             if (gm == null) return;
+
+            // In the casual "OTHER MODES" sub-menu, a single tap launches immediately!
+            if (casualOtherModesRoot != null && casualOtherModesRoot.activeInHierarchy)
+            {
+                gm.StartGame(targetMode);
+                return;
+            }
 
             if (gm.CurrentMode == targetMode)
             {
@@ -599,6 +783,7 @@ namespace CatchTheFruit
                 gm.PositionBasketForMenuShowcase();
                 _lastMenuScreenSize = new Vector2Int(Screen.width, Screen.height);
             }
+            ApplyMenuAutoContrast(ThemeManager.Instance != null ? ThemeManager.Instance.CurrentTheme : null);
         }
 
         public Vector3 GetMenuBasketWorldPosition()
@@ -683,6 +868,16 @@ namespace CatchTheFruit
                 menuHintRect.localScale = Vector3.one;
             }
             if (_hintCG != null) _hintCG.alpha = 1f;
+
+            // Always return to the primary 5-item list and close drawers when showing Main Menu
+            if (casualMainListRoot != null || casualOtherModesRoot != null)
+            {
+                SetOtherModesMenuOpen(false);
+            }
+            if (skinPickerUI != null && skinPickerUI.IsOpen)
+            {
+                skinPickerUI.CloseWithoutSavingPreview();
+            }
         }
 
         public void BeginMenuExitTransition(float duration)
@@ -845,7 +1040,12 @@ namespace CatchTheFruit
                     var theme = ThemeManager.Instance != null ? ThemeManager.Instance.CurrentTheme : null;
                     Color onCol = theme != null ? theme.secondaryStripColor : new Color(0.18f, 0.66f, 1f, 1f);
                     Color offCol = new Color(0.46f, 0.48f, 0.54f, 1f);
-                    bg.color = isMuted ? offCol : onCol;
+                    Color finalCol = isMuted ? offCol : onCol;
+                    bg.color = finalCol;
+                    if (muteIconImage != null)
+                    {
+                        muteIconImage.color = ThemeManager.GetReadableTextColor(finalCol, ThemeManager.DefaultDarkText, Color.white);
+                    }
                 }
             }
         }
@@ -1548,24 +1748,18 @@ namespace CatchTheFruit
             var dom = DailyOrderManager.Instance;
             if (dom == null) return;
 
-            if (dailyOrderHudText != null)
-            {
-                dailyOrderHudText.text = dom.GetHudPillText();
-                dailyOrderHudText.color = dom.IsCompleted
-                    ? new Color(1.00f, 0.96f, 0.52f, 1f)
-                    : Color.white;
-            }
-
-            if (dailyOrderHudFillRect != null)
-            {
-                dailyOrderHudFillRect.anchorMax = new Vector2(dom.NormalizedProgress, 1f);
-            }
-
             if (dailyOrderHudBg != null)
             {
                 dailyOrderHudBg.color = dom.IsCompleted
                     ? new Color(0.08f, 0.56f, 0.30f, 0.98f)
                     : new Color(0.08f, 0.11f, 0.18f, 0.96f);
+            }
+            if (dailyOrderHudText != null)
+            {
+                dailyOrderHudText.text = dom.GetHudPillText();
+                Color bg = dailyOrderHudBg != null ? dailyOrderHudBg.color : new Color(0.08f, 0.11f, 0.18f, 0.96f);
+                Color preferred = dom.IsCompleted ? new Color(1.00f, 0.96f, 0.52f, 1f) : Color.white;
+                dailyOrderHudText.color = ThemeManager.EnsureReadableTextColor(bg, preferred, ThemeManager.DefaultDarkText, Color.white);
             }
         }
 
@@ -1725,6 +1919,31 @@ namespace CatchTheFruit
                 playButton2xBadge.SetActive(selected == GameMode.Hardcore);
             }
 
+            if (quickPlayBestText != null)
+            {
+                quickPlayBestText.text = $"BEST {gm.GetBestScore(GameMode.DoubleTapSell)}";
+            }
+
+            if (dailyOrderMenuSubText != null && dom != null)
+            {
+                if (dom.IsClaimed)
+                    dailyOrderMenuSubText.text = "CLAIMED";
+                else if (dom.IsCompleted)
+                    dailyOrderMenuSubText.text = $"CLAIM +{dom.RewardCoins}!";
+                else
+                    dailyOrderMenuSubText.text = $"{dom.DisplayedProgress}/{dom.TargetValue} • +{dom.RewardCoins}";
+            }
+
+            if (dailyOrderMenuBadge != null)
+            {
+                bool showAlert = dom != null && dom.HasAttentionBadge;
+                dailyOrderMenuBadge.SetActive(showAlert);
+                if (dailyOrderMenuBadgeText != null && dom != null)
+                {
+                    dailyOrderMenuBadgeText.text = dom.CanClaimReward ? "CLAIM!" : "!";
+                }
+            }
+
             if (timed30sBestText != null)
             {
                 timed30sBestText.text = $"BEST {gm.GetBestScore(GameMode.Timed30s)}";
@@ -1755,18 +1974,24 @@ namespace CatchTheFruit
                     if (card == null) continue;
 
                     bool isSelected = (card.mode == selected);
+                    Color cardBg = isSelected ? accentCol : primaryBg;
                     if (card.backgroundImage != null)
                     {
-                        card.backgroundImage.color = isSelected ? accentCol : primaryBg;
+                        card.backgroundImage.color = cardBg;
                     }
                     if (card.frameImage != null)
                     {
                         card.frameImage.color = isSelected ? popYellow : inkCol;
                     }
+                    Color readableOnCard = ThemeManager.EnsureReadableTextColor(
+                        cardBg,
+                        isSelected ? textOnAccent : textOnPrimary,
+                        ThemeManager.DefaultDarkText,
+                        Color.white);
                     if (card.titleText != null)
                     {
                         card.titleText.text = GameModeInfo.GetShortCardTitle(card.mode);
-                        card.titleText.color = isSelected ? textOnAccent : textOnPrimary;
+                        card.titleText.color = readableOnCard;
                     }
 
                     if (card.subText != null && gm != null)
@@ -1785,8 +2010,8 @@ namespace CatchTheFruit
                             card.subText.text = $"BEST {gm.GetBestScore(card.mode)}";
                         }
 
-                        Color subCol = isSelected ? textOnAccent : textOnPrimary;
-                        subCol.a = isSelected ? 0.95f : 0.78f;
+                        Color subCol = readableOnCard;
+                        subCol.a = isSelected ? 0.95f : 0.85f;
                         card.subText.color = subCol;
                     }
 
@@ -1795,7 +2020,12 @@ namespace CatchTheFruit
                         if (card.mode == GameMode.Hardcore)
                         {
                             card.badgeRoot.SetActive(true);
-                            if (card.badgeText != null) card.badgeText.text = "2x COINS";
+                            if (card.badgeText != null)
+                            {
+                                card.badgeText.text = "2x COINS";
+                                var bImg = card.badgeRoot.GetComponent<UnityEngine.UI.Image>();
+                                if (bImg != null) card.badgeText.color = ThemeManager.GetReadableTextColor(bImg.color, ThemeManager.DefaultDarkText, Color.white);
+                            }
                         }
                         else if (card.mode == GameMode.DailyOrder)
                         {
@@ -1804,6 +2034,8 @@ namespace CatchTheFruit
                             if (card.badgeText != null && dom != null)
                             {
                                 card.badgeText.text = dom.CanClaimReward ? "CLAIM!" : "!";
+                                var bImg = card.badgeRoot.GetComponent<UnityEngine.UI.Image>();
+                                if (bImg != null) card.badgeText.color = ThemeManager.GetReadableTextColor(bImg.color, ThemeManager.DefaultDarkText, Color.white);
                             }
                         }
                         else
@@ -1916,14 +2148,18 @@ namespace CatchTheFruit
             if (gm.CurrentState == GameState.Tallying)
             {
                 comboText.text = $"TALLYING ({gm.BasketFruitCount})";
-                if (comboBadgeImage != null) comboBadgeImage.color = new Color(1.00f, 0.72f, 0.12f, 0.98f);
+                Color tallyBg = new Color(1.00f, 0.72f, 0.12f, 0.98f);
+                if (comboBadgeImage != null) comboBadgeImage.color = tallyBg;
+                comboText.color = ThemeManager.GetReadableTextColor(tallyBg, ThemeManager.DefaultDarkText, Color.white);
                 return;
             }
 
             if (gm.CurrentMode == GameMode.Timed30s)
             {
                 comboText.text = $"IN BASKET: {gm.BasketFruitCount}";
-                if (comboBadgeImage != null) comboBadgeImage.color = new Color(0.96f, 0.52f, 0.12f, 0.96f);
+                Color timedBg = new Color(0.96f, 0.52f, 0.12f, 0.96f);
+                if (comboBadgeImage != null) comboBadgeImage.color = timedBg;
+                comboText.color = ThemeManager.GetReadableTextColor(timedBg, ThemeManager.DefaultDarkText, Color.white);
             }
             else // All Double-Tap Sell modes: DoubleTapSell, Hardcore, DailyOrder, Craving
             {
@@ -1941,8 +2177,10 @@ namespace CatchTheFruit
                     comboText.text = "STACK & 2x TAP ANYWHERE!";
                 }
 
+                Color heatBg = GameModeInfo.GetStackHeatColor(gm.BasketFruitCount);
                 if (comboBadgeImage != null)
-                    comboBadgeImage.color = GameModeInfo.GetStackHeatColor(gm.BasketFruitCount);
+                    comboBadgeImage.color = heatBg;
+                comboText.color = ThemeManager.GetReadableTextColor(heatBg, ThemeManager.DefaultDarkText, Color.white);
             }
         }
 

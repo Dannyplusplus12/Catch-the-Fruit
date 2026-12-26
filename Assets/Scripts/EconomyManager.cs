@@ -40,15 +40,15 @@ namespace CatchTheFruit
 
         [Header("Upgrade Cost Tables (Index = Current Level; Index 0 = Unlock Cost)")]
         [Tooltip("MINI starts unlocked at Level 1. Costs: Lv1->2, Lv2->3, Lv3->4, Lv4->5.")]
-        [SerializeField] private int[] miniSwarmCosts = { 0, 90, 170, 290, 460 };
+        [SerializeField] private int[] miniSwarmCosts = { 0, 120, 350, 900, 2000 };
         [Tooltip("MEGA starts locked at Level 0. Index 0 is the UNLOCK cost.")]
-        [SerializeField] private int[] megaFrenzyCosts = { 120, 200, 320, 480, 700 };
+        [SerializeField] private int[] megaFrenzyCosts = { 150, 400, 900, 1800, 3400 };
         [Tooltip("MAGNET starts locked at Level 0. Index 0 is the UNLOCK cost.")]
-        [SerializeField] private int[] magnetVortexCosts = { 220, 310, 450, 650, 920 };
+        [SerializeField] private int[] magnetVortexCosts = { 300, 650, 1350, 2500, 4500 };
         [Tooltip("GOLD starts locked at Level 0. Index 0 is the UNLOCK cost.")]
-        [SerializeField] private int[] goldCosts = { 320, 420, 580, 800, 1100 };
+        [SerializeField] private int[] goldCosts = { 500, 950, 1800, 3200, 5500 };
         [Tooltip("FEAST starts locked at Level 0. Index 0 is the UNLOCK cost.")]
-        [SerializeField] private int[] feastCosts = { 450, 580, 760, 1020, 1380 };
+        [SerializeField] private int[] feastCosts = { 750, 1350, 2400, 4000, 6500 };
 
         [Header("Silent Event Luck & Weight Scaling (Under the Hood)")]
         [Tooltip("Modest silent bonus trigger probability added per upgrade level above Level 1 across unlocked events.")]
@@ -283,14 +283,14 @@ namespace CatchTheFruit
                 return table[level];
             }
 
-            int fallbackBase = 120;
+            int fallbackBase = 150;
             switch (type)
             {
-                case UpgradeType.MiniSwarm: fallbackBase = 90; break;
-                case UpgradeType.MegaFrenzy: fallbackBase = 120; break;
-                case UpgradeType.MagnetVortex: fallbackBase = 220; break;
-                case UpgradeType.Gold: fallbackBase = 320; break;
-                case UpgradeType.Feast: fallbackBase = 450; break;
+                case UpgradeType.MiniSwarm: fallbackBase = 120; break;
+                case UpgradeType.MegaFrenzy: fallbackBase = 150; break;
+                case UpgradeType.MagnetVortex: fallbackBase = 300; break;
+                case UpgradeType.Gold: fallbackBase = 500; break;
+                case UpgradeType.Feast: fallbackBase = 750; break;
             }
             float raw = fallbackBase * Mathf.Pow(1.55f, Mathf.Max(0, level));
             return Mathf.Max(10, Mathf.RoundToInt(raw / 10f) * 10);

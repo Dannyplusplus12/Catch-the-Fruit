@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 292d4488a4f1fef4886c00c73a2028c1, type: 3}
+  m_Name: Skin_Blocky_BG
+  m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.SkinItemDefinition
+  itemId: blocky_bg
+  displayName: BLOCKY MEADOW
+  itemType: 2
+  rarity: 1
+  previewIcon: {fileID: 21300000, guid: 7c4a1fcf24f8a6e449d51ec0344e8418, type: 3}
+  source: 1
+  singlePriceLabel: $0.99
+  singleProductId: com.catchthefruit.skin.blocky_bg
+  themeIndex: 7
+  rarityAccentColor: {r: 0, g: 0.72, b: 0.9, a: 1}

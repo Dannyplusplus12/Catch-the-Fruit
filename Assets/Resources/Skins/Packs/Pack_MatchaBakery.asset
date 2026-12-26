@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14bb83179a2c2ed4c9e479d92bfddfe0, type: 3}
+  m_Name: Pack_MatchaBakery
+  m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.ThemePackDefinition
+  packId: pack_matcha_bakery
+  productId: com.catchthefruit.pack_matcha_bakery
+  displayName: MATCHA BAKERY
+  priceLabel: $2.49
+  badgeTag: SAVE ~44%
+  isStarterPack: 0
+  bonusCoins: 0
+  removeForcedInterstitial: 0
+  items:
+  - {fileID: 11400000, guid: 6fbb2e859ef319b4f8e078dd73452c80, type: 2}
+  - {fileID: 11400000, guid: ae96bd1478c6da94693ca02a0fe3da01, type: 2}
+  - {fileID: 11400000, guid: 68f6d11a209af944f942ebf5d99b28fb, type: 2}
+  - {fileID: 11400000, guid: 49ee3c099d735a14ebf17738f567dc41, type: 2}
+  allowAdTrial: 1

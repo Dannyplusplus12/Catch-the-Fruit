@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14bb83179a2c2ed4c9e479d92bfddfe0, type: 3}
+  m_Name: Pack_Starter_Neon
+  m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.ThemePackDefinition
+  packId: pack_starter_neon
+  productId: com.catchthefruit.starter_neon
+  displayName: NEON STARTER
+  priceLabel: $0.99
+  badgeTag: "ONE-TIME \u2022 NO ADS"
+  isStarterPack: 1
+  bonusCoins: 1500
+  removeForcedInterstitial: 1
+  items:
+  - {fileID: 11400000, guid: a012a22e539ffe14bab66a70f6b2cedf, type: 2}
+  - {fileID: 11400000, guid: 60cfcc9baa6365a41951b28986684919, type: 2}
+  - {fileID: 11400000, guid: 6bfe28f640c57484c9a3507ad869ad6c, type: 2}
+  - {fileID: 11400000, guid: e4974156e6b2f414f942a5f97338da84, type: 2}
+  allowAdTrial: 1

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14bb83179a2c2ed4c9e479d92bfddfe0, type: 3}
+  m_Name: Pack_PixelArcade
+  m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.ThemePackDefinition
+  packId: pack_pixel_arcade
+  productId: com.catchthefruit.pack_pixel_arcade
+  displayName: PIXEL ARCADE
+  priceLabel: $2.49
+  badgeTag: SAVE ~44%
+  isStarterPack: 0
+  bonusCoins: 0
+  removeForcedInterstitial: 0
+  items:
+  - {fileID: 11400000, guid: fa4ed2fec529c5945968af1f6755dbc5, type: 2}
+  - {fileID: 11400000, guid: eebeadd0166c959419e79b4b4ea3b22c, type: 2}
+  - {fileID: 11400000, guid: 0545fb8992df5bf419a9f32004d7df8d, type: 2}
+  - {fileID: 11400000, guid: 73186f9024a9c6242931a13e02733f0c, type: 2}
+  allowAdTrial: 1

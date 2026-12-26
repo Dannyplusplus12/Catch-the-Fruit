@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14bb83179a2c2ed4c9e479d92bfddfe0, type: 3}
+  m_Name: Pack_MangaZine
+  m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.ThemePackDefinition
+  packId: pack_manga_zine
+  productId: com.catchthefruit.pack_manga_zine
+  displayName: MANGA ZINE
+  priceLabel: $2.49
+  badgeTag: SAVE ~44%
+  isStarterPack: 0
+  bonusCoins: 0
+  removeForcedInterstitial: 0
+  items:
+  - {fileID: 11400000, guid: ca1719ab00541b64abaa51c7ad982e7d, type: 2}
+  - {fileID: 11400000, guid: de78bb2d7115f254abf6fbbaab2e38e3, type: 2}
+  - {fileID: 11400000, guid: 49c0ac6ef334b72499f89fb020af625f, type: 2}
+  - {fileID: 11400000, guid: 9f5444bcc30594b46851929e88bc7f8c, type: 2}
+  allowAdTrial: 1

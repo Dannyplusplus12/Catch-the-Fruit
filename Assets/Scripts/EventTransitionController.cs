@@ -618,7 +618,21 @@ namespace CatchTheFruit
         private IEnumerator EventBannerRoutine(EventType eventType, Color accent)
         {
             eventBannerRoot.gameObject.SetActive(true);
-            if (eventBannerTitleText != null) eventBannerTitleText.text = EventManager.GetEventTitle(eventType);
+            Color bannerColor = accent;
+            if (eventBannerBg != null)
+            {
+                Color ink = ThemeManager.Instance != null && ThemeManager.Instance.CurrentTheme != null
+                    ? ThemeManager.Instance.CurrentTheme.inkAndSecondaryColor
+                    : new Color(0.094f, 0.133f, 0.180f, 1f);
+                bannerColor = Color.Lerp(accent, ink, 0.18f);
+                eventBannerBg.color = bannerColor;
+            }
+            Color readableBannerText = ThemeManager.GetReadableTextColor(bannerColor, ThemeManager.DefaultDarkText, Color.white);
+            if (eventBannerTitleText != null)
+            {
+                eventBannerTitleText.text = EventManager.GetEventTitle(eventType);
+                eventBannerTitleText.color = readableBannerText;
+            }
             if (eventBannerSubText != null)
             {
                 eventBannerSubText.text = EventManager.GetEventSubtitle(eventType);
@@ -627,16 +641,7 @@ namespace CatchTheFruit
                     _defaultBannerSubColor = eventBannerSubText.color;
                     _hasDefaultBannerSubColor = true;
                 }
-                eventBannerSubText.color = eventType == EventType.Gold
-                    ? new Color(0.094f, 0.133f, 0.180f, 1f)
-                    : _defaultBannerSubColor;
-            }
-            if (eventBannerBg != null)
-            {
-                Color ink = ThemeManager.Instance != null && ThemeManager.Instance.CurrentTheme != null
-                    ? ThemeManager.Instance.CurrentTheme.inkAndSecondaryColor
-                    : new Color(0.094f, 0.133f, 0.180f, 1f);
-                eventBannerBg.color = Color.Lerp(accent, ink, 0.18f);
+                eventBannerSubText.color = readableBannerText;
             }
 
             float baseY = eventBannerRoot.anchoredPosition.y;
