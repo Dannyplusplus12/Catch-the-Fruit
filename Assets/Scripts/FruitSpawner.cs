@@ -64,6 +64,16 @@ namespace CatchTheFruit
         [Tooltip("Scales actual Bomb spawn chance in Craving mode since wrong fruits also act as bombs.")]
         [SerializeField, Range(0f, 1.5f)] private float cravingBombChanceMultiplier = 0.55f;
 
+        [Header("Mobile Landscape Balance")]
+        [Tooltip("Caps the horizontal spawn corridor in landscape so ultra-wide phones stay fair and engaging.")]
+        [SerializeField] private float landscapeMaxSpawnHalfWidth = 5.6f;
+        [Tooltip("Slightly faster spawn cadence in landscape (< 1 = shorter intervals) to fill the wider corridor.")]
+        [SerializeField, Range(0.6f, 1.2f)] private float landscapeSpawnIntervalMultiplier = 0.88f;
+        [Tooltip("Slightly gentler fall speed in landscape (< 1 = more travel time across wider lanes).")]
+        [SerializeField, Range(0.7f, 1.2f)] private float landscapeFallSpeedMultiplier = 0.90f;
+        [Tooltip("Prevents unfair back-to-back spawns at opposite far edges in landscape.")]
+        [SerializeField] private float landscapeMaxConsecutiveJumpX = 5.4f;
+
         [SerializeField] private BasketController basketController;
 
         private float _spawnTimer;
@@ -155,9 +165,20 @@ namespace CatchTheFruit
                 float eventRateMult = em != null ? Mathf.Max(1f, em.CurrentSpawnRateMultiplier) : 1f;
                 nextInterval /= eventRateMult;
 
+                if (IsLandscapeViewport())
+                {
+                    nextInterval *= landscapeSpawnIntervalMultiplier;
+                }
+
                 float minFloor = (em != null && em.ActiveEvent == EventType.Feast) ? 0.09f : 0.14f;
                 _spawnTimer = Mathf.Max(minFloor, nextInterval * UnityEngine.Random.Range(0.88f, 1.12f));
             }
+        }
+
+        private static bool IsLandscapeViewport()
+        {
+            Camera cam = Camera.main;
+            return cam != null ? cam.aspect >= 1.0f : Screen.width >= Screen.height;
         }
 
         private void GetEffectiveSpawnBounds(out float effectiveMinX, out float effectiveMaxX)
@@ -168,8 +189,18 @@ namespace CatchTheFruit
             if (ScreenWallBounds.Instance != null)
             {
                 float safeHalf = Mathf.Max(1.0f, ScreenWallBounds.Instance.VisibleHalfWidth - 0.35f);
-                effectiveMinX = Mathf.Max(minSpawnX, -safeHalf);
-                effectiveMaxX = Mathf.Min(maxSpawnX, safeHalf);
+                if (IsLandscapeViewport())
+                {
+                    float baseHalf = Mathf.Max(Mathf.Abs(minSpawnX), Mathf.Abs(maxSpawnX));
+                    float landscapeHalf = Mathf.Clamp(safeHalf - 0.35f, baseHalf, landscapeMaxSpawnHalfWidth);
+                    effectiveMinX = -landscapeHalf;
+                    effectiveMaxX = landscapeHalf;
+                }
+                else
+                {
+                    effectiveMinX = Mathf.Max(minSpawnX, -safeHalf);
+                    effectiveMaxX = Mathf.Min(maxSpawnX, safeHalf);
+                }
             }
         }
 
@@ -194,6 +225,10 @@ namespace CatchTheFruit
             {
                 fallSpeedMult *= Mathf.Max(1f, hardcoreStartGravityMult);
             }
+            if (IsLandscapeViewport())
+            {
+                fallSpeedMult *= landscapeFallSpeedMultiplier;
+            }
             var em = EventManager.Instance;
             bool spawnMiniBurst = em != null
                 && em.ActiveEvent == EventType.MiniFruit
@@ -215,8 +250,14 @@ namespace CatchTheFruit
                 }
             }
 
-            // Avoid spawning identically on top of the previous item
+            // Avoid spawning identically on top of the previous item, and limit unfair opposite-edge jumps in landscape
             float anchorX = UnityEngine.Random.Range(rangeMinX, rangeMaxX);
+            if (IsLandscapeViewport() && landscapeMaxConsecutiveJumpX > 0.5f)
+            {
+                float minJump = Mathf.Max(rangeMinX, _lastSpawnX - landscapeMaxConsecutiveJumpX);
+                float maxJump = Mathf.Min(rangeMaxX, _lastSpawnX + landscapeMaxConsecutiveJumpX);
+                anchorX = Mathf.Clamp(anchorX, minJump, maxJump);
+            }
             if (Mathf.Abs(anchorX - _lastSpawnX) < 0.65f)
             {
                 anchorX = Mathf.Clamp(anchorX + (anchorX > 0f ? -0.9f : 0.9f), rangeMinX, rangeMaxX);

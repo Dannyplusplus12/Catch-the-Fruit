@@ -12,6 +12,9 @@ namespace CatchTheFruit
         [Tooltip("Optional extra bottom padding in Canvas reference pixels above home indicator.")]
         [SerializeField] private float bottomPadding = 0f;
 
+        [Tooltip("Optional extra horizontal padding in Canvas reference pixels on left/right edges (helps side notches in landscape).")]
+        [SerializeField] private float landscapeHorizontalPadding = 24f;
+
         private RectTransform _rectTransform;
         private Rect _lastSafeArea = Rect.zero;
         private Vector2Int _lastScreenSize = Vector2Int.zero;
@@ -70,10 +73,13 @@ namespace CatchTheFruit
             anchorMax.x = Mathf.Clamp01(anchorMax.x / screenW);
             anchorMax.y = Mathf.Clamp01(anchorMax.y / screenH);
 
+            bool isLandscape = screenW >= screenH;
+            float sidePad = isLandscape ? landscapeHorizontalPadding : 0f;
+
             _rectTransform.anchorMin = anchorMin;
             _rectTransform.anchorMax = anchorMax;
-            _rectTransform.offsetMin = new Vector2(0f, bottomPadding);
-            _rectTransform.offsetMax = new Vector2(0f, -topPadding);
+            _rectTransform.offsetMin = new Vector2(sidePad, bottomPadding);
+            _rectTransform.offsetMax = new Vector2(-sidePad, -topPadding);
         }
     }
 }

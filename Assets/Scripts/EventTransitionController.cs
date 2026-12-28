@@ -79,6 +79,15 @@ namespace CatchTheFruit
         private EventType _currentPillEventType = EventType.None;
         private Color _currentPillAccent = Color.white;
 
+        public void SetOverlayBaseScale(Vector3 scale)
+        {
+            _overlayBaseScale = scale;
+            if (overlayBgRenderer != null && overlayBgRenderer.color.a <= 0.01f)
+            {
+                overlayBgRenderer.transform.localScale = scale;
+            }
+        }
+
         private void Awake()
         {
             if (mainCamera == null) mainCamera = Camera.main;

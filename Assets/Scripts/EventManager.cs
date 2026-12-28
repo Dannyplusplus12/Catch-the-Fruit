@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using UnityEngine.InputSystem;
+#endif
 
 namespace CatchTheFruit
 {
@@ -222,7 +225,36 @@ namespace CatchTheFruit
             {
                 _cooldownTimer = Mathf.Max(0f, _cooldownTimer - dt);
             }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            HandleDebugSkillHotkeys();
+#endif
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private void HandleDebugSkillHotkeys()
+        {
+            var kb = Keyboard.current;
+            if (kb == null) return;
+
+            if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame)
+                TriggerDebugEvent(EventType.MiniFruit);
+            else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame)
+                TriggerDebugEvent(EventType.MegaBasket);
+            else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame)
+                TriggerDebugEvent(EventType.Magnet);
+            else if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame)
+                TriggerDebugEvent(EventType.Gold);
+            else if (kb.digit5Key.wasPressedThisFrame || kb.numpad5Key.wasPressedThisFrame)
+                TriggerDebugEvent(EventType.Feast);
+        }
+
+        private void TriggerDebugEvent(EventType eventType)
+        {
+            Debug.Log($"[EventManager] Debug key triggered skill: {GetEventTitle(eventType)}");
+            ForceActivateEvent(eventType);
+        }
+#endif
 
         private void FixedUpdate()
         {
@@ -326,6 +358,12 @@ namespace CatchTheFruit
             {
                 EndActiveEvent(animate: true);
                 return;
+            }
+            if (ActiveEvent != EventType.None)
+            {
+                EventType previous = ActiveEvent;
+                RestoreActiveFruitsToNormalPhysics();
+                OnEventEnded?.Invoke(previous);
             }
             ActivateEvent(eventType);
         }

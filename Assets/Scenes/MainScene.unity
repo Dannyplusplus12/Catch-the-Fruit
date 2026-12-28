@@ -283,6 +283,7 @@ GameObject:
   - component: {fileID: 3710264}
   - component: {fileID: 3710263}
   - component: {fileID: 3710262}
+  - component: {fileID: 3710268}
   m_Layer: 0
   m_Name: UICanvas
   m_TagString: Untagged
@@ -1169,6 +1170,34 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &3710268
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3710261}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05626ff8281f21c409940a5758626f84, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.ResponsiveLayoutController
+  targetCanvas: {fileID: 3710266}
+  canvasScaler: {fileID: 3710265}
+  targetCamera: {fileID: 1283107739}
+  uiManager: {fileID: 3710263}
+  backgroundRenderer: {fileID: 1386714293}
+  backgroundOverlayRenderer: {fileID: 1802528432}
+  bgCenterSunburst: {fileID: 856432993}
+  eventTransitionController: {fileID: 1255937287}
+  cloudParallax: {fileID: 1176943807}
+  portraitReferenceResolution: {x: 1080, y: 1920}
+  portraitMatch: 0.5
+  landscapeReferenceResolution: {x: 1920, y: 1080}
+  landscapeMatch: 1
+  landscapeModalMaxHeight: 910
+  backgroundOverscan: 1.05
+  applyInEditMode: 1
 --- !u!1 &5148718
 GameObject:
   m_ObjectHideFlags: 0
@@ -5923,8 +5952,8 @@ RectTransform:
   - {fileID: 1207325510}
   m_Father: {fileID: 3710267}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
+  m_AnchorMin: {x: 0, y: 0.03671706}
+  m_AnchorMax: {x: 1, y: 0.9492441}
   m_AnchoredPosition: {x: 0, y: -8}
   m_SizeDelta: {x: 0, y: -16}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -5942,6 +5971,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.SafeAreaFitter
   topPadding: 16
   bottomPadding: 0
+  landscapeHorizontalPadding: 24
 --- !u!1 &84296132
 GameObject:
   m_ObjectHideFlags: 0
@@ -17115,7 +17145,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: -40, y: 240}
+  m_SizeDelta: {x: -48, y: 178}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!1 &312465558
 GameObject:
@@ -20812,8 +20842,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -148}
-  m_SizeDelta: {x: 980, y: 76}
+  m_AnchoredPosition: {x: 0, y: -132}
+  m_SizeDelta: {x: 1120, y: 72}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!1 &367655010
 GameObject:
@@ -41136,7 +41166,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -250}
+  m_AnchoredPosition: {x: 0, y: -186}
   m_SizeDelta: {x: 436, y: 122}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!1 &526457072
@@ -46206,10 +46236,10 @@ RectTransform:
   - {fileID: 708721342}
   m_Father: {fileID: 393431006}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 0.4}
-  m_AnchoredPosition: {x: 0, y: 7}
-  m_SizeDelta: {x: -32, y: -14}
+  m_AnchorMin: {x: 0.08, y: 0}
+  m_AnchorMax: {x: 0.92, y: 0.44}
+  m_AnchoredPosition: {x: 0, y: 2}
+  m_SizeDelta: {x: 0, y: -16}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &620317877
 MonoBehaviour:
@@ -48430,7 +48460,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -155, y: -34}
+  m_AnchoredPosition: {x: 0, y: -34}
   m_SizeDelta: {x: 440, y: 92}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &653316484
@@ -51029,8 +51059,8 @@ RectTransform:
   - {fileID: 1545781073}
   m_Father: {fileID: 3710267}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
+  m_AnchorMin: {x: 0, y: 0.03671706}
+  m_AnchorMax: {x: 1, y: 0.9492441}
   m_AnchoredPosition: {x: 0, y: -10}
   m_SizeDelta: {x: 0, y: -20}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -51048,6 +51078,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.SafeAreaFitter
   topPadding: 20
   bottomPadding: 0
+  landscapeHorizontalPadding: 24
 --- !u!1 &700354884
 GameObject:
   m_ObjectHideFlags: 0
@@ -58348,15 +58379,15 @@ RectTransform:
   m_GameObject: {fileID: 833599471}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.96, y: 0.96, z: 0.96}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1345630396}
   - {fileID: 1338502603}
   m_Father: {fileID: 393431006}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.49}
-  m_AnchorMax: {x: 0.5, y: 0.49}
+  m_AnchorMin: {x: 0.71, y: 0.49}
+  m_AnchorMax: {x: 0.71, y: 0.49}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 960, y: 740}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -59502,7 +59533,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: -1.2, z: 4.95}
-  m_LocalScale: {x: 2.45, y: 2.45, z: 1}
+  m_LocalScale: {x: 5.5751114, y: 5.5751114, z: 2.2755556}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1314051143}
@@ -63755,7 +63786,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -155, y: 130}
+  m_AnchoredPosition: {x: 0, y: 130}
   m_SizeDelta: {x: 460, y: 198}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &933475569
@@ -64878,8 +64909,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -155}
-  m_SizeDelta: {x: -48, y: -358}
+  m_AnchoredPosition: {x: 0, y: -108}
+  m_SizeDelta: {x: -120, y: -238}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &951469847
 MonoBehaviour:
@@ -65655,7 +65686,7 @@ RectTransform:
   m_GameObject: {fileID: 967427817}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.64, y: 0.64, z: 0.64}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 183633334}
@@ -65667,7 +65698,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -172}
+  m_AnchoredPosition: {x: 0, y: -108}
   m_SizeDelta: {x: 1080, y: 1280}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &971469371
@@ -65977,11 +66008,11 @@ PrefabInstance:
       objectReference: {fileID: 1283107739}
     - target: {fileID: 6988806277831256819, guid: 705e3d4550a0c4e4a8c609d3500392a3, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: -3.9111114
       objectReference: {fileID: 0}
     - target: {fileID: 6988806277831256819, guid: 705e3d4550a0c4e4a8c609d3500392a3, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -3.3
+      value: -2.2518518
       objectReference: {fileID: 0}
     - target: {fileID: 6988806277831256819, guid: 705e3d4550a0c4e4a8c609d3500392a3, type: 3}
       propertyPath: m_LocalPosition.z
@@ -67586,7 +67617,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -42, y: -150}
+  m_AnchoredPosition: {x: 113, y: -150}
   m_SizeDelta: {x: 214, y: 92}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1017104843
@@ -77363,7 +77394,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -252}
+  m_AnchoredPosition: {x: 0, y: -188}
   m_SizeDelta: {x: 510, y: 70}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!1 &1163589126
@@ -78188,6 +78219,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.SafeAreaFitter
   topPadding: 20
   bottomPadding: 0
+  landscapeHorizontalPadding: 24
 --- !u!114 &1174748817
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -78472,7 +78504,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 50bfa6f768170a94c9ef45624d52a3fa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.CloudParallax
-  wrapBoundaryX: 4.2
+  wrapBoundaryX: 4.819578
   clouds:
   - cloudTransform: {fileID: 1324790070}
     speed: 0.14
@@ -80115,7 +80147,7 @@ RectTransform:
   m_GameObject: {fileID: 1207325509}
   m_LocalRotation: {x: 0, y: 0, z: -0.02617695, w: 0.99965733}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.88, y: 0.88, z: 0.88}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 114687432}
@@ -80123,8 +80155,8 @@ RectTransform:
   - {fileID: 319196094}
   m_Father: {fileID: 82423845}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.65}
-  m_AnchorMax: {x: 0.5, y: 0.65}
+  m_AnchorMin: {x: 0.5, y: 0.62}
+  m_AnchorMax: {x: 0.5, y: 0.62}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 1020, y: 196}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -82426,6 +82458,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d2cbad66a445d9e4abed71e6dc4a67dd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.AdManager
+  config: {fileID: 0}
   androidGameId: 1234567
   iOSGameId: 1234568
   testMode: 1
@@ -82451,6 +82484,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7772f97ea7132a34c82b1be2b50eb11b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.IAPManager
+  config: {fileID: 0}
   coinPacks:
   - productId: com.catchthefruit.coins_750
     displayTitle: 750 COINS
@@ -82707,6 +82741,10 @@ MonoBehaviour:
   hardcoreStartGravityMult: 1.08
   hardcoreRampOffsetSeconds: 16
   cravingBombChanceMultiplier: 0.55
+  landscapeMaxSpawnHalfWidth: 5.6
+  landscapeSpawnIntervalMultiplier: 0.88
+  landscapeFallSpeedMultiplier: 0.9
+  landscapeMaxConsecutiveJumpX: 5.4
   basketController: {fileID: 982446129}
 --- !u!114 &1255937298
 MonoBehaviour:
@@ -82837,7 +82875,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -238}
+  m_AnchoredPosition: {x: 0, y: -212}
   m_SizeDelta: {x: 980, y: 80}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &1256903595
@@ -83318,8 +83356,8 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1960561872}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.58, y: 0.215}
-  m_AnchorMax: {x: 0.58, y: 0.215}
+  m_AnchorMin: {x: 0.28, y: 0.28}
+  m_AnchorMax: {x: 0.28, y: 0.28}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 260, y: 260}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -88258,7 +88296,7 @@ RectTransform:
   m_GameObject: {fileID: 1361924510}
   m_LocalRotation: {x: 0, y: 0, z: 0.008726535, w: 0.9999619}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.8425926, y: 0.8425926, z: 0.8425926}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1859617468}
@@ -89843,7 +89881,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 5}
-  m_LocalScale: {x: 1.04, y: 1.04, z: 1}
+  m_LocalScale: {x: 3.6458335, y: 1.0253906, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1314051143}
@@ -90074,15 +90112,15 @@ RectTransform:
   m_GameObject: {fileID: 1395186658}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.96, y: 0.96, z: 0.96}
+  m_LocalScale: {x: 0.8, y: 0.8, z: 0.8}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 165544479}
   - {fileID: 290028708}
   m_Father: {fileID: 1960561872}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.745}
-  m_AnchorMax: {x: 0.5, y: 0.745}
+  m_AnchorMin: {x: 0.28, y: 0.7}
+  m_AnchorMax: {x: 0.28, y: 0.7}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 960, y: 340}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -100776,7 +100814,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -268, y: -148}
+  m_AnchoredPosition: {x: -113, y: -148}
   m_SizeDelta: {x: 214, y: 92}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1588718028
@@ -114735,7 +114773,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 4.9}
-  m_LocalScale: {x: 1.04, y: 1.04, z: 1}
+  m_LocalScale: {x: 3.6458335, y: 1.0253906, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1314051143}
@@ -116714,8 +116752,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -108}
-  m_SizeDelta: {x: -56, y: -272}
+  m_AnchoredPosition: {x: 0, y: -102}
+  m_SizeDelta: {x: -120, y: -222}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1852913923
 MonoBehaviour:
@@ -119891,7 +119929,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: -258}
+  m_AnchoredPosition: {x: 0, y: -192}
   m_SizeDelta: {x: 660, y: 60}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &1905875129
@@ -126421,7 +126459,7 @@ RectTransform:
   m_GameObject: {fileID: 1942894412}
   m_LocalRotation: {x: 0, y: 0, z: 0.013089596, w: 0.99991435}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.89215684, y: 0.89215684, z: 0.89215684}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1099413809}
@@ -127074,8 +127112,8 @@ RectTransform:
   - {fileID: 1769238005}
   m_Father: {fileID: 393431006}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
+  m_AnchorMin: {x: 0, y: 0.03671706}
+  m_AnchorMax: {x: 1, y: 0.9492441}
   m_AnchoredPosition: {x: 0, y: -10}
   m_SizeDelta: {x: 0, y: -20}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -127093,6 +127131,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CatchTheFruit.SafeAreaFitter
   topPadding: 20
   bottomPadding: 0
+  landscapeHorizontalPadding: 24
 --- !u!1 &1962759675
 GameObject:
   m_ObjectHideFlags: 0

@@ -335,6 +335,29 @@ namespace CatchTheFruit
             }
         }
 
+        public void RefreshLayoutBasePositions()
+        {
+            if (titleLogoRect != null) _titleBaseAnchoredPos = titleLogoRect.anchoredPosition;
+            if (_playBtnRect != null)
+            {
+                _playBtnBasePos = _playBtnRect.anchoredPosition;
+                _playBtnBaseTilt = NormalizeAngle(_playBtnRect.localEulerAngles.z);
+            }
+            if (_timedBtnRect != null)
+            {
+                _timedBtnBasePos = _timedBtnRect.anchoredPosition;
+                _timedBtnBaseTilt = NormalizeAngle(_timedBtnRect.localEulerAngles.z);
+            }
+            if (_shopBtnRect != null)
+            {
+                _shopBtnBasePos = _shopBtnRect.anchoredPosition;
+                _shopBtnBaseTilt = NormalizeAngle(_shopBtnRect.localEulerAngles.z);
+            }
+            if (modeSelectorDeckRect != null) _modeDeckBasePos = modeSelectorDeckRect.anchoredPosition;
+            if (menuHintRect != null) _hintBasePos = menuHintRect.anchoredPosition;
+            if (_topBarRect != null) _topBarBasePos = _topBarRect.anchoredPosition;
+        }
+
         private static CanvasGroup GetOrAddCanvasGroup(GameObject go)
         {
             var cg = go.GetComponent<CanvasGroup>();

@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catch The Fruit! — Báo cáo Lập trình Game Mobile</title>
+  <style>
+    :root {
+      --navy: #141a29;
+      --navy-2: #1c2438;
+      --ink: #1b2233;
+      --cream: #faf5ea;
+      --card: #ffffff;
+      --card-border: #e4ddcf;
+      --red: #e63946;
+      --gold: #ffc82c;
+      --teal: #1eb8e6;
+      --green: #2d9c5a;
+      --muted: #525e75;
+      --light: #f5f7fb;
+      --light-muted: #b8c2d6;
+      --bezel: #0d111c;
+      --bezel-edge: #384666;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0a0e17;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      color: var(--ink);
+      user-select: none;
+    }
+
+    /* Outer viewport centering a 16:9 stage */
+    .viewport {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255, 200, 44, 0.08), transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba(230, 57, 70, 0.10), transparent 40%),
+        #0a0e17;
+    }
+
+    /* Fixed 1280x720 virtual slide scaled to fit any screen */
+    .deck {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 14px;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      transform-origin: center center;
+      background: var(--navy);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      padding: 0;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(36px) scale(0.99);
+      transition: opacity 0.32s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0) scale(1);
+      z-index: 2;
+    }
+
+    .slide.prev {
+      transform: translateX(-36px) scale(0.99);
+    }
+
+    .slide-dark {
+      background: var(--navy);
+      color: var(--light);
+    }
+
+    .slide-light {
+      background: var(--cream);
+      color: var(--ink);
+    }
+
+    /* Top accent bar */
+    .topbar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 9px;
+      background: var(--red);
+      z-index: 5;
+    }
+    .topbar::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0;
+      width: 310px;
+      height: 100%;
+      background: var(--gold);
+    }
+
+    .topbar-cover {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 11px;
+      background: var(--gold);
+    }
+    .bottombar-cover {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 11px;
+      background: var(--red);
+    }
+
+    /* Pill badge */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .pill-gold { background: var(--gold); color: var(--navy); }
+    .pill-red { background: var(--red); color: var(--light); }
+    .pill-teal { background: var(--teal); color: var(--navy); }
+    .pill-slate { background: #2d3a56; color: var(--light); }
+    .pill-navy { background: var(--navy); color: var(--gold); }
+
+    /* Slide header */
+    .slide-header {
+      position: absolute;
+      top: 34px;
+      left: 60px;
+      right: 60px;
+    }
+    .slide-header .pill {
+      padding: 5px 15px;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    .slide-header h2 {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    .slide-dark .slide-header h2 { color: var(--light); }
+    .slide-light .slide-header h2 { color: var(--navy); }
+
+    /* Slide footer */
+    .slide-footer {
+      position: absolute;
+      bottom: 18px;
+      left: 60px;
+      right: 60px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .slide-light .slide-footer { color: var(--muted); }
+    .slide-dark .slide-footer { color: var(--light-muted); }
+
+    /* Phone Mockup */
+    .phone {
+      position: relative;
+      background: var(--bezel);
+      border-radius: 18px;
+      padding: 7px;
+      border: 1.5px solid var(--bezel-edge);
+      box-shadow: 7px 8px 0 rgba(11, 15, 26, 0.9);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+      cursor: zoom-in;
+      flex-shrink: 0;
+    }
+    .phone:hover {
+      transform: translateY(-5px) scale(1.02);
+      box-shadow: 10px 14px 0 rgba(11, 15, 26, 0.95);
+    }
+    .phone-gold {
+      border: 3px solid var(--gold);
+    }
+    .phone img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 12px;
+      background: #000;
+    }
+
+    .phone-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .phone-caption {
+      font-size: 15px;
+      font-weight: 800;
+      text-align: center;
+    }
+    .slide-dark .phone-caption { color: var(--light); }
+    .slide-light .phone-caption { color: var(--navy); }
+    .phone-sub {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-top: -6px;
+      text-align: center;
+    }
+
+    /* ========== SLIDE 1: COVER ========== */
+    .cover-panel {
+      position: absolute;
+      top: 11px; right: 0; bottom: 11px;
+      width: 500px;
+      background: var(--navy-2);
+    }
+    .cover-left {
+      position: absolute;
+      top: 132px;
+      left: 74px;
+      width: 620px;
+      z-index: 3;
+    }
+    .cover-left h1 {
+      margin-top: 22px;
+      font-size: 80px;
+      line-height: 0.98;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: var(--light);
+    }
+    .cover-desc {
+      margin-top: 24px;
+      font-size: 21px;
+      line-height: 1.45;
+      color: var(--light-muted);
+      max-width: 540px;
+    }
+    .cover-tags {
+      margin-top: 34px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .cover-tags .pill {
+      padding: 10px 22px;
+      font-size: 14px;
+    }
+    .cover-phones {
+      position: absolute;
+      top: 66px;
+      right: 36px;
+      width: 510px;
+      height: 540px;
+      z-index: 3;
+    }
+    .cover-phones .p-left {
+      position: absolute;
+      left: 0; top: 52px;
+      width: 220px; height: 391px;
+      opacity: 0.92;
+      z-index: 1;
+    }
+    .cover-phones .p-right {
+      position: absolute;
+      right: 0; top: 88px;
+      width: 212px; height: 377px;
+      opacity: 0.92;
+      z-index: 1;
+    }
+    .cover-phones .p-center {
+      position: absolute;
+      left: 128px; top: 0;
+      width: 256px; height: 455px;
+      z-index: 2;
+    }
+    .cover-phone-note {
+      position: absolute;
+      bottom: 44px;
+      left: 0; right: 0;
+      text-align: center;
+      font-size: 13px;
+      color: var(--light-muted);
+    }
+
+    /* ========== SLIDE 2: GAMEPLAY & MODES ========== */
+    .s2-body {
+      position: absolute;
+      top: 152px;
+      left: 60px;
+      right: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 40px;
+    }
+    .s2-cards {
+      width: 540px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .info-card {
+      background: var(--card);
+      border: 1.5px solid var(--card-border);
+      border-radius: 14px;
+      padding: 18px 22px 18px 28px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(20, 26, 41, 0.05);
+    }
+    .info-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      width: 10px;
+      background: var(--accent, var(--red));
+    }
+    .info-card h3 {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 5px;
+      letter-spacing: 0.02em;
+    }
+    .info-card p {
+      font-size: 16px;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+    .s2-phones {
+      display: flex;
+      gap: 28px;
+      align-items: flex-start;
+    }
+    .s2-phones .phone {
+      width: 268px;
+      height: 468px;
+    }
+
+    /* ========== SLIDE 3: THEME GALLERY ========== */
+    .s3-grid {
+      position: absolute;
+      top: 156px;
+      left: 48px;
+      right: 48px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .s3-grid .phone {
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      max-height: 446px;
+    }
+
+    /* ========== SLIDE 4: UI & SHOP ========== */
+    .s4-grid {
+      position: absolute;
+      top: 150px;
+      left: 56px;
+      right: 56px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .s4-grid .phone {
+      width: 250px;
+      height: 442px;
+    }
+
+    /* ========== SLIDE 5: SKILLS SHOWCASE ========== */
+    .s-skills-grid {
+      position: absolute;
+      top: 148px;
+      left: 44px;
+      right: 44px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .skill-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .skill-item .phone-raw {
+      height: 416px;
+      width: auto;
+      background: transparent;
+      border: none;
+      padding: 0;
+      box-shadow: none;
+      cursor: zoom-in;
+      transition: transform 0.22s ease;
+    }
+    .skill-item .phone-raw:hover {
+      transform: translateY(-5px) scale(1.03);
+    }
+    .skill-item .phone-raw img {
+      display: block;
+      height: 100%;
+      width: auto;
+      object-fit: contain;
+    }
+    .skill-badge {
+      padding: 5px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: var(--navy);
+    }
+    .skill-desc {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.3;
+      margin-top: -4px;
+    }
+
+    /* ========== SLIDE 6: RESPONSIVE LANDSCAPE ========== */
+    .s-resp-body {
+      position: absolute;
+      top: 158px;
+      left: 60px;
+      right: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 34px;
+    }
+    .resp-portrait {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 245px;
+      flex-shrink: 0;
+    }
+    .resp-portrait .phone-raw {
+      height: 418px;
+      width: auto;
+      background: transparent;
+      border: none;
+      padding: 0;
+      box-shadow: none;
+      cursor: zoom-in;
+      transition: transform 0.22s ease;
+    }
+    .resp-portrait .phone-raw:hover {
+      transform: translateY(-4px) scale(1.02);
+    }
+    .resp-portrait .phone-raw img {
+      display: block;
+      height: 100%;
+      width: auto;
+      object-fit: contain;
+    }
+    .resp-arrow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      color: var(--gold);
+      font-weight: 900;
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+    .resp-arrow span {
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: var(--light-muted);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .resp-landscape {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .phone-land {
+      width: 720px;
+      height: 404px;
+      background: var(--bezel);
+      border-radius: 22px;
+      padding: 10px 14px;
+      border: 2.5px solid var(--gold);
+      box-shadow: 10px 12px 0 rgba(11, 15, 26, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .land-screen {
+      width: 100%;
+      height: 100%;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #1b2a47 0%, #141e33 55%, #233352 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 22px 26px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .land-hud-badge {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      background: rgba(255, 200, 44, 0.16);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+    .land-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+    }
+    .land-title-mock {
+      background: var(--red);
+      color: var(--light);
+      font-size: 26px;
+      font-weight: 900;
+      padding: 10px 16px;
+      border-radius: 10px;
+      text-align: center;
+      letter-spacing: -0.01em;
+      box-shadow: 4px 4px 0 #0d111c;
+    }
+    .land-btn-mock {
+      background: rgba(255, 255, 255, 0.10);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      color: var(--light);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 14px;
+      border-radius: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .land-btn-mock strong {
+      color: var(--gold);
+      font-size: 11.5px;
+    }
+    .land-play-mock {
+      background: var(--gold);
+      color: var(--navy);
+      font-size: 18px;
+      font-weight: 900;
+      padding: 12px;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 4px 4px 0 #0d111c;
+    }
+    .land-right-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px dashed rgba(255, 200, 44, 0.45);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+    }
+    .land-chip {
+      background: rgba(30, 184, 230, 0.14);
+      border-left: 4px solid var(--teal);
+      color: var(--light);
+      padding: 8px 12px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .resp-landscape-stack {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .phone-land-img {
+      height: 214px;
+      width: auto;
+      background: transparent;
+      border: none;
+      padding: 0;
+      box-shadow: none;
+      cursor: zoom-in;
+      transition: transform 0.22s ease;
+    }
+    .phone-land-img:hover {
+      transform: translateY(-4px) scale(1.02);
+    }
+    .phone-land-img img {
+      display: block;
+      height: 100%;
+      width: auto;
+      object-fit: contain;
+    }
+    .resp-land-caption {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--light-muted);
+      margin-top: -4px;
+    }
+    .resp-bullets {
+      position: absolute;
+      bottom: 46px;
+      left: 60px;
+      right: 60px;
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+    }
+    .resp-pill {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--light);
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .resp-pill b { color: var(--gold); }
+
+    /* ========== SLIDE 6: TECH HIGHLIGHTS ========== */
+    .s5-body {
+      position: absolute;
+      top: 156px;
+      left: 60px;
+      right: 60px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 36px;
+    }
+    .s5-left {
+      width: 600px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .tech-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .tech-card {
+      background: var(--card);
+      border: 1.5px solid var(--card-border);
+      border-radius: 14px;
+      padding: 24px 20px 22px;
+      position: relative;
+      overflow: hidden;
+      min-height: 182px;
+      box-shadow: 0 4px 14px rgba(20, 26, 41, 0.05);
+    }
+    .tech-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 8px;
+      background: var(--accent, var(--red));
+    }
+    .tech-card h3 {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 10px;
+    }
+    .tech-card p {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .build-bar {
+      background: var(--navy);
+      color: var(--gold);
+      border-radius: 999px;
+      padding: 13px 22px;
+      text-align: center;
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+    .s5-phones {
+      display: flex;
+      gap: 24px;
+      margin-top: -6px;
+    }
+    .s5-phones .phone {
+      width: 248px;
+      height: 440px;
+    }
+
+    /* ========== SLIDE 6: THANK YOU ========== */
+    .s6-left {
+      position: absolute;
+      top: 196px;
+      left: 78px;
+      width: 580px;
+      z-index: 3;
+    }
+    .s6-left h2 {
+      margin-top: 22px;
+      font-size: 68px;
+      line-height: 1.04;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: var(--light);
+    }
+    .s6-left p {
+      margin-top: 24px;
+      font-size: 20px;
+      color: var(--light-muted);
+      line-height: 1.45;
+    }
+    .s6-phones {
+      position: absolute;
+      top: 100px;
+      right: 52px;
+      width: 540px;
+      height: 500px;
+      z-index: 3;
+    }
+    .s6-phones .p-left {
+      position: absolute;
+      left: 0; top: 44px;
+      width: 192px; height: 342px;
+      opacity: 0.92;
+      z-index: 1;
+    }
+    .s6-phones .p-center {
+      position: absolute;
+      left: 162px; top: 0;
+      width: 224px; height: 398px;
+      z-index: 2;
+    }
+    .s6-phones .p-right {
+      position: absolute;
+      right: 0; top: 44px;
+      width: 192px; height: 342px;
+      opacity: 0.92;
+      z-index: 1;
+    }
+
+    /* ========== PRESENTER CONTROLS HUD ========== */
+    .hud {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(16, 22, 36, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(10px);
+      z-index: 50;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.25s ease;
+    }
+    .hud button {
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: #f5f7fb;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.18s ease, transform 0.15s ease;
+    }
+    .hud button:hover:not(:disabled) {
+      background: var(--gold);
+      color: var(--navy);
+      transform: scale(1.06);
+    }
+    .hud button:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+    .hud-dots {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 6px;
+    }
+    .hud-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.28);
+      cursor: pointer;
+      transition: width 0.22s ease, background 0.22s ease;
+    }
+    .hud-dot.active {
+      width: 26px;
+      background: var(--gold);
+    }
+    .hud-counter {
+      color: #d7dfed;
+      font-size: 12.5px;
+      font-weight: 700;
+      min-width: 44px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .hud-sep {
+      width: 1px;
+      height: 20px;
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    /* Hint chip top-right */
+    .hint {
+      position: fixed;
+      top: 14px;
+      right: 18px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(16, 22, 36, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #b8c2d6;
+      font-size: 11.5px;
+      font-weight: 600;
+      z-index: 40;
+      pointer-events: none;
+    }
+
+    /* Lightbox for zooming any screenshot */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 11, 18, 0.90);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 14px;
+      z-index: 100;
+      cursor: zoom-out;
+      padding: 28px;
+    }
+    .lightbox.open {
+      display: flex;
+    }
+    .lightbox img {
+      max-height: 84vh;
+      max-width: 90vw;
+      border-radius: 18px;
+      border: 3px solid var(--gold);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+    .lightbox span {
+      color: var(--light);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    /* Print / Save as PDF support */
+    @media print {
+      html, body { overflow: visible; background: white; }
+      .viewport { display: block; background: none; height: auto; }
+      .deck {
+        width: 1280px;
+        height: auto;
+        transform: none !important;
+        box-shadow: none;
+        border-radius: 0;
+      }
+      .slide {
+        position: relative;
+        opacity: 1 !important;
+        pointer-events: auto;
+        transform: none !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .hud, .hint, .lightbox { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="hint">← / → chuyển slide &nbsp;•&nbsp; Click ảnh để phóng to &nbsp;•&nbsp; F toàn màn hình</div>
+
+  <div class="viewport" id="viewport">
+    <div class="deck" id="deck">
+
+      <!-- ============ SLIDE 1: COVER ============ -->
+      <section class="slide slide-dark active" data-title="Trang bìa">
+        <div class="topbar-cover"></div>
+        <div class="bottombar-cover"></div>
+        <div class="cover-panel"></div>
+
+        <div class="cover-left">
+          <span class="pill pill-gold">Báo cáo đồ án mobile</span>
+          <h1>CATCH THE<br />FRUIT!</h1>
+          <p class="cover-desc">
+            Game mobile casual arcade hứng trái cây, tránh bom và tích combo đổi điểm cực cuốn.
+          </p>
+          <div class="cover-tags">
+            <span class="pill pill-red">Unity 6</span>
+            <span class="pill pill-teal">Android APK</span>
+            <span class="pill pill-slate">Dọc &amp; Ngang</span>
+          </div>
+        </div>
+
+        <div class="cover-phones">
+          <div class="phone p-left" data-label="Main Menu — Sunburst Market">
+            <img src="Screenshots/MainMenu_SunburstMarket.png" alt="Main Menu Sunburst" />
+          </div>
+          <div class="phone p-right" data-label="Main Menu — Neon Arcade">
+            <img src="Screenshots/MainMenu_NeonArcade.png" alt="Main Menu Neon" />
+          </div>
+          <div class="phone phone-gold p-center" data-label="Main Menu — Blocky Craft">
+            <img src="Screenshots/01_main_menu.png" alt="Main Menu Blocky" />
+          </div>
+          <div class="cover-phone-note">3 trong số nhiều giao diện Main Menu của game</div>
+        </div>
+      </section>
+
+      <!-- ============ SLIDE 2: OVERVIEW & MODES ============ -->
+      <section class="slide slide-light" data-title="Cách chơi">
+        <div class="topbar"></div>
+        <div class="slide-header">
+          <span class="pill pill-red">Giới thiệu</span>
+          <h2>Cách chơi đơn giản, nhịp độ nhanh</h2>
+        </div>
+
+        <div class="s2-body">
+          <div class="s2-cards">
+            <div class="info-card" style="--accent: var(--red);">
+              <h3>MỤC TIÊU</h3>
+              <p>Kéo giỏ hứng trái cây rơi, né bom để giữ mạng.</p>
+            </div>
+            <div class="info-card" style="--accent: var(--gold);">
+              <h3>COMBO DOUBLE-TAP</h3>
+              <p>Chạm đúp màn hình để bán giỏ &amp; nhân điểm (x1.5 → x2.5+).</p>
+            </div>
+            <div class="info-card" style="--accent: var(--teal);">
+              <h3>5 CHẾ ĐỘ CHƠI</h3>
+              <p>Double-Tap • 30s Harvest • Hardcore • Daily Order • Craving.</p>
+            </div>
+            <div class="info-card" style="--accent: var(--green);">
+              <h3>XOAY DỌC &amp; NGANG + APK</h3>
+              <p>Hỗ trợ cả Portrait &amp; Landscape trên Android, Unity 6000.3.10f1.</p>
+            </div>
+          </div>
+
+          <div class="s2-phones">
+            <div class="phone-wrap">
+              <div class="phone" data-label="Gameplay — Sunburst Market">
+                <img src="Screenshots/Gameplay_SunburstMarket.png" alt="Gameplay Sunburst Market" />
+              </div>
+              <div class="phone-caption">Sunburst Market</div>
+            </div>
+            <div class="phone-wrap">
+              <div class="phone" data-label="Double-Tap Sell — Combo 1.5x (+150)">
+                <img src="Screenshots/Gameplay_DoubleTapSell.png" alt="Double-Tap Sell Combo" />
+              </div>
+              <div class="phone-caption">Double-Tap Sell (1.5x)</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>CATCH THE FRUIT! • Báo cáo Lập trình Game Mobile</span>
+          <span>2 / 8</span>
+        </div>
+      </section>
+
+      <!-- ============ SLIDE 3: SKILLS SHOWCASE ============ -->
+      <section class="slide slide-light" data-title="Các Skill">
+        <div class="topbar"></div>
+        <div class="slide-header">
+          <span class="pill pill-red">Power-up / Skill</span>
+          <h2>Hiệu ứng 5 Skill nổi bật trong Gameplay</h2>
+        </div>
+
+        <div class="s-skills-grid">
+          <div class="skill-item">
+            <div class="phone-raw" data-label="Skill: MINI — Thu nhỏ trái cây, tích stack cực nhanh">
+              <img src="Screenshots/Skill_Mini.png" alt="Skill Mini" />
+            </div>
+            <span class="skill-badge" style="background: #2ecc71; color: #0f2419;">MINI</span>
+            <span class="skill-desc">Thu nhỏ trái cây<br />tích stack dễ dàng</span>
+          </div>
+
+          <div class="skill-item">
+            <div class="phone-raw" data-label="Skill: MEGA — Mở rộng giỏ hứng cực đại">
+              <img src="Screenshots/Skill_Mega.png" alt="Skill Mega" />
+            </div>
+            <span class="skill-badge" style="background: #ff7f24; color: #2b1200;">MEGA</span>
+            <span class="skill-desc">Mở rộng kích thước<br />giỏ hứng cực đại</span>
+          </div>
+
+          <div class="skill-item">
+            <div class="phone-raw" data-label="Skill: MAGNET — Nam châm hút trái cây vào giỏ">
+              <img src="Screenshots/Skill_Magnet.png" alt="Skill Magnet" />
+            </div>
+            <span class="skill-badge" style="background: #1eb8e6; color: #08232d;">MAGNET</span>
+            <span class="skill-desc">Nam châm tự hút<br />trái cây về giỏ</span>
+          </div>
+
+          <div class="skill-item">
+            <div class="phone-raw" data-label="Skill: GOLD — Biến giỏ thành vàng, nhân thưởng">
+              <img src="Screenshots/Skill_Gold.png" alt="Skill Gold" />
+            </div>
+            <span class="skill-badge" style="background: #ffc82c; color: #2b2000;">GOLD</span>
+            <span class="skill-desc">Giỏ vàng vương miện<br />tăng giá trị điểm</span>
+          </div>
+
+          <div class="skill-item">
+            <div class="phone-raw" data-label="Skill: FEAST — Mưa trái cây liên tục">
+              <img src="Screenshots/Skill_Feast.png" alt="Skill Feast" />
+            </div>
+            <span class="skill-badge" style="background: #e63946; color: #fff;">FEAST</span>
+            <span class="skill-desc">Mưa trái cây dồn dập<br />bùng nổ combo</span>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>CATCH THE FRUIT! • Báo cáo Lập trình Game Mobile</span>
+          <span>3 / 8</span>
+        </div>
+      </section>
+
+      <!-- ============ SLIDE 4: THEME GALLERY ============ -->
+      <section class="slide slide-dark" data-title="Theme Gameplay">
+        <div class="topbar"></div>
+        <div class="slide-header">
+          <span class="pill pill-gold">Giao diện</span>
+          <h2>Bộ sưu tập Theme trong Gameplay</h2>
+        </div>
+
+        <div class="s3-grid">
+          <div class="phone-wrap">
+            <div class="phone" data-label="Pixel Arcade Theme">
+              <img src="Screenshots/Gameplay_PixelArcade.png" alt="Pixel Arcade" />
+            </div>
+            <div class="phone-caption">Pixel Arcade</div>
+          </div>
+          <div class="phone-wrap">
+            <div class="phone" data-label="Neon Arcade Theme">
+              <img src="Screenshots/Gameplay_NeonArcade.png" alt="Neon Arcade" />
+            </div>
+            <div class="phone-caption">Neon Arcade</div>
+          </div>
+          <div class="phone-wrap">
+            <div class="phone" data-label="Starlight Jelly Theme">
+              <img src="Screenshots/Gameplay_StarlightJelly.png" alt="Starlight Jelly" />
+            </div>
+            <div class="phone-caption">Starlight Jelly</div>
+          </div>
+          <div class="phone-wrap">
+            <div class="phone" data-label="Ribbon Kawaii Theme">
+              <img src="Screenshots/Gameplay_RibbonKawaii.png" alt="Ribbon Kawaii" />
+            </div>
+            <div class="phone-caption">Ribbon Kawaii</div>
+          </div>
+          <div class="phone-wrap">
+            <div class="phone" data-label="Clay Studio Theme">
+              <img src="Screenshots/Gameplay_ClayStudio.png" alt="Clay Studio" />
+            </div>
+            <div class="phone-caption">Clay Studio</div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>CATCH THE FRUIT! • Báo cáo Lập trình Game Mobile</span>
+          <span>4 / 8</span>
+        </div>
+      </section>
+
+      <!-- ============ SLIDE 5: UI, SHOP & SKIN ============ -->
+      <section class="slide slide-light" data-title="Menu & Shop">
+        <div class="topbar"></div>
+        <div class="slide-header">
+          <span class="pill pill-red">UI &amp; Shop</span>
+          <h2>Menu, Nâng cấp Power-up &amp; Tùy biến Skin</h2>
+        </div>
+
+        <div class="s4-grid">
+          <div class="phone-wrap">
+            <div class="phone" data-label="Main Menu — Nút chơi & chế độ">
+              <img src="Screenshots/01_main_menu.png" alt="Main Menu" />
+            </div>
+            <div class="phone-caption">Main Menu</div>
+            <div class="phone-sub">Nút chơi &amp; chế độ</div>
+          </div>
+          <div class="phone-wrap">
+            <div class="phone" data-label="Cửa hàng nâng cấp Power-up">
+              <img src="Screenshots/UpgradeShop_SunburstMarket.png" alt="Upgrade Shop" />
+            </div>
+            <div class="phone-caption">Cửa hàng nâng cấp</div>
+            <div class="phone-sub">6 Power-up LV 1→5</div>
+          </div>
+          <div class="phone-wrap">
+            <div class="phone" data-label="Chọn bộ Skin (All / BG / Basket / Fruit)">
+              <img src="Screenshots/02_skin_picker_all.png" alt="Skin Picker All" />
+            </div>
+            <div class="phone-caption">Chọn bộ Skin</div>
+            <div class="phone-sub">All • BG • Basket • Fruit</div>
+          </div>
+          <div class="phone-wrap">
+            <div class="phone" data-label="Mix & Match trái cây riêng biệt">
+              <img src="Screenshots/03_skin_picker_fruit_mix.png" alt="Skin Picker Mix" />
+            </div>
+            <div class="phone-caption">Mix &amp; Match tự do</div>
+            <div class="phone-sub">Phối trái cây riêng biệt</div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>CATCH THE FRUIT! • Báo cáo Lập trình Game Mobile</span>
+          <span>5 / 8</span>
+        </div>
+      </section>
+
+      <!-- ============ SLIDE 6: RESPONSIVE LANDSCAPE ============ -->
+      <section class="slide slide-dark" data-title="Màn hình ngang">
+        <div class="topbar"></div>
+        <div class="slide-header">
+          <span class="pill pill-gold">Cập nhật mới</span>
+          <h2>Hỗ trợ màn hình Dọc &amp; Ngang (Auto-Rotate)</h2>
+        </div>
+
+        <div class="s-resp-body" style="top: 136px;">
+          <div class="resp-portrait">
+            <div class="phone-raw" data-label="Portrait — Main Menu (iPhone 12 Pro Max)">
+              <img src="Screenshots/Portrait_MainMenu_Sim.png" alt="Portrait Layout" />
+            </div>
+            <div class="phone-caption">Dọc (1080 × 1920)</div>
+          </div>
+
+          <div class="resp-arrow">
+            ⇄
+            <span>Auto-Rotate</span>
+          </div>
+
+          <div class="resp-landscape-stack">
+            <div class="phone-land-img" data-label="Landscape — Main Menu (iPhone 12 Pro Max)">
+              <img src="Screenshots/Landscape_MainMenu.png" alt="Landscape Main Menu" />
+            </div>
+            <div class="resp-land-caption">Màn hình ngang — Main Menu (Menu 2 cột &amp; SafeArea)</div>
+
+            <div class="phone-land-img" data-label="Landscape — Gameplay (iPhone 12 Pro Max)">
+              <img src="Screenshots/Landscape_Gameplay.png" alt="Landscape Gameplay" />
+            </div>
+            <div class="resp-land-caption">Màn hình ngang — Gameplay (HUD gọn &amp; nền full-bleed)</div>
+          </div>
+        </div>
+
+        <div class="resp-bullets">
+          <div class="resp-pill"><b>ResponsiveLayoutController</b> tự phát hiện hướng xoay</div>
+          <div class="resp-pill"><b>Giữ nguyên 100%</b> bố cục dọc gốc</div>
+          <div class="resp-pill">Tự cập nhật <b>Basket • Spawner • Cloud • SafeArea</b></div>
+        </div>
+
+        <div class="slide-footer">
+          <span>CATCH THE FRUIT! • Báo cáo Lập trình Game Mobile</span>
+          <span>6 / 8</span>
+        </div>
+      </section>
+
+      <!-- ============ SLIDE 6: TECH HIGHLIGHTS ============ -->
+      <section class="slide slide-light" data-title="Kỹ thuật">
+        <div class="topbar"></div>
+        <div class="slide-header">
+          <span class="pill pill-red">Kỹ thuật</span>
+          <h2>Điểm nổi bật của dự án</h2>
+        </div>
+
+        <div class="s5-body">
+          <div class="s5-left">
+            <div class="tech-grid">
+              <div class="tech-card" style="--accent: var(--red);">
+                <h3>Mobile Ready</h3>
+                <p>Auto-rotate dọc &amp; ngang, SafeArea tự căn màn hình, xuất file APK Android.</p>
+              </div>
+              <div class="tech-card" style="--accent: var(--teal);">
+                <h3>Tối ưu hiệu năng</h3>
+                <p>Object Pooling giảm giật lag khi rơi nhiều trái cây cùng lúc.</p>
+              </div>
+              <div class="tech-card" style="--accent: var(--gold);">
+                <h3>DDA (Tự cân độ khó)</h3>
+                <p>Điều chỉnh nhịp rơi linh hoạt theo kỹ năng của người chơi.</p>
+              </div>
+              <div class="tech-card" style="--accent: var(--green);">
+                <h3>Juice &amp; Shop</h3>
+                <p>6 Power-up (Mini, Mega, Magnet, Gold, Clone, Feast), VFX &amp; SFX.</p>
+              </div>
+            </div>
+            <div class="build-bar">
+              File build: Builds/APK/CatchTheFruit.apk &nbsp;•&nbsp; Unity 6000.3.10f1
+            </div>
+          </div>
+
+          <div class="s5-phones">
+            <div class="phone-wrap">
+              <div class="phone" data-label="Theme Selector — Starlight Jelly">
+                <img src="Screenshots/ThemeSelector_StarlightJelly.png" alt="Theme Selector" />
+              </div>
+              <div class="phone-caption">Theme Selector</div>
+            </div>
+            <div class="phone-wrap">
+              <div class="phone" data-label="Manga Zine Theme">
+                <img src="Screenshots/Gameplay_MangaZine.png" alt="Manga Zine Theme" />
+              </div>
+              <div class="phone-caption">Manga Zine Theme</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>CATCH THE FRUIT! • Báo cáo Lập trình Game Mobile</span>
+          <span>7 / 8</span>
+        </div>
+      </section>
+
+      <!-- ============ SLIDE 7: THANK YOU ============ -->
+      <section class="slide slide-dark" data-title="Kết thúc">
+        <div class="topbar-cover" style="background: var(--red);"></div>
+        <div class="bottombar-cover" style="background: var(--gold);"></div>
+
+        <div class="s6-left">
+          <span class="pill pill-gold">Demo &amp; Hỏi đáp</span>
+          <h2>CẢM ƠN ĐÃ<br />LẮNG NGHE!</h2>
+          <p>Sẵn sàng chạy Demo trực tiếp trên bản build APK.</p>
+        </div>
+
+        <div class="s6-phones">
+          <div class="phone p-left" data-label="Ribbon Kawaii Theme">
+            <img src="Screenshots/Gameplay_RibbonKawaii.png" alt="Ribbon Kawaii" />
+          </div>
+          <div class="phone phone-gold p-center" data-label="Main Menu — Blocky Craft">
+            <img src="Screenshots/01_main_menu.png" alt="Main Menu" />
+          </div>
+          <div class="phone p-right" data-label="Pixel Arcade Theme">
+            <img src="Screenshots/Gameplay_PixelArcade.png" alt="Pixel Arcade" />
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>CATCH THE FRUIT! • Báo cáo Lập trình Game Mobile</span>
+          <span>8 / 8</span>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Presenter HUD Controls -->
+  <div class="hud" id="hud">
+    <button id="btnPrev" title="Slide trước (←)">‹</button>
+    <div class="hud-dots" id="hudDots"></div>
+    <span class="hud-counter" id="hudCounter">1 / 8</span>
+    <button id="btnNext" title="Slide tiếp (→)">›</button>
+    <div class="hud-sep"></div>
+    <button id="btnFs" title="Toàn màn hình (F)">⛶</button>
+    <button id="btnPrint" title="In / Lưu PDF">⎙</button>
+  </div>
+
+  <!-- Lightbox preview -->
+  <div class="lightbox" id="lightbox">
+    <img id="lbImg" src="" alt="" />
+    <span id="lbLabel"></span>
+  </div>
+
+  <script>
+    const deck = document.getElementById("deck");
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const hudDots = document.getElementById("hudDots");
+    const hudCounter = document.getElementById("hudCounter");
+    const btnPrev = document.getElementById("btnPrev");
+    const btnNext = document.getElementById("btnNext");
+    const btnFs = document.getElementById("btnFs");
+    const btnPrint = document.getElementById("btnPrint");
+    const lightbox = document.getElementById("lightbox");
+    const lbImg = document.getElementById("lbImg");
+    const lbLabel = document.getElementById("lbLabel");
+
+    let current = 0;
+
+    // Build clickable slide dots
+    slides.forEach((s, idx) => {
+      const dot = document.createElement("div");
+      dot.className = "hud-dot" + (idx === 0 ? " active" : "");
+      dot.title = `${idx + 1}. ${s.dataset.title || ""}`;
+      dot.addEventListener("click", () => goTo(idx));
+      hudDots.appendChild(dot);
+    });
+    const dots = Array.from(document.querySelectorAll(".hud-dot"));
+
+    function fitDeck() {
+      const padX = 28;
+      const padY = 28;
+      const scale = Math.min(
+        (window.innerWidth - padX) / 1280,
+        (window.innerHeight - padY) / 720
+      );
+      deck.style.transform = `scale(${Math.max(0.3, scale)})`;
+    }
+
+    function goTo(index) {
+      if (index < 0 || index >= slides.length) return;
+      current = index;
+      slides.forEach((s, i) => {
+        s.classList.toggle("active", i === current);
+        s.classList.toggle("prev", i < current);
+      });
+      dots.forEach((d, i) => d.classList.toggle("active", i === current));
+      hudCounter.textContent = `${current + 1} / ${slides.length}`;
+      btnPrev.disabled = current === 0;
+      btnNext.disabled = current === slides.length - 1;
+      history.replaceState(null, "", `#${current + 1}`);
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+
+    btnPrev.addEventListener("click", () => goTo(current - 1));
+    btnNext.addEventListener("click", () => goTo(current + 1));
+    btnFs.addEventListener("click", toggleFullscreen);
+    btnPrint.addEventListener("click", () => window.print());
+
+    // Keyboard navigation
+    window.addEventListener("keydown", (e) => {
+      if (lightbox.classList.contains("open")) {
+        if (e.key === "Escape") lightbox.classList.remove("open");
+        return;
+      }
+      if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) {
+        e.preventDefault();
+        goTo(current + 1);
+      } else if (["ArrowLeft", "PageUp"].includes(e.key)) {
+        e.preventDefault();
+        goTo(current - 1);
+      } else if (e.key === "Home") {
+        goTo(0);
+      } else if (e.key === "End") {
+        goTo(slides.length - 1);
+      } else if (e.key.toLowerCase() === "f") {
+        toggleFullscreen();
+      } else if (e.key >= "1" && e.key <= String(slides.length)) {
+        goTo(Number(e.key) - 1);
+      }
+    });
+
+    // Touch swipe support
+    let touchStartX = null;
+    window.addEventListener("touchstart", (e) => {
+      touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+    window.addEventListener("touchend", (e) => {
+      if (touchStartX === null || lightbox.classList.contains("open")) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      touchStartX = null;
+      if (Math.abs(dx) > 55) {
+        goTo(current + (dx < 0 ? 1 : -1));
+      }
+    }, { passive: true });
+
+    // Lightbox zoom on screenshot click
+    document.querySelectorAll(".phone, .phone-raw, .phone-land-img").forEach((phone) => {
+      phone.addEventListener("click", () => {
+        const img = phone.querySelector("img");
+        if (!img) return;
+        lbImg.src = img.src;
+        lbLabel.textContent = phone.dataset.label || img.alt || "";
+        lightbox.classList.add("open");
+      });
+    });
+    lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
+
+    // Restore slide from URL hash
+    const hashIdx = parseInt((location.hash || "").replace("#", ""), 10);
+    if (!isNaN(hashIdx) && hashIdx >= 1 && hashIdx <= slides.length) {
+      current = hashIdx - 1;
+    }
+
+    window.addEventListener("resize", fitDeck);
+    fitDeck();
+    goTo(current);
+  </script>
+</body>
+</html>

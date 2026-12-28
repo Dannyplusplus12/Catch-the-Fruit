@@ -20,6 +20,11 @@ namespace CatchTheFruit
         [SerializeField] private float wrapBoundaryX = 4.2f;
         [SerializeField] private List<CloudLayer> clouds = new List<CloudLayer>();
 
+        public void SetWrapBoundaryX(float boundaryX)
+        {
+            wrapBoundaryX = Mathf.Max(2.5f, boundaryX);
+        }
+
         private void Start()
         {
             for (int i = 0; i < clouds.Count; i++)

@@ -18,6 +18,15 @@ namespace CatchTheFruit
         [SerializeField] private float maxMoveSpeed = 28f;
         [SerializeField] private float keyboardMoveSpeed = 7.5f;
 
+        [Header("Mobile Landscape Balance")]
+        [Tooltip("Maximum horizontal basket bound in landscape so ultra-wide phones remain comfortable for one-thumb play.")]
+        [SerializeField] private float landscapeMaxHalfWidth = 5.8f;
+        [SerializeField] private float landscapeSmoothTimeMultiplier = 0.85f;
+        [SerializeField] private float landscapeSpeedMultiplier = 1.35f;
+        [Tooltip("Drag sensitivity for relative touch/pointer movement in landscape mode (2 = basket moves 2x finger delta, tuned for right-thumb play).")]
+        [Range(1f, 3.5f)]
+        [SerializeField] private float landscapeDragSensitivity = 2.0f;
+
         [Header("References")]
         [SerializeField] private Camera mainCamera;
         [SerializeField] private BasketScoringZone scoringZone;
@@ -39,6 +48,8 @@ namespace CatchTheFruit
         private float _prevX;
         private float _prevHorizVel;
         private bool _isDragging;
+        private float _dragStartPointerWorldX;
+        private float _dragStartBasketX;
 
         public float BasketY => basketY;
         public Vector2 GameplayStartPosition => new Vector2(0f, basketY);
@@ -149,8 +160,18 @@ namespace CatchTheFruit
                 : (mainCamera != null ? mainCamera.orthographicSize * mainCamera.aspect : 2.8125f);
 
             float dynamicLimit = Mathf.Max(0.20f, wallHalf - halfW);
-            effMinX = Mathf.Max(minX, -dynamicLimit);
-            effMaxX = Mathf.Min(maxX, dynamicLimit);
+            bool isLandscape = mainCamera != null ? mainCamera.aspect >= 1.0f : Screen.width >= Screen.height;
+            if (isLandscape)
+            {
+                float balancedLimit = Mathf.Min(dynamicLimit, landscapeMaxHalfWidth);
+                effMinX = -balancedLimit;
+                effMaxX = balancedLimit;
+            }
+            else
+            {
+                effMinX = Mathf.Max(minX, -dynamicLimit);
+                effMaxX = Mathf.Min(maxX, dynamicLimit);
+            }
 
             if (effMinX > effMaxX)
             {
@@ -348,14 +369,42 @@ namespace CatchTheFruit
                     _isDragging = false;
                     return;
                 }
+
+                float startWorldX = mainCamera.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, -mainCamera.transform.position.z)).x;
                 _isDragging = true;
+                _dragStartPointerWorldX = startWorldX;
+                _dragStartBasketX = _rb != null ? _rb.position.x : transform.position.x;
+
+                bool isLandscapeOnPress = mainCamera.aspect >= 1.0f;
+                if (isLandscapeOnPress)
+                {
+                    // Treat the initial touch point as the anchor center so the basket doesn't snap on tap
+                    _targetX = _dragStartBasketX;
+                }
             }
 
             if (pressed && _isDragging)
             {
                 Vector3 world = mainCamera.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, -mainCamera.transform.position.z));
                 GetEffectiveHorizontalBounds(out float effMinX, out float effMaxX);
-                _targetX = Mathf.Clamp(world.x, effMinX, effMaxX);
+
+                bool isLandscape = mainCamera.aspect >= 1.0f;
+                if (isLandscape)
+                {
+                    float sensitivity = Mathf.Max(0.1f, landscapeDragSensitivity);
+                    float desiredX = _dragStartBasketX + (world.x - _dragStartPointerWorldX) * sensitivity;
+                    float clampedX = Mathf.Clamp(desiredX, effMinX, effMaxX);
+                    if (!Mathf.Approximately(desiredX, clampedX))
+                    {
+                        // Shift anchor on boundary contact so reversing direction responds immediately without a dead zone
+                        _dragStartPointerWorldX += (desiredX - clampedX) / sensitivity;
+                    }
+                    _targetX = clampedX;
+                }
+                else
+                {
+                    _targetX = Mathf.Clamp(world.x, effMinX, effMaxX);
+                }
             }
             else if (!pressed)
             {
@@ -404,7 +453,10 @@ namespace CatchTheFruit
             _targetX = Mathf.Clamp(_targetX, effMinX, effMaxX);
 
             float currentX = _rb.position.x;
-            float nextX = Mathf.SmoothDamp(currentX, _targetX, ref _smoothVel, smoothTime, maxMoveSpeed, dt);
+            bool isLandscape = mainCamera != null ? mainCamera.aspect >= 1.0f : Screen.width >= Screen.height;
+            float effSmooth = isLandscape ? smoothTime * landscapeSmoothTimeMultiplier : smoothTime;
+            float effMaxSpeed = isLandscape ? maxMoveSpeed * landscapeSpeedMultiplier : maxMoveSpeed;
+            float nextX = Mathf.SmoothDamp(currentX, _targetX, ref _smoothVel, effSmooth, effMaxSpeed, dt);
             nextX = Mathf.Clamp(nextX, effMinX, effMaxX);
 
             // Move via Rigidbody2D.MovePosition so velocity & friction transfer physically to fruits inside
